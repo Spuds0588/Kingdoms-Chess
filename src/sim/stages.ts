@@ -1,0 +1,239 @@
+import type { PieceKind, Side } from './types';
+
+export interface StageUnit {
+  kind: PieceKind;
+  side: Side;
+  x: number;
+  y: number;
+  hp?: number;
+}
+
+export interface StageDef {
+  name: string;
+  sub: string;
+  intro: string;
+  mode: 'chess' | 'kingdoms';
+  w: number;
+  h: number;
+  rows: string[];
+  units: StageUnit[];
+  /** Actions per turn once the stage is in kingdoms mode. */
+  actions: number;
+  sky: string;
+  ground: string;
+  /** Player moves that must pass before the board cracks (stage 1 only). */
+  revealAfter?: number;
+  /** The battlefield the old board grows into: rows are inserted, the black court retreats north. */
+  reveal?: { w: number; h: number; rows: string[]; blacks: StageUnit[] };
+  /** Real floor tiles for the meadow. One element per stage: 1 field, 2 obstacles, 3 hazards, 4 boss. */
+  floor?: 'meadow' | 'trampled' | 'throne';
+  /** Hide the far field until your pieces can see it. */
+  fog?: boolean;
+}
+
+// Terrain legend: . grass  , stone  d dirt  ~ water (blocks)  ^ spikes  # rock  T tree  % bush  I pillar
+export const STAGES: StageDef[] = [
+  {
+    name: 'THE OLD BOARD',
+    sub: 'Opening position · White to move',
+    intro: 'A faithful chess simulation.',
+    mode: 'chess',
+    w: 8,
+    h: 8,
+    sky: '#0d1510',
+    ground: '#35522c',
+    rows: Array(8).fill('........'),
+    revealAfter: 4,
+    fog: true,
+    floor: 'meadow',
+    // Six rows widen under the board. The black court pulls back to the far end and the
+    // white army keeps the ground it stood on, six rows lower.
+    reveal: {
+      w: 8,
+      h: 14,
+      rows: [
+        'T......T',
+        '........',
+        'T......T',
+        '...d....',
+        '...d....',
+        '..#d....',
+        '...d..#.',
+        '...d....',
+        '...d....',
+        '........',
+        '........',
+        '........',
+        '........',
+        '........',
+      ],
+      blacks: [
+        { kind: 'king', side: 'black', x: 3, y: 1 },
+        { kind: 'queen', side: 'black', x: 4, y: 1 },
+        { kind: 'rook', side: 'black', x: 6, y: 1 },
+        { kind: 'bishop', side: 'black', x: 2, y: 2 },
+        { kind: 'knight', side: 'black', x: 5, y: 2 },
+        { kind: 'pawn', side: 'black', x: 2, y: 3 },
+        { kind: 'pawn', side: 'black', x: 5, y: 3 },
+      ],
+    },
+    units: [
+      { kind: 'king', side: 'white', x: 4, y: 7 },
+      { kind: 'queen', side: 'white', x: 3, y: 7 },
+      { kind: 'rook', side: 'white', x: 0, y: 7 },
+      { kind: 'bishop', side: 'white', x: 2, y: 4 },
+      { kind: 'knight', side: 'white', x: 5, y: 5 },
+      { kind: 'pawn', side: 'white', x: 3, y: 4 },
+      { kind: 'pawn', side: 'white', x: 4, y: 3 },
+      { kind: 'king', side: 'black', x: 4, y: 0 },
+      { kind: 'queen', side: 'black', x: 3, y: 0 },
+      { kind: 'rook', side: 'black', x: 7, y: 0 },
+      { kind: 'bishop', side: 'black', x: 2, y: 3 },
+      { kind: 'knight', side: 'black', x: 5, y: 2 },
+      { kind: 'pawn', side: 'black', x: 3, y: 2 },
+      { kind: 'pawn', side: 'black', x: 5, y: 1 },
+    ],
+    actions: 1,
+  },
+  {
+    name: 'THE CRACKED FIELD',
+    sub: 'Open ground · Two actions a turn',
+    intro: 'Trees where the squares were.',
+    mode: 'kingdoms',
+    w: 10,
+    h: 9,
+    sky: '#101a16',
+    ground: '#2d4a2a',
+    floor: 'meadow',
+    rows: [
+      '#..dd....#',
+      '...dd.....',
+      '..Tdd..#..',
+      '...dd.....',
+      '...dd.T...',
+      '..Tdd.....',
+      '...dd..#..',
+      '#..dd.....',
+      '#..dd....#',
+    ],
+    units: [
+      { kind: 'king', side: 'white', x: 4, y: 8 },
+      { kind: 'queen', side: 'white', x: 3, y: 8 },
+      { kind: 'rook', side: 'white', x: 1, y: 7 },
+      { kind: 'bishop', side: 'white', x: 2, y: 7 },
+      { kind: 'knight', side: 'white', x: 5, y: 7 },
+      { kind: 'pawn', side: 'white', x: 3, y: 6 },
+      { kind: 'pawn', side: 'white', x: 6, y: 6 },
+      { kind: 'king', side: 'black', x: 4, y: 0 },
+      { kind: 'queen', side: 'black', x: 5, y: 0 },
+      { kind: 'rook', side: 'black', x: 8, y: 1 },
+      { kind: 'bishop', side: 'black', x: 6, y: 1 },
+      { kind: 'knight', side: 'black', x: 1, y: 2 },
+      { kind: 'pawn', side: 'black', x: 3, y: 1 },
+      { kind: 'pawn', side: 'black', x: 8, y: 2 },
+    ],
+    actions: 2,
+  },
+  {
+    name: 'THE IRON GATE',
+    sub: 'Spiked causeway · Black dug in',
+    intro: 'The gate took the board with it.',
+    mode: 'kingdoms',
+    w: 10,
+    h: 9,
+    sky: '#0c0d12',
+    ground: '#3a3a44',
+    floor: 'trampled',
+    rows: [
+      ',,,,.....#',
+      ',,..^.....',
+      ',....I....',
+      ',,..^.....',
+      ',,,..^....',
+      ',,,,.....#',
+      ',,,.......',
+      ',,,,.....#',
+      ',,,,,.....',
+    ],
+    units: [
+      { kind: 'king', side: 'white', x: 4, y: 8 },
+      { kind: 'queen', side: 'white', x: 3, y: 8 },
+      { kind: 'rook', side: 'white', x: 1, y: 8 },
+      { kind: 'bishop', side: 'white', x: 2, y: 8 },
+      { kind: 'knight', side: 'white', x: 5, y: 8 },
+      { kind: 'pawn', side: 'white', x: 3, y: 7 },
+      { kind: 'pawn', side: 'white', x: 6, y: 7 },
+      { kind: 'king', side: 'black', x: 7, y: 0, hp: 20 },
+      { kind: 'queen', side: 'black', x: 6, y: 0, hp: 9 },
+      { kind: 'rook', side: 'black', x: 0, y: 1, hp: 7 },
+      { kind: 'bishop', side: 'black', x: 8, y: 1, hp: 5 },
+      { kind: 'knight', side: 'black', x: 2, y: 2, hp: 6 },
+      { kind: 'pawn', side: 'black', x: 3, y: 1, hp: 3 },
+      { kind: 'pawn', side: 'black', x: 6, y: 1, hp: 3 },
+    ],
+    actions: 2,
+  },
+  {
+    name: 'THE THRONE',
+    sub: 'The black King waits in the hall',
+    intro: 'Win the last board.',
+    mode: 'kingdoms',
+    w: 10,
+    h: 10,
+    sky: '#150f14',
+    ground: '#41333c',
+    floor: 'throne',
+    rows: [
+      ',,,,,,,,,,',
+      ',II.dd.II,',
+      ',I..dd..I,',
+      ',...dd...,',
+      ',,,.dd.,,,',
+      ',,,.dd.,,,',
+      ',...dd...,',
+      ',I..dd..I,',
+      ',II.dd.II,',
+      ',,,.dd.,,,',
+    ],
+    units: [
+      { kind: 'king', side: 'white', x: 4, y: 9 },
+      { kind: 'queen', side: 'white', x: 5, y: 9 },
+      { kind: 'rook', side: 'white', x: 0, y: 9 },
+      { kind: 'bishop', side: 'white', x: 2, y: 9 },
+      { kind: 'knight', side: 'white', x: 7, y: 9 },
+      { kind: 'pawn', side: 'white', x: 3, y: 8 },
+      { kind: 'pawn', side: 'white', x: 6, y: 8 },
+      { kind: 'king', side: 'black', x: 4, y: 1, hp: 32 },
+      { kind: 'queen', side: 'black', x: 6, y: 1, hp: 9 },
+      { kind: 'rook', side: 'black', x: 0, y: 2, hp: 7 },
+      { kind: 'bishop', side: 'black', x: 8, y: 3, hp: 5 },
+      { kind: 'knight', side: 'black', x: 2, y: 2, hp: 6 },
+      { kind: 'pawn', side: 'black', x: 4, y: 2, hp: 3 },
+      { kind: 'pawn', side: 'black', x: 5, y: 2, hp: 3 },
+    ],
+    actions: 2,
+  },
+];
+
+export const terrainFor = (c: string): { terrain: 'grass' | 'stone' | 'dirt' | 'water'; hazard: 'spikes' | null; prop: 'tree' | 'rock' | 'bush' | 'pillar' | 'banner' | null } => {
+  switch (c) {
+    case ',':
+      return { terrain: 'stone', hazard: null, prop: null };
+    case 'd':
+      return { terrain: 'dirt', hazard: null, prop: null };
+    case '~':
+      return { terrain: 'water', hazard: null, prop: null };
+    case '^':
+      return { terrain: 'stone', hazard: 'spikes', prop: null };
+    case '#':
+      return { terrain: 'grass', hazard: null, prop: 'rock' };
+    case 'T':
+      return { terrain: 'grass', hazard: null, prop: 'tree' };
+    case '%':
+      return { terrain: 'grass', hazard: null, prop: 'bush' };
+    case 'I':
+      return { terrain: 'stone', hazard: null, prop: 'banner' };
+    default:
+      return { terrain: 'grass', hazard: null, prop: null };
+  }
+};

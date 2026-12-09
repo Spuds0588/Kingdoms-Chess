@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#12100c" />
+    <meta name="description" content="Kingdoms Chess — it begins as a plain chess program. It does not stay that way." />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icons/icon-192.png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+    <link rel="stylesheet" href="/styles.css" />
+    <title>Kingdoms Chess</title>
+  </head>
+  <body class="boring">
+    <canvas id="board" class="board" aria-label="Kingdoms Chess board"></canvas>
+    <div class="crt" aria-hidden="true"></div>
+
+    <!-- battle HUD: turn state, two small tools, one button -->
+    <aside id="hud" class="hud" aria-hidden="true">
+      <div class="hud-top">
+        <div class="hud-status"><span id="hud-turn">WHITE</span><div id="hud-pips" class="pips"></div></div>
+        <div class="hud-tools">
+          <button id="btn-mute" class="btn btn-icon" title="Sound" aria-label="Sound">♪</button>
+          <button id="btn-quit" class="btn btn-icon" title="Menu" aria-label="Menu">≡</button>
+        </div>
+      </div>
+      <button id="hud-end" class="btn btn-end">END TURN</button>
+    </aside>
+
+    <!-- title -->
+    <section id="screen-title" class="screen active">
+      <div class="panel boring-panel">
+        <h1 class="title-word">KINGDOMS<br />CHESS</h1>
+        <div class="title-actions">
+          <button id="btn-new" class="btn">NEW GAME</button>
+          <button id="btn-continue" class="btn" style="display: none">CONTINUE</button>
+        </div>
+        <button id="btn-credits" class="btn-link">CREDITS</button>
+      </div>
+    </section>
+
+    <!-- stage intro -->
+    <section id="screen-intro" class="screen">
+      <div class="panel">
+        <p id="intro-no" class="eyebrow">STAGE 1</p>
+        <h2 id="intro-name" class="panel-title">THE OLD BOARD</h2>
+        <p id="intro-sub" class="panel-sub">Opening position · White to move</p>
+        <p id="intro-line" class="panel-line">A faithful chess simulation.</p>
+        <button id="btn-begin" class="btn">BEGIN</button>
+      </div>
+    </section>
+
+    <!-- relic choice -->
+    <section id="screen-relic" class="screen">
+      <div class="panel wide">
+        <p class="eyebrow">THE ARMY RESTS</p>
+        <h2 class="panel-title">TAKE ONE RELIC</h2>
+        <p class="panel-sub">The board keeps what it takes. Take something back.</p>
+        <div id="relic-cards" class="relic-cards"></div>
+      </div>
+    </section>
+
+    <!-- defeat -->
+    <section id="screen-defeat" class="screen">
+      <div class="panel">
+        <p class="eyebrow">KING DOWN</p>
+        <h2 class="panel-title">THE KING HAS FALLEN</h2>
+        <p id="defeat-line" class="panel-sub">The board resets. The lesson stays.</p>
+        <div class="title-actions">
+          <button id="btn-retry" class="btn">NEW RUN</button>
+          <button id="btn-defeat-menu" class="btn">MENU</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- victory -->
+    <section id="screen-victory" class="screen">
+      <div class="panel">
+        <p class="eyebrow">ALL FOUR BOARDS TAKEN</p>
+        <h2 class="panel-title">THE BOARD IS YOURS</h2>
+        <p class="panel-sub">No one is left to say check.</p>
+        <div class="title-actions">
+          <button id="btn-again" class="btn">PLAY AGAIN</button>
+          <button id="btn-victory-credits" class="btn">CREDITS</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- credits -->
+    <section id="screen-credits" class="screen">
+      <div class="panel wide">
+        <p class="eyebrow">CREDITS</p>
+        <h2 class="panel-title">THE ARTISTS</h2>
+        <div class="credits">
+          <p><strong>Ninja Adventure Asset Pack</strong> — Pixel-boy and AAA · CC0 1.0<br />
+            <a href="https://pixel-boy.itch.io/ninja-adventure-asset-pack" target="_blank" rel="noopener">pixel-boy.itch.io/ninja-adventure-asset-pack</a></p>
+          <p><strong>Chess pieces and board</strong> — FromEarthDev<br />
+            <a href="https://fromearthdev.itch.io/chess" target="_blank" rel="noopener">fromearthdev.itch.io/chess</a></p>
+          <p class="small">Hand-authored pixel art from those packs. No AI-generated art.<br />
+            Code, design and terrible chess openings: built in the open with Freebuff.</p>
+        </div>
+        <button id="btn-credits-back" class="btn">BACK</button>
+      </div>
+    </section>
+
+    <!-- the reveal -->
+    <div id="reveal" class="reveal" aria-hidden="true">
+      <div class="reveal-flash"></div>
+      <div class="reveal-card">
+        <p class="reveal-eyebrow">THE GAME WAS NEVER CHESS</p>
+        <h2 class="reveal-title">KINGDOMS CHESS</h2>
+        <p class="reveal-sub">Now your pieces bleed.</p>
+      </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

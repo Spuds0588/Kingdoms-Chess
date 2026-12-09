@@ -1,0 +1,105 @@
+/**
+ * Edge-flow checks through the real UI: forced reveal, end turn, defeat retry, save continue.
+ *   node tools/edge-check.mjs
+ */
+import puppeteer from 'puppeteer-core';
+
+const BASE = process.env.KC_URL || 'http://127.0.0.1:5174/';
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const errors = [];
+let failed = 0;
+const check = (name, ok, extra = '') => {
+  if (!ok) failed++;
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? '  ' + extra : ''}`);
+};
+const state = (page) => page.evaluate(() => window.__kc.state());
+
+const main = async () => {
+  const browser = await puppeteer.launch({
+    executablePath: process.env.KC_CHROME || '/usr/bin/google-chrome',
+    headless: 'new',
+    args: ['--no-sandbox', '--disable-dev-shm-usage', '--mute-audio'],
+    defaultViewport: null,
+  });
+  const page = await browser.newPage();
+  page.on('pageerror', (e) => errors.push(String(e)));
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
+  await page.setViewport({ width: 1280, height: 720 });
+  const go = async (q) => {
+    await page.goto(`${BASE}?qa=1${q}`, { waitUntil: 'networkidle2' });
+    await sleep(1300);
+  };
+
+  try {
+    // A. Four quiet player moves force the reveal.
+    await go('&stage=1&begin=1');
+    const path = [
+      [4, 7],
+      [5, 6],
+      [5, 6],
+      [4, 7],
+      [4, 7],
+      [5, 6],
+      [5, 6],
+      [4, 7],
+    ];
+    for (let i = 0; i < path.length; i += 2) {
+      await page.evaluate(([fx, fy, tx, ty]) => window.__kc.clickCell(fx, fy).then(() => window.__kc.clickCell(tx, ty)), [
+        path[i][0],
+        path[i][1],
+        path[i + 1][0],
+        path[i + 1][1],
+      ]);
+      await sleep(2600);
+    }
+    let s = await state(page);
+    check('forced reveal after four quiet moves', s.mode === 'kingdoms', `${s.mode}, turn ${s.turn}, actions ${s.actions}`);
+
+    // B. End Turn hands the turn over and comes back.
+    await page.click('#hud-end');
+    await sleep(3200);
+    s = await state(page);
+    check('end turn returns control to white', s.turn === 'white' && s.phase === 'battle', `${s.turn}/${s.phase}`);
+
+    // C. A dead king ends the run; a new run starts on the first board in battle.
+    await go('&stage=2&begin=1');
+    const before = await state(page);
+    await page.evaluate(() => window.__kc.lose());
+    await sleep(400);
+    check('defeat screen shows', (await page.evaluate(() => document.querySelector('.screen.active')?.id)) === 'screen-defeat');
+    await page.click('#btn-retry');
+    await sleep(900);
+    s = await state(page);
+    check('new run opens stage one in battle', s.stage === 0 && s.phase === 'battle', `${s.stage}/${s.phase}`);
+    check('new run carries a full army', s.alive >= before.alive, `${s.alive}/${before.alive}`);
+
+    // D. Win stage one, reload, continue into stage two with the relic.
+    await go('&stage=1&begin=1');
+    await page.evaluate(() => window.__kc.win());
+    await sleep(500);
+    await page.evaluate(() => document.querySelectorAll('.relic-card')[0].click());
+    await sleep(900);
+    s = await state(page);
+    check('relic pick starts stage two', s.stage === 1, `stage ${s.stage}`);
+    await page.goto(`${BASE}?qa=1`, { waitUntil: 'networkidle2' });
+    await sleep(1200);
+    const hasContinue = await page.evaluate(() => getComputedStyle(document.getElementById('btn-continue')).display !== 'none');
+    check('continue button is offered after a win', hasContinue);
+    await page.click('#btn-continue');
+    await sleep(800);
+    s = await state(page);
+    check('continue resumes the saved stage', s.stage === 1, `stage ${s.stage}`);
+  } finally {
+    await browser.close();
+  }
+  console.log(`\n${errors.length} console errors`);
+  if (errors.length) console.log(errors.slice(0, 6).join('\n'));
+  process.exit(failed === 0 && errors.length === 0 ? 0 : 1);
+};
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

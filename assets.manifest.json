@@ -1,0 +1,261 @@
+{
+  "packs": [
+    {
+      "name": "Ninja Adventure Asset Pack",
+      "authors": [
+        "Pixel-boy",
+        "AAA"
+      ],
+      "license": "CC0 1.0",
+      "url": "https://pixel-boy.itch.io/ninja-adventure-asset-pack"
+    },
+    {
+      "name": "Chess",
+      "authors": [
+        "FromEarthDev"
+      ],
+      "license": "Free to use, see pack page",
+      "url": "https://fromearthdev.itch.io/chess"
+    },
+    {
+      "name": "Kingdoms Chess project art",
+      "authors": [
+        "Kingdoms Chess"
+      ],
+      "license": "Own work, drawn by hand, no third-party pack",
+      "url": "https://github.com/"
+    }
+  ],
+  "assets": [
+    {
+      "file": "public/sprites/chess/board.png",
+      "pack": 1,
+      "source": "CHESS/CHESSBOARD.png"
+    },
+    {
+      "file": "public/sprites/chess/pawn.png",
+      "pack": 1,
+      "source": "CHESS/PAWN.png"
+    },
+    {
+      "file": "public/sprites/chess/knight.png",
+      "pack": 1,
+      "source": "CHESS/KNIGHT.png"
+    },
+    {
+      "file": "public/sprites/chess/bishop.png",
+      "pack": 1,
+      "source": "CHESS/BISHOP.png"
+    },
+    {
+      "file": "public/sprites/chess/rook.png",
+      "pack": 1,
+      "source": "CHESS/ROOK.png"
+    },
+    {
+      "file": "public/sprites/chess/queen.png",
+      "pack": 1,
+      "source": "CHESS/QUEEN.png"
+    },
+    {
+      "file": "public/sprites/chess/king.png",
+      "pack": 1,
+      "source": "CHESS/KING.png"
+    },
+    {
+      "file": "public/sprites/tiles/TilesetNature.png",
+      "pack": 0,
+      "source": "Backgrounds/Tilesets/TilesetNature.png"
+    },
+    {
+      "file": "public/sprites/tiles/TilesetElement.png",
+      "pack": 0,
+      "source": "Backgrounds/Tilesets/TilesetElement.png"
+    },
+    {
+      "file": "public/sprites/tiles/TilesetFloor.png",
+      "pack": 0,
+      "source": "Backgrounds/Tilesets/TilesetFloor.png"
+    },
+    {
+      "file": "public/sprites/tiles/TilesetTemple.png",
+      "pack": 0,
+      "source": "Backgrounds/Tilesets/TilesetTemple.png"
+    },
+    {
+      "file": "public/audio/sfx/hit.wav",
+      "pack": 0,
+      "source": "Audio/Sounds/Hit & Impact/Hit1.wav"
+    },
+    {
+      "file": "public/audio/sfx/impact.wav",
+      "pack": 0,
+      "source": "Audio/Sounds/Hit & Impact/Impact.wav"
+    },
+    {
+      "file": "public/audio/sfx/move.wav",
+      "pack": 0,
+      "source": "Audio/Sounds/Menu/Move1.wav"
+    },
+    {
+      "file": "public/audio/sfx/menu.wav",
+      "pack": 0,
+      "source": "Audio/Sounds/Menu/Menu5.wav"
+    },
+    {
+      "file": "public/audio/sfx/accept.wav",
+      "pack": 0,
+      "source": "Audio/Sounds/Menu/Accept.wav"
+    },
+    {
+      "file": "public/audio/sfx/coin.wav",
+      "pack": 0,
+      "source": "Audio/Sounds/Bonus/Coin.wav"
+    },
+    {
+      "file": "public/audio/sfx/powerup.wav",
+      "pack": 0,
+      "source": "Audio/Sounds/Bonus/PowerUp1.wav"
+    },
+    {
+      "file": "public/audio/sfx/explosion.wav",
+      "pack": 0,
+      "source": "Audio/Sounds/Elemental/Explosion.wav"
+    },
+    {
+      "file": "public/audio/sfx/alert.wav",
+      "pack": 0,
+      "source": "Audio/Sounds/Alert/Alert.wav"
+    },
+    {
+      "file": "public/audio/sfx/slash.wav",
+      "pack": 0,
+      "source": "Audio/Sounds/Whoosh & Slash/Slash.wav"
+    },
+    {
+      "file": "public/audio/music/menu.ogg",
+      "pack": 0,
+      "source": "Audio/Musics/6 - Story (Short).ogg"
+    },
+    {
+      "file": "public/audio/music/battle.ogg",
+      "pack": 0,
+      "source": "Audio/Musics/28 - Tension.ogg"
+    },
+    {
+      "file": "public/sprites/ui/panel.png",
+      "pack": 0,
+      "source": "Ui/Theme/Theme Wood/nine_path_panel_2.png"
+    },
+    {
+      "file": "public/sprites/ui/panel-beige.png",
+      "pack": 0,
+      "source": "Ui/Theme/Theme Wood/nine_path_panel_2.png, recolored beige"
+    },
+    {
+      "file": "public/sprites/ui/btn.png",
+      "pack": 0,
+      "source": "Ui/Theme/Theme Wood/button_normal.png"
+    },
+    {
+      "file": "public/sprites/ui/btn-hover.png",
+      "pack": 0,
+      "source": "Ui/Theme/Theme Wood/button_hover.png"
+    },
+    {
+      "file": "public/sprites/ui/btn-active.png",
+      "pack": 0,
+      "source": "Ui/Theme/Theme Wood/button_pressed.png"
+    },
+    {
+      "file": "public/sprites/ui/btn-beige.png",
+      "pack": 0,
+      "source": "Ui/Theme/Theme Wood/button_normal.png, recolored beige"
+    },
+    {
+      "file": "public/sprites/ui/btn-hover-beige.png",
+      "pack": 0,
+      "source": "Ui/Theme/Theme Wood/button_hover.png, recolored beige"
+    },
+    {
+      "file": "public/sprites/ui/btn-active-beige.png",
+      "pack": 0,
+      "source": "Ui/Theme/Theme Wood/button_pressed.png, recolored beige"
+    },
+    {
+      "file": "public/sprites/marks/skull.png",
+      "pack": 0,
+      "source": "Items/Object/Skull.png"
+    },
+    {
+      "file": "public/sprites/marks/hit.png",
+      "pack": 0,
+      "source": "Items/Action/Hit.png"
+    },
+    {
+      "file": "public/sprites/marks/warn.png",
+      "pack": 0,
+      "source": "Items/Symbol/Downgrade.png"
+    },
+    {
+      "file": "public/sprites/fx/circle.png",
+      "pack": 0,
+      "source": "FX/Magic/Circle/SpriteSheetWhite.png"
+    },
+    {
+      "file": "public/sprites/fx/circle-orange.png",
+      "pack": 0,
+      "source": "FX/Magic/Circle/SpriteSheetOrange.png"
+    },
+    {
+      "file": "public/sprites/fx/fog.png",
+      "pack": 0,
+      "source": "FX/Environment/Fog.png"
+    },
+    {
+      "file": "public/sprites/tiles/spikes.png",
+      "pack": 0,
+      "source": "Backgrounds/Tilesets/TilesetHole.png, 6 spike cells"
+    },
+    {
+      "file": "public/sprites/props/flag-red.png",
+      "pack": 0,
+      "source": "Backgrounds/Animated/Flag/FlagRed16x16.png"
+    },
+    {
+      "file": "public/sprites/props/flag-black.png",
+      "pack": 0,
+      "source": "Backgrounds/Animated/Flag/FlagBlack16x16.png"
+    },
+    {
+      "file": "public/sprites/ui/cell.png",
+      "pack": 0,
+      "source": "Ui/Theme/Theme Wood/inventory_cell.png"
+    },
+    {
+      "file": "public/sprites/tiles/TilesetHole.png",
+      "pack": 0,
+      "source": "Backgrounds/Tilesets/TilesetHole.png"
+    },
+    {
+      "file": "public/sprites/tiles/floor-stone.png",
+      "pack": 0,
+      "source": "TilesetFloor.png dark grass cells, recoloured grey (pixelart.py auto)"
+    },
+    {
+      "file": "public/sprites/tiles/floor-carpet.png",
+      "pack": 0,
+      "source": "TilesetFloor.png light grass cells, recoloured red (pixelart.py auto)"
+    },
+    {
+      "file": "public/sprites/fx/cloud.png",
+      "pack": 2,
+      "source": "hand drawn 32x24 cloud puff (weathered grey-blue), PIL shapes on the 16 px grid"
+    },
+    {
+      "file": "public/sprites/fx/cloud2.png",
+      "pack": 2,
+      "source": "hand drawn 32x20 flat cloud, second fog layer"
+    }
+  ]
+}

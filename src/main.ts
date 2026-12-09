@@ -1,0 +1,645 @@
+import { Sfx } from './audio/sfx';
+import { loadAssets } from './render/assets';
+import { Renderer, type ViewState } from './render/renderer';
+import { chooseAction } from './sim/ai';
+import { RELICS } from './sim/relics';
+import { STAGES } from './sim/stages';
+import type { MoveOption } from './sim/types';
+import { World, setSimDebug } from './sim/world';
+
+const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
+const canvas = $('board') as unknown as HTMLCanvasElement;
+const renderer = new Renderer(canvas);
+const sfx = new Sfx();
+// ?fast=1 shortens battle animations for QA runs. The reveal keeps its full timing.
+const SPEED = new URLSearchParams(location.search).get('fast') === '1' ? 0.15 : 1;
+const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms * SPEED));
+
+const view: ViewState = { visualMode: 'chess', selected: null, moves: [], preview: null, hover: null, telegraph: null, dim: 0, previewHit: null, threats: [] };
+const clearPreview = (): void => {
+  view.preview = null;
+  view.previewHit = null;
+  view.threats = [];
+};
+let world = new World(0);
+let phase: 'title' | 'intro' | 'battle' | 'relic' | 'defeat' | 'victory' | 'credits' = 'title';
+let stageIndex = 0;
+let relics: string[] = [];
+let busy = false;
+let revealShown = false;
+
+interface Save {
+  stage: number;
+  relics: string[];
+}
+const readSave = (): Save | null => {
+  try {
+    const raw = localStorage.getItem('kc.save');
+    if (!raw) return null;
+    const s = JSON.parse(raw) as Save;
+    return Number.isFinite(s.stage) && s.stage >= 0 && s.stage < STAGES.length ? s : null;
+  } catch {
+    return null;
+  }
+};
+const writeSave = (): void => {
+  try {
+    localStorage.setItem('kc.save', JSON.stringify({ stage: stageIndex, relics } satisfies Save));
+  } catch {
+    /* ignore */
+  }
+};
+let save = readSave();
+
+// ---------- screens ----------
+
+const SCREENS = ['title', 'intro', 'relic', 'defeat', 'victory', 'credits'] as const;
+function showScreen(name: (typeof SCREENS)[number] | null): void {
+  for (const s of SCREENS) $(`screen-${s}`).classList.toggle('active', s === name);
+  $('hud').classList.toggle('visible', phase === 'battle');
+}
+
+function setBodyMode(boring: boolean): void {
+  document.body.classList.toggle('boring', boring);
+  document.body.classList.toggle('kingdoms', !boring);
+}
+
+// The game explains nothing. Only the end screens speak.
+
+// ---------- game flow ----------
+
+function startStage(): void {
+  world = new World(stageIndex, relics, 11 + stageIndex * 7);
+  renderer.reset(world);
+  renderer.clearFog();
+  view.visualMode = world.state.mode;
+  view.selected = null;
+  view.moves = [];
+  clearPreview();
+  view.hover = null;
+  view.telegraph = null;
+  view.dim = 0;
+  revealShown = false;
+  busy = true;
+  setBodyMode(world.state.mode === 'chess');
+  sfx.startMusic(world.state.mode === 'chess' ? 'menu' : 'battle');
+
+  // Stage 1 opens on a plain chess board. No card, no title, no explanation.
+  if (stageIndex === 0) {
+    beginBattle();
+    return;
+  }
+  $('intro-no').textContent = `STAGE ${stageIndex + 1} OF ${STAGES.length}`;
+  $('intro-name').textContent = STAGES[stageIndex].name;
+  $('intro-sub').textContent = STAGES[stageIndex].sub;
+  $('intro-line').textContent = STAGES[stageIndex].intro;
+  phase = 'intro';
+  updateHud();
+  showScreen('intro');
+  console.log('[KC:SIM] stage start', stageIndex + 1, STAGES[stageIndex].name, 'relics', relics.join(','));
+}
+
+function beginBattle(): void {
+  phase = 'battle';
+  busy = false;
+  showScreen(null);
+  updateHud();
+}
+
+function endStage(result: 'won' | 'lost'): void {
+  busy = false;
+  view.telegraph = null;
+  view.moves = [];
+  $('toast').classList.remove('on');
+  setBodyMode(false);
+  if (result === 'lost') {
+    phase = 'defeat';
+    sfx.startMusic('menu');
+    sfx.play('alert');
+    // Lost king ends the run, so the save goes with it.
+    try {
+      localStorage.removeItem('kc.save');
+    } catch {
+      /* ignore */
+    }
+    save = null;
+    $('defeat-line').textContent = `${STAGES[stageIndex].name} holds. Your king is gone. The run is over.`;
+    updateHud();
+    showScreen('defeat');
+    return;
+  }
+  sfx.play('powerup');
+  if (stageIndex >= STAGES.length - 1) {
+    phase = 'victory';
+    try {
+      localStorage.removeItem('kc.save');
+    } catch {
+      /* ignore */
+    }
+    save = null;
+    sfx.startMusic('menu');
+    sfx.play('coin', 0.4);
+    showScreen('victory');
+    return;
+  }
+  stageIndex++;
+  writeSave();
+  save = readSave();
+  showRelicChoice();
+}
+
+function showRelicChoice(): void {
+  phase = 'relic';
+  setBodyMode(false);
+  const pool = RELICS.filter((r) => !relics.includes(r.id)).sort(() => Math.random() - 0.5).slice(0, 3);
+  const wrap = $('relic-cards');
+  wrap.innerHTML = '';
+  for (const r of pool) {
+    const card = document.createElement('button');
+    card.className = 'relic-card';
+    card.innerHTML = `<div class="relic-icon">${r.icon}</div><div class="relic-name">${r.name}</div><p class="relic-desc">${r.desc}</p>`;
+    card.addEventListener('click', () => {
+      relics.push(r.id);
+      sfx.play('powerup');
+      startStage();
+    });
+    wrap.appendChild(card);
+  }
+  updateHud();
+  showScreen('relic');
+}
+
+// ---------- reveal ----------
+
+// No card, no caption: the board just falls apart and something else is underneath.
+async function runReveal(): Promise<void> {
+  if (revealShown) return;
+  revealShown = true;
+  busy = true;
+  sfx.play('explosion', 0.6);
+  renderer.shatter();
+  await sleep(260);
+  setBodyMode(false);
+  view.visualMode = 'kingdoms';
+  renderer.reset(world);
+  renderer.shatter();
+  sfx.play('powerup', 0.5);
+  await sleep(900);
+  updateHud();
+}
+
+// ---------- input ----------
+
+function selectUnit(id: number): void {
+  const u = world.unit(id);
+  if (!u || u.side !== 'white' || !u.alive) return;
+  view.selected = id;
+  view.moves = world.queryMoves(id);
+  clearPreview();
+  renderer.ensureVisible(u.x, u.y);
+  updateHud();
+}
+
+async function doMove(mv: MoveOption): Promise<void> {
+  const unitId = view.selected;
+  if (unitId === null) return;
+  busy = true;
+  view.moves = [];
+  clearPreview();
+  view.hover = null;
+  const capture = mv.targetKind === 'enemy';
+  const res = world.applyAction({ type: 'move', unitId, to: mv.to });
+  if (!res.ok) {
+    busy = false;
+    return;
+  }
+  view.selected = null;
+  sfx.play(capture ? 'slash' : 'move', capture ? 0.45 : 0.35);
+  const wait = renderer.play(world, res.events);
+  updateHud();
+  await sleep(wait);
+  await afterEvents(res.events);
+}
+
+async function afterEvents(events: { t: string }[]): Promise<void> {
+  if (events.some((e) => e.t === 'hit')) sfx.play('hit', 0.4);
+  if (events.some((e) => e.t === 'reveal')) await runReveal();
+  if (world.state.status === 'won') {
+    endStage('won');
+    return;
+  }
+  if (world.state.status === 'lost') {
+    endStage('lost');
+    return;
+  }
+  if (events.some((e) => e.t === 'death')) sfx.play('impact', 0.35);
+  updateHud();
+  if (world.state.turn === 'black') {
+    await enemyTurn();
+  } else {
+    busy = false;
+  }
+}
+
+async function enemyTurn(): Promise<void> {
+  busy = true;
+  let guard = 0;
+  let lastAt: { x: number; y: number } | null = null;
+  while (phase === 'battle' && world.state.status === 'playing' && world.state.turn === 'black' && guard++ < 12) {
+    const intent = chooseAction(world);
+    if (!intent) {
+      world.endTurn();
+      updateHud();
+      break;
+    }
+    const u = world.unit(intent.unitId);
+    const opt = u ? world.queryMoves(u.id).find((o) => o.to.x === intent.to.x && o.to.y === intent.to.y) : null;
+    if (u && opt) {
+      renderer.ensureVisible(u.x, u.y);
+      view.telegraph = [{ x: u.x, y: u.y }, ...opt.path];
+      await sleep(520);
+    }
+    const res = world.applyAction(intent);
+    view.telegraph = null;
+    if (!res.ok) {
+      world.endTurn();
+      updateHud();
+      break;
+    }
+    if (u) lastAt = { x: u.x, y: u.y };
+    sfx.play('move', 0.28);
+    const wait = renderer.play(world, res.events);
+    updateHud();
+    await sleep(wait);
+    if (res.events.some((e) => e.t === 'hit' || e.t === 'hazard')) sfx.play('hit', 0.35);
+    if (res.events.some((e) => e.t === 'reveal')) await runReveal();
+    if (world.state.status !== 'playing') {
+      endStage(world.state.status);
+      return;
+    }
+    continue;
+  }
+  updateHud();
+  if (phase === 'battle') {
+    busy = false;
+    // Drift back to the piece nearest the trouble, so the next move is in view.
+    if (lastAt) {
+      const at = lastAt;
+      const mine = world.state.units
+        .filter((v) => v.alive && v.side === 'white')
+        .sort((a, b) => Math.abs(a.x - at.x) + Math.abs(a.y - at.y) - (Math.abs(b.x - at.x) + Math.abs(b.y - at.y)));
+      if (mine[0]) renderer.focus(mine[0].x, mine[0].y);
+    }
+  }
+}
+
+function endTurnPressed(): void {
+  if (phase !== 'battle' || busy || world.state.status !== 'playing' || world.state.turn !== 'white') return;
+  busy = true;
+  view.selected = null;
+  view.moves = [];
+  clearPreview();
+  const events = world.endTurn();
+  sfx.play('menu', 0.3);
+  renderer.play(world, events);
+  updateHud();
+  void afterEvents(events);
+}
+
+// ---------- HUD ----------
+
+function updateHud(): void {
+  const st = world.state;
+  const turnEl = $('hud-turn');
+  turnEl.textContent = st.status !== 'playing' ? (st.status === 'won' ? 'VICTORY' : 'DEFEAT') : st.check === st.turn ? 'CHECK!' : `${st.turn === 'white' ? 'WHITE' : 'BLACK'} · ${st.turn === 'white' ? st.actions : '...'} ${st.actions === 1 ? 'ACTION' : 'ACTIONS'}`;
+  turnEl.style.color = st.check === st.turn && st.status === 'playing' ? 'var(--blood)' : '';
+
+  const pips = $('hud-pips');
+  pips.innerHTML = '';
+  for (let i = 0; i < Math.max(st.actions, 0); i++) {
+    const d = document.createElement('div');
+    d.className = 'pip on';
+    pips.appendChild(d);
+  }
+
+  ($('hud-end') as HTMLButtonElement).disabled = busy || st.turn !== 'white' || st.status !== 'playing';
+  $('btn-mute').classList.toggle('off', sfx.muted);
+  $('hud').classList.toggle('visible', phase === 'battle');
+}
+
+// ---------- loop ----------
+
+let last = performance.now();
+function frame(now: number): void {
+  const dt = Math.min(60, now - last);
+  last = now;
+  renderer.update(dt);
+  renderer.draw(world, view, now);
+  requestAnimationFrame(frame);
+}
+
+// ---------- boot ----------
+
+function bind(): void {
+  // Drag to look around the field; a still press selects a piece.
+  let dragFrom: { x: number; y: number; moved: boolean } | null = null;
+  canvas.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    sfx.startMusic(world.state.mode === 'chess' ? 'menu' : 'battle');
+    dragFrom = { x: e.clientX, y: e.clientY, moved: false };
+  });
+  canvas.addEventListener('pointerup', (e) => {
+    const d = dragFrom;
+    dragFrom = null;
+    // A touch has no hover, so a tap on a target square only previews it. The next tap plays it.
+    if (d && !d.moved) void click(e.clientX, e.clientY, e.pointerType === 'touch');
+  });
+  canvas.addEventListener('pointercancel', () => {
+    dragFrom = null;
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (dragFrom) {
+      const dx = e.clientX - dragFrom.x;
+      const dy = e.clientY - dragFrom.y;
+      if (Math.abs(dx) + Math.abs(dy) > 3) {
+        dragFrom.moved = true;
+        dragFrom.x = e.clientX;
+        dragFrom.y = e.clientY;
+        view.hover = null;
+        clearPreview();
+        renderer.panBy(dx, dy);
+      }
+      return;
+    }
+    if (phase !== 'battle') return;
+    const c = renderer.cellAt(e.clientX, e.clientY, world);
+    view.hover = c;
+    setPreview(c);
+  });
+  canvas.addEventListener('pointerleave', (e) => {
+    // A finger lifts with a pointerleave too; that must not wipe the tap preview.
+    if (e.pointerType === 'touch') return;
+    view.hover = null;
+    clearPreview();
+  });
+
+  $('btn-new').addEventListener('click', () => {
+    sfx.play('accept', 0.4);
+    relics = [];
+    stageIndex = 0;
+    try {
+      localStorage.removeItem('kc.save');
+    } catch {
+      /* ignore */
+    }
+    startStage();
+  });
+  $('btn-continue').addEventListener('click', () => {
+    sfx.play('accept', 0.4);
+    const s = readSave();
+    if (!s) return;
+    stageIndex = s.stage;
+    relics = s.relics;
+    startStage();
+  });
+  $('btn-credits').addEventListener('click', () => {
+    phase = 'credits';
+    showScreen('credits');
+  });
+  $('btn-victory-credits').addEventListener('click', () => {
+    phase = 'credits';
+    showScreen('credits');
+  });
+  $('btn-credits-back').addEventListener('click', () => {
+    phase = 'title';
+    showScreen('title');
+  });
+  $('btn-begin').addEventListener('click', () => {
+    sfx.play('accept', 0.4);
+    beginBattle();
+  });
+  // The king fell, so the run is over. A new run starts from the first board.
+  $('btn-retry').addEventListener('click', () => {
+    sfx.play('accept', 0.4);
+    stageIndex = 0;
+    relics = [];
+    startStage();
+  });
+  $('btn-defeat-menu').addEventListener('click', goTitle);
+  $('btn-quit').addEventListener('click', goTitle);
+  $('btn-again').addEventListener('click', () => {
+    relics = [];
+    stageIndex = 0;
+    try {
+      localStorage.removeItem('kc.save');
+    } catch {
+      /* ignore */
+    }
+    startStage();
+  });
+  $('hud-end').addEventListener('click', endTurnPressed);
+  $('btn-mute').addEventListener('click', () => {
+    sfx.setMuted(!sfx.muted);
+    updateHud();
+    sfx.play('menu', 0.3);
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && phase === 'battle') endTurnPressed();
+    if (e.key === 'Escape' && phase === 'battle') {
+      view.selected = null;
+      view.moves = [];
+      clearPreview();
+      updateHud();
+    }
+  });
+  window.addEventListener('resize', () => renderer.resize());
+  // Mobile toolbars and rotation change the visible height without a window resize.
+  window.visualViewport?.addEventListener('resize', () => renderer.resize());
+}
+
+function goTitle(): void {
+  phase = 'title';
+  stageIndex = 0;
+  world = new World(0);
+  renderer.reset(world);
+  view.visualMode = 'chess';
+  view.selected = null;
+  view.moves = [];
+  clearPreview();
+  setBodyMode(true);
+  sfx.startMusic('menu');
+  updateHud();
+  showScreen('title');
+}
+
+async function click(px: number, py: number, touch = false): Promise<void> {
+  if (phase !== 'battle' || busy || world.state.status !== 'playing' || world.state.turn !== 'white') return;
+  const c = renderer.cellAt(px, py, world);
+  if (!c) return;
+  // A tall piece leans into the tile above, so read the sprite first, then the tile.
+  const u = renderer.unitAtPoint(px, py, world) ?? world.occupied(c.x, c.y);
+  if (u && u.side === 'white') {
+    // Tapping a selected unit again keeps it selected; tapping empty ground puts it down.
+    sfx.play('menu', 0.25);
+    selectUnit(u.id);
+    return;
+  }
+  const at = u ? { x: u.x, y: u.y } : c;
+  const mv = view.moves.find((m) => m.to.x === at.x && m.to.y === at.y);
+  if (mv && touch && !(view.preview && view.preview.to.x === mv.to.x && view.preview.to.y === mv.to.y)) {
+    // First touch on a target: show what the move hits. Touch it again to play it.
+    view.hover = at;
+    setPreview(at);
+    return;
+  }
+  if (mv) await doMove(mv);
+  else {
+    view.selected = null;
+    view.moves = [];
+    clearPreview();
+    updateHud();
+  }
+}
+
+/** Hovering a move shows what it hits, whether it kills, and who can answer it. */
+function setPreview(c: { x: number; y: number } | null): void {
+  const mv = c && view.selected !== null ? view.moves.find((m) => m.to.x === c.x && m.to.y === c.y) ?? null : null;
+  const u = view.selected !== null ? world.unit(view.selected) : undefined;
+  // Remember the staged target: a touch tap uses it to tell a preview from a confirm.
+  view.preview = mv;
+  if (!mv || !u) {
+    clearPreview();
+    view.preview = mv;
+    return;
+  }
+  const tgt = mv.targetKind === 'enemy' ? world.occupied(mv.to.x, mv.to.y) : undefined;
+  const lethal = !!tgt && (world.state.mode === 'chess' || tgt.hp <= u.atk);
+  const rest = !tgt || lethal ? mv.to : mv.path.length > 1 ? mv.path[mv.path.length - 2] : { x: u.x, y: u.y };
+  view.previewHit = tgt ? { x: mv.to.x, y: mv.to.y, dmg: u.atk, lethal } : null;
+  view.threats = world.threatsAt(rest.x, rest.y, 'white');
+}
+
+async function boot(): Promise<void> {
+  const params = new URLSearchParams(location.search);
+  if (params.get('debug') === '1') setSimDebug(true);
+  await loadAssets();
+  bind();
+  const continueBtn = $('btn-continue') as HTMLButtonElement;
+  continueBtn.style.display = save ? '' : 'none';
+  view.dim = 0;
+  setBodyMode(true);
+  phase = 'title';
+  world = new World(0);
+  renderer.reset(world);
+  updateHud();
+  showScreen('title');
+  requestAnimationFrame(frame);
+
+  if (params.get('qa') === '1') {
+    (window as unknown as { __kc: unknown }).__kc = {
+      state: () => ({
+        stage: stageIndex,
+        mode: world.state.mode,
+        turn: world.state.turn,
+        status: world.state.status,
+        actions: world.state.actions,
+        fog: !!world.def.fog && world.state.mode === 'kingdoms',
+        phase,
+        busy,
+        alive: world.state.units.filter((u) => u.alive).length,
+      }),
+      units: () => world.state.units.map((u) => ({ ...u })),
+      selected: () => view.selected,
+      moves: () => view.moves.map((m) => ({ x: m.to.x, y: m.to.y, kind: m.targetKind })),
+      /** The target square a touch tap has staged but not played. */
+      preview: () => (view.preview ? { x: view.preview.to.x, y: view.preview.to.y } : null),
+      cellCenter: (x: number, y: number) => renderer.centerOf(x, y),
+      /** Camera trace hooks: where the field sits now, and the boxes the HUD may not cover. */
+      cam: () => renderer.cam(),
+      minimapRect: () => renderer.minimapRect(),
+      artRect: (id: number) => {
+        const unit = world.unit(id);
+        return unit ? renderer.artRect(unit) : null;
+      },
+      unitAtPoint: (x: number, y: number) => renderer.unitAtPoint(x, y, world)?.id ?? null,
+      unitAt: (x: number, y: number) => world.occupied(x, y)?.id ?? null,
+      clickCell: (x: number, y: number) => {
+        const c = renderer.centerOf(x, y);
+        return click(c.x, c.y);
+      },
+      endTurn: () => endTurnPressed(),
+      reveal: () => runReveal(),
+      /** Test helper: drop a unit on a square so hover states can be staged. */
+      place: (id: number, x: number, y: number) => {
+        const u = world.unit(id);
+        if (!u) return false;
+        u.x = x;
+        u.y = y;
+        renderer.reset(world);
+        return true;
+      },
+      /** Let the AI drive the player army; used by the headless playtest. */
+      auto: async (actions = 60): Promise<number> => {
+        let played = 0;
+        for (let i = 0; i < actions && phase === 'battle'; i++) {
+          if (busy) {
+            await sleep(120);
+            i--;
+            continue;
+          }
+          if (world.state.turn !== 'white') {
+            await sleep(120);
+            i--;
+            continue;
+          }
+          const intent = chooseAction(world);
+          if (!intent) {
+            endTurnPressed();
+            continue;
+          }
+          selectUnit(intent.unitId);
+          const mv = view.moves.find((m) => m.to.x === intent.to.x && m.to.y === intent.to.y);
+          if (mv) {
+            await doMove(mv);
+            played++;
+          }
+        }
+        return played;
+      },
+      win: () => {
+        const k = world.king('black');
+        if (k) {
+          k.hp = 0;
+          k.alive = false;
+        }
+        world.state.status = 'won';
+        endStage('won');
+      },
+      lose: () => {
+        const k = world.king('white');
+        if (k) {
+          k.hp = 0;
+          k.alive = false;
+        }
+        world.state.status = 'lost';
+        endStage('lost');
+      },
+    };
+  }
+
+  const forced = Number(params.get('stage'));
+  if (Number.isFinite(forced) && forced >= 1) {
+    stageIndex = Math.min(STAGES.length - 1, forced - 1);
+    relics = (params.get('relics') ?? '').split(',').filter(Boolean);
+    startStage();
+    if (params.get('begin') === '1') beginBattle();
+  }
+
+  // Dev only: registering the cache sw against Vite's unbundled URLs serves a stale sheet.
+  if (import.meta.env.PROD && 'serviceWorker' in navigator && location.protocol !== 'file:') {
+    navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {});
+  }
+  console.log('[KC:BOOT] Kingdoms Chess ready');
+}
+
+void boot();

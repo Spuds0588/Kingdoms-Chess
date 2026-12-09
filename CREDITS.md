@@ -1,0 +1,28 @@
+# Credits
+
+Kingdoms Chess uses these free asset packs. Thank you to the artists.
+
+| Asset | Author | License | Source |
+| --- | --- | --- | --- |
+| Ninja Adventure Asset Pack — tilesets, UI theme, item and FX sprites, flags, SFX, music | Pixel-boy (and AAA) | CC0 1.0 | https://pixel-boy.itch.io/ninja-adventure-asset-pack |
+| Chess pieces and board | FromEarthDev | Free to use (see pack page) | https://fromearthdev.itch.io/chess |
+
+- Pixel-boy / Pixel Archipel: https://pixel-boy.itch.io/ — Patreon: https://www.patreon.com/pixelarchipel
+- AAA: https://www.instagram.com/challenger.aaa/
+
+## What we use from the Ninja Adventure pack
+
+- Ground: `Backgrounds/Tilesets/TilesetFloor.png` (grass, dirt track, pale stone slabs, brick).
+- Props: `TilesetNature.png` (trees, rocks, bushes), `Backgrounds/Animated/Flag/FlagRed16x16.png` (banners).
+- Hazard: `Backgrounds/Tilesets/TilesetHole.png`, spike cells on a 6×1 strip.
+- Marks: `Items/Object/Skull.png` (a killing blow), `Items/Action/Hit.png` (a hit), `Items/Symbol/Downgrade.png` (an enemy that can answer).
+- Effects: `FX/Magic/Circle/SpriteSheetWhite.png` and `SpriteSheetOrange.png` (unit rings, move markers, the enemy telegraph).
+- Menu art: `Ui/Theme/Theme Wood/` nine-slice panel, buttons and inventory cell.
+- Runtime music: "Story (Short)" and "Tension". Runtime SFX: hit, move, coin, power-up, accept,
+  explosion, alert and slash cues.
+
+Recoloured copies (`panel-beige.png`, `btn*-beige.png`) are made from the theme pack with
+`python3 tools/pixelart.py recolor`. They are still the same art, on a beige ramp.
+
+All art in this game is hand-authored pixel art from those packs or a recoloured copy of it.
+No AI-generated art is used, and nothing on screen is painted with canvas shapes or CSS gradients.

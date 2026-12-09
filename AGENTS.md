@@ -1,0 +1,111 @@
+# AGENTS.md — Kingdoms Chess operating contract
+
+Read this file first. It is the binding working agreement for any human or agent that changes this repo.
+
+## Project identity
+
+Kingdoms Chess is a browser turn-based tactics roguelike. It starts as a boring 1980s chess program and
+escalates, stage by stage, into a pixel-art army skirmish. Stack: strict TypeScript, Vite, one Canvas 2D
+renderer, DOM overlays for screens, and Web Audio for SFX. No game engine.
+
+## Documentation workflow (do not skip)
+
+| File | Role |
+| --- | --- |
+| `AGENTS.md` | Living architecture and decisions. Update it when a rule or system changes. |
+| `TODO.md` | Forward plan. Check items off when they land. |
+| `HISTORY.md` | Append-only log. Newest entry at the bottom: date, goal, changes, checks, next. |
+| `README.md` | How to run and ship. Keep the PLAY NOW button at the very top, always. |
+| `CREDITS.md` | Every asset pack, author, license and source URL. Update when an asset is added. |
+
+Before you start: read the last `HISTORY.md` entry and `TODO.md`. Do not rebuild work that a HISTORY
+entry says is done.
+
+## Dev environment cleanup (required — limited memory)
+
+This is a low-memory development machine. Every task leaves the machine idle:
+
+- Stop every process you started: `npm run dev`, Vite, preview servers, Chrome instances you spawned,
+  watchers and test harnesses. Stop the exact PID you recorded. Never use broad `pkill -f` or `killall`.
+- Close browser tabs and headless Chrome profiles you opened for the task. Use `/tmp`, never the repo.
+- Delete scratch files and `dist/` output you generated unless it is the deliverable.
+- Do not keep a dev server running "for next time". Start it again when the next task needs it.
+
+## Architecture rules
+
+1. **Headless sim vs view.** `src/sim/` must not import `window`, `document`, canvas or `src/render/`.
+   `src/render/` and `src/ui/` never change game state: all changes go through `World.applyAction(intent)`.
+2. **Serializable state.** `GameState` and `ActionIntent` stay plain JSON (plus `Map` tiles rebuilt on load).
+3. **No engines, no frameworks.** Vanilla TypeScript, Canvas 2D (DPR capped at 2), lean DOM/CSS overlays.
+4. **YAGNI.** Prefer one clear line over a helper. No system without a v1 gameplay reason.
+5. **Determinism.** The sim uses its own seeded RNG. Same intents + same seed = same result.
+
+## Core gameplay invariants (do not break)
+
+- **No teleporting.** Every move is a tile path. Knights use a path-checked 3-step L-move (long axis first).
+- **Hazard on pass.** Hazards trigger in path order and halt the mover on that tile.
+- **Slide-back.** A non-lethal attack bounces the attacker back to the last free tile before the target.
+- **Check is warning-only.** The game never blocks a move because of check. You win only when the enemy King
+  reaches 0 HP.
+- **The reveal is sacred.** Stage 1 reads as a plain, dry chess program for the first four player moves.
+  Do not leak fantasy UI, HP bars, fog, hazards or field terrain before then.
+- **Every army is chess pieces.** White and black units use the chess pack sprites in every stage. Never
+  swap in overworld character sprites; the joke is that the pieces never stop being pieces.
+- **The field stays zoomed in.** One tile is about 80 CSS px. The player drags to look around; the camera
+  never zooms out to fit the whole board.
+- **The HUD is one button.** Top left: turn and actions. Top right: mute and menu. Bottom right: END TURN.
+  No side panel, no unit card, no permanent stage name, no move log.
+- **The title is one button.** KINGDOMS CHESS, NEW GAME, CONTINUE when a save exists, and one CREDITS
+  link. No menu bar, no tagline block, no version footer. More words did not make the joke land.
+- **Touch is the first-class second control.** A tap selects; a tap on a target square only previews
+  what it hits (there is no hover); the next tap on the same square plays the move. Never require hover
+  for information a player needs before a move. Layout must fit 390x844 portrait and 844x390 landscape,
+  and HUD edges use `env(safe-area-inset-*)` for notches and home bars.
+- **One new idea per stage.** Stage 1: the field, HP and fog of war. Stage 2: a second action and obstacles.
+  Stage 3: hazards. Stage 4: the 32 HP boss King. Nothing else joins the rules without a design note.
+- **The field has its own rules.** A pawn walks and strikes in all eight directions. A knight rides the
+  L and tramples the corner square. A rook, bishop or queen sweeps its line, damages every enemy it
+  crosses and lands on empty ground. The chess board keeps real chess rules; never mix the two.
+- **A dead King ends the run.** Defeat clears the save and offers NEW RUN from the first board. You keep
+  crystals and stages only by winning.
+- **The board is generous.** The reveal restores the full white army and a fallen pawn returns beside the
+  King every third turn. Do not add attrition without the owner's word.
+- **Fog is cloud and it never returns.** Explored ground stays explored for the whole stage; only a new
+  stage re-fogs the map. Fog is built from cloud sprites, never from flat black squares.
+- **Say nothing.** No cards, captions or toasts during play. The switch from chess to the field is a
+  glitch with no explanation. Only the end screens and the relic choice speak.
+
+## Asset rules: pixel art, hand made or packed
+
+**No AI art.** Every pixel on screen comes from one of four sources:
+
+1. A sprite from a pack we already ship.
+2. A new copy made from one of those sprites with `tools/pixelart.py` (`crop`, `sheet`, `recolor`).
+   Recoloured copies are first-class sprites: the beige 1987 menu art is `recolor` output.
+3. Simple assets drawn by hand in code or in a pixel editor on the same 16px grid. The owner overruled
+   the old "sprites only" rule: a readable board beats a hand-wavy rule, so plain shapes are allowed
+   when no pack sprite fits (chess board squares, move dots, thin frames).
+4. A new free pack from itch.io, credited before it is used.
+
+Canvas may still draw text, health bars, fog masks and screen effects (shake, flash, glitch).
+HUD chrome is sprites: nine-slice panels and buttons from the theme pack in `public/sprites/ui/`.
+
+**Never** generate art with AI image tools.
+
+- Every new asset needs an `assets.manifest.json` row (file, pack, source) and `python3 tools/pixelart.py credits`
+  must pass. `CREDITS.md` lists the packs, authors, licences and URLs.
+- Record new sprite rects in `src/render/assets.ts` (`PROP_ART`, `FLOOR_ART`) so nobody hand-crops twice.
+- Attribution is required in-game (title screen CREDITS and the end screen link).
+
+- **CSS lives in `public/styles.css`.** Vite hashes any sheet linked from `index.html` into
+  `dist/assets/`, which breaks every `url(sprites/...)` because the sheet no longer sits beside
+  `sprites/`. Keep the sheet in `public/` and link it as `/styles.css`; bump the service worker cache
+  name when it changes.
+
+## Checks before finishing a task
+
+- `npm run check` (tsc --noEmit) passes.
+- `npm run build` passes.
+- `node --experimental-strip-types tools/sim-check.ts` passes when the sim changed.
+- `npm run playtest` captures screenshots when the view changed. Read the screenshots.
+- Console logs use the `[KC:...]` prefixes (`KC:SIM`, `KC:PATH`, `KC:AI`, `KC:RENDER`, `KC:REVEAL`).

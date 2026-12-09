@@ -1,0 +1,820 @@
+:root {
+  --ink: #1c1a16;
+  --paper: #d9d3c4;
+  --paper-2: #bdb6a4;
+  --panel: #1a1712;
+  --panel-2: #25201a;
+  --gold: #e0b34c;
+  --blood: #a9332c;
+  --moss: #6f8b3f;
+  --text: #e8e0cd;
+  --bevel: #4a4136;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+  background: #0b0a08;
+  color: var(--text);
+  font-family: ui-monospace, 'Courier New', monospace;
+  -webkit-font-smoothing: none;
+  image-rendering: pixelated;
+}
+
+#board {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: pixelated;
+  touch-action: none;
+}
+
+.crt {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.8s ease;
+  background:
+    repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0.22) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
+  mix-blend-mode: multiply;
+}
+
+body.kingdoms .crt {
+  opacity: 0.55;
+}
+
+/* ---------- buttons: nine-slice pixel art from the theme pack ---------- */
+
+.btn {
+  font: inherit;
+  font-size: 13px;
+  letter-spacing: 1px;
+  padding: 6px 8px;
+  color: #2a1408;
+  background: none;
+  border: 6px 10px solid transparent;
+  border-image: url(sprites/ui/btn.png) 2 5 2 5 fill / 6px 10px / 0 stretch;
+  image-rendering: pixelated;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.06s ease;
+}
+
+.btn:hover {
+  border-image-source: url(sprites/ui/btn-hover.png);
+}
+
+.btn:active {
+  border-image-source: url(sprites/ui/btn-active.png);
+  transform: translateY(1px);
+}
+
+.btn-small {
+  font-size: 11px;
+  border-width: 5px 8px;
+  border-image-width: 5px 8px;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ---------- boring (before the reveal) ---------- */
+
+body.boring {
+  --text: #26231e;
+  background: #8b8577;
+}
+
+body.boring .btn {
+  color: #1c1a16;
+  border-image-source: url(sprites/ui/btn-beige.png);
+}
+
+body.boring .btn:hover {
+  border-image-source: url(sprites/ui/btn-hover-beige.png);
+}
+
+body.boring .btn:active {
+  border-image-source: url(sprites/ui/btn-active-beige.png);
+}
+
+/* ---------- HUD ---------- */
+
+.hud {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  bottom: 12px;
+  width: 330px;
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  background: rgba(17, 15, 12, 0.94);
+  border: 3px solid #0a0908;
+  box-shadow: inset 0 0 0 2px #453c30, 0 10px 30px rgba(0, 0, 0, 0.5);
+  z-index: 4;
+}
+
+.hud.visible {
+  display: flex;
+}
+
+body.boring .hud {
+  background: var(--paper);
+  border: 2px solid #4b463d;
+  box-shadow: inset 0 0 0 2px #efe9da;
+  color: #1c1a16;
+}
+
+.hud-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+  padding-bottom: 8px;
+}
+
+body.boring .hud-top {
+  border-color: rgba(0, 0, 0, 0.18);
+}
+
+.hud-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hud-stage span {
+  font-size: 10px;
+  letter-spacing: 2px;
+  opacity: 0.7;
+}
+
+.hud-stage strong {
+  font-size: 15px;
+  letter-spacing: 1px;
+}
+
+.hud-turn {
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+#hud-turn {
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: var(--gold);
+}
+
+body.boring #hud-turn {
+  color: #4b463d;
+}
+
+.pips {
+  display: flex;
+  gap: 4px;
+}
+
+.pip {
+  width: 10px;
+  height: 10px;
+  background: #2c261d;
+  border: 1px solid #6b5f4c;
+}
+
+.pip.on {
+  background: var(--gold);
+  box-shadow: 0 0 6px rgba(224, 179, 76, 0.7);
+}
+
+body.boring .pip {
+  border-color: #4b463d;
+  background: #a49d8c;
+}
+
+body.boring .pip.on {
+  background: #2c261d;
+  box-shadow: none;
+}
+
+.hud-unit {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 58px;
+  padding: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 2px solid #2f2921;
+}
+
+body.boring .hud-unit {
+  background: #e6e0d0;
+  border-color: #8a8375;
+}
+
+.unit-portrait {
+  width: 40px;
+  height: 44px;
+  background: #100e0b center/contain no-repeat;
+  image-rendering: pixelated;
+  border: 2px solid #0a0908;
+}
+
+body.boring .unit-portrait {
+  border-color: #4b463d;
+  background-color: #cfc8b6;
+}
+
+.unit-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  overflow: hidden;
+}
+
+.unit-stats b {
+  font-size: 13px;
+  letter-spacing: 1px;
+}
+
+.unit-stats span {
+  font-size: 11px;
+  opacity: 0.8;
+  line-height: 1.35;
+}
+
+.btn-end {
+  width: 100%;
+  padding: 12px;
+  font-size: 13px;
+  color: #1a1408;
+  background: var(--gold);
+  border-color: #3c2c08;
+  box-shadow: inset 0 2px 0 #f6d98f, inset 0 -3px 0 #9c7420;
+}
+
+body.boring .btn-end {
+  background: var(--paper-2);
+  color: #1c1a16;
+  border-color: #4b463d;
+  box-shadow: inset 0 2px 0 #efe9da, inset 0 -2px 0 #7d7668;
+}
+
+.hud-log-wrap {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  border-top: 2px solid rgba(255, 255, 255, 0.1);
+  padding-top: 6px;
+}
+
+body.boring .hud-log-wrap {
+  border-color: rgba(0, 0, 0, 0.18);
+}
+
+.hud-log-title {
+  font-size: 10px;
+  letter-spacing: 2px;
+  opacity: 0.6;
+  margin-bottom: 4px;
+}
+
+#hud-log {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 11px;
+  line-height: 1.6;
+  opacity: 0.85;
+}
+
+.hud-foot {
+  display: flex;
+  gap: 6px;
+}
+
+.hud-foot .btn {
+  flex: 1;
+}
+
+.hud-credit {
+  margin: 0;
+  font-size: 9px;
+  letter-spacing: 0.5px;
+  opacity: 0.45;
+  text-align: center;
+}
+
+/* ---------- screens ---------- */
+
+.screen {
+  position: fixed;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(6, 6, 5, 0.72);
+  z-index: 10;
+}
+
+.screen.active {
+  display: flex;
+}
+
+.panel {
+  position: relative;
+  width: min(440px, 100%);
+  max-height: 92vh;
+  overflow: auto;
+  padding: 14px 16px 20px;
+  border: 12px solid transparent;
+  border-image: url(sprites/ui/panel.png) 5 fill / 12px / 0 stretch;
+  image-rendering: pixelated;
+  text-align: center;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6);
+}
+
+.panel.wide {
+  width: min(760px, 100%);
+}
+
+body.boring .panel {
+  border-image-source: url(sprites/ui/panel-beige.png);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
+  color: #1c1a16;
+}
+
+.boring-panel {
+  padding-top: 4px;
+}
+
+.title-word {
+  margin: 6px 0 4px;
+  font-size: clamp(30px, 7vw, 44px);
+  line-height: 0.95;
+  letter-spacing: 2px;
+  font-weight: 700;
+  font-family: 'Times New Roman', Georgia, serif;
+}
+
+.small {
+  font-size: 11px;
+  opacity: 0.7;
+}
+
+.title-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 20px 0 12px;
+}
+
+.title-actions .btn {
+  width: 100%;
+  padding: 12px;
+}
+
+.btn-link {
+  font: inherit;
+  font-size: 10px;
+  letter-spacing: 2px;
+  padding: 4px 6px;
+  color: inherit;
+  background: none;
+  border: 0;
+  opacity: 0.6;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.btn-link:hover {
+  opacity: 1;
+}
+
+.eyebrow {
+  margin: 0 0 6px;
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: var(--gold);
+}
+
+body.boring .eyebrow {
+  color: #4b463d;
+}
+
+.panel-title {
+  margin: 0 0 6px;
+  font-size: clamp(22px, 5vw, 30px);
+  letter-spacing: 2px;
+}
+
+.panel-sub {
+  margin: 0 0 14px;
+  font-size: 12px;
+  letter-spacing: 1px;
+  opacity: 0.75;
+}
+
+.panel-line {
+  margin: 0 0 18px;
+  font-size: 12px;
+  opacity: 0.6;
+  font-style: italic;
+}
+
+.relic-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin: 12px 0 6px;
+}
+
+.relic-card {
+  padding: 12px 10px;
+  color: #e8e0cd;
+  background: #221d16;
+  border: 8px 10px solid transparent;
+  border-image: url(sprites/ui/btn.png) 2 5 2 5 / 8px 10px / 0 stretch;
+  image-rendering: pixelated;
+  cursor: pointer;
+  font: inherit;
+  transition: transform 0.12s ease, border-image-source 0.12s ease;
+}
+
+.relic-card:hover {
+  transform: translateY(-3px);
+  border-image-source: url(sprites/ui/btn-hover.png);
+}
+
+.relic-icon {
+  font-size: 28px;
+  color: var(--gold);
+  line-height: 1;
+}
+
+.relic-name {
+  margin: 8px 0 6px;
+  font-size: 13px;
+  letter-spacing: 1px;
+}
+
+.relic-desc {
+  margin: 0;
+  font-size: 11px;
+  color: #bdb4a0;
+  line-height: 1.5;
+}
+
+.credits {
+  text-align: left;
+  font-size: 12px;
+  line-height: 1.7;
+  margin: 10px 0 18px;
+}
+
+.credits a {
+  color: var(--gold);
+  word-break: break-all;
+}
+
+body.boring .credits a {
+  color: #5b3b12;
+}
+
+/* ---------- reveal ---------- */
+
+.reveal {
+  position: fixed;
+  inset: 0;
+  display: none;
+  place-items: center;
+  z-index: 30;
+  pointer-events: none;
+}
+
+.reveal.on {
+  display: grid;
+}
+
+.reveal-flash {
+  position: absolute;
+  inset: 0;
+  background: #fff8e2;
+  opacity: 0;
+}
+
+.reveal.on .reveal-flash {
+  animation: flash 2.2s steps(12, end) forwards;
+}
+
+@keyframes flash {
+  0% { opacity: 0; }
+  12% { opacity: 0.95; background: #fff8e2; }
+  22% { opacity: 0.1; background: #a9332c; }
+  30% { opacity: 0.85; background: #1a1712; }
+  40% { opacity: 0.15; }
+  55% { opacity: 0.5; background: #e0b34c; }
+  70% { opacity: 0.05; }
+  100% { opacity: 0; }
+}
+
+.reveal-card {
+  position: relative;
+  text-align: center;
+  padding: 30px 44px;
+  background: rgba(10, 8, 6, 0.88);
+  border: 3px solid #060505;
+  box-shadow: inset 0 0 0 3px #4a3f30, 0 24px 70px rgba(0, 0, 0, 0.8);
+  opacity: 0;
+  transform: scale(1.3);
+}
+
+.reveal.on .reveal-card {
+  animation: cardIn 2.2s ease-out 0.5s forwards;
+}
+
+@keyframes cardIn {
+  0% { opacity: 0; transform: scale(1.4); filter: blur(6px); }
+  25% { opacity: 1; transform: scale(1); filter: blur(0); }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: scale(0.98); }
+}
+
+.reveal-eyebrow {
+  margin: 0 0 18px;
+  font-size: 10px;
+  letter-spacing: 5px;
+  color: #e07a6a;
+  line-height: 1.6;
+}
+
+.reveal-title {
+  margin: 0 0 14px;
+  line-height: 1.1;
+  font-size: clamp(30px, 8vw, 64px);
+  letter-spacing: 6px;
+  color: var(--gold);
+  text-shadow: 0 4px 0 #4a2c06, 0 0 26px rgba(224, 179, 76, 0.5);
+}
+
+.reveal-sub {
+  margin: 0;
+  font-size: 13px;
+  letter-spacing: 3px;
+  color: var(--text);
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%) translateY(20px);
+  padding: 10px 16px;
+  background: rgba(14, 12, 9, 0.95);
+  border: 2px solid var(--gold);
+  font-size: 12px;
+  letter-spacing: 1px;
+  opacity: 0;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  z-index: 20;
+  pointer-events: none;
+  max-width: 90vw;
+  text-align: center;
+}
+
+.toast.on {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+body.boring .toast {
+  background: var(--paper);
+  color: #1c1a16;
+  border: 2px solid #4b463d;
+}
+
+/* ---------- small screens ---------- */
+
+@media (max-width: 900px) {
+  .hud {
+    top: auto;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    width: auto;
+    height: auto;
+    gap: 6px;
+    padding: 8px;
+  }
+
+  .hud-top {
+    padding-bottom: 4px;
+  }
+
+  .hud-unit {
+    min-height: 46px;
+  }
+
+  .hud-log-wrap,
+  .hud-credit {
+    display: none;
+  }
+
+  .panel {
+    border-width: 10px;
+    border-image-width: 10px;
+  }
+
+  .hud-foot .btn {
+    padding: 5px 8px;
+  }
+
+  .toast {
+    bottom: auto;
+    top: 10px;
+  }
+}
+
+/* ---------- minimal battle HUD ---------- */
+
+.hud {
+  position: fixed;
+  inset: 0;
+  width: auto;
+  height: auto;
+  display: none;
+  flex-direction: row;
+  gap: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.hud.visible {
+  display: block;
+}
+
+.hud-top {
+  position: absolute;
+  top: calc(14px + env(safe-area-inset-top));
+  left: calc(16px + env(safe-area-inset-left));
+  right: calc(16px + env(safe-area-inset-right));
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+}
+
+.hud-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  background: rgba(10, 9, 7, 0.55);
+  border: 2px solid rgba(0, 0, 0, 0.55);
+  color: var(--gold);
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+
+body.boring .hud-status {
+  background: rgba(232, 226, 212, 0.85);
+  border-color: #4b463d;
+  color: #26231e;
+}
+
+.hud-tools {
+  display: flex;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.btn-icon {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  font-size: 16px;
+  line-height: 1;
+  border-width: 4px 6px;
+  border-image-width: 4px 6px;
+}
+
+.btn-icon.off {
+  opacity: 0.45;
+}
+
+.btn-end {
+  position: absolute;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  min-width: 190px;
+  padding: 10px 24px;
+  font-size: 14px;
+  pointer-events: auto;
+}
+
+.pips {
+  display: flex;
+  gap: 4px;
+}
+
+.pip {
+  width: 8px;
+  height: 8px;
+}
+
+body.kingdoms .pip {
+  background: rgba(224, 179, 76, 0.25);
+  border-color: #8a6b22;
+}
+
+body.kingdoms .pip.on {
+  background: var(--gold);
+}
+
+/* The hint line sits above the board, never on the END TURN button. */
+.toast {
+  top: calc(62px + env(safe-area-inset-top));
+  bottom: auto;
+  transform: translateX(-50%) translateY(-12px);
+}
+
+.toast.on {
+  transform: translateX(-50%) translateY(0);
+}
+
+@media (max-width: 900px) {
+  .hud-top {
+    top: calc(8px + env(safe-area-inset-top));
+    left: calc(8px + env(safe-area-inset-left));
+    right: calc(8px + env(safe-area-inset-right));
+  }
+
+  .btn-end {
+    right: calc(12px + env(safe-area-inset-right));
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    min-width: 160px;
+  }
+
+  .toast {
+    top: calc(54px + env(safe-area-inset-top));
+    bottom: auto;
+    max-width: calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right));
+  }
+}
+
+/* Later rules win: the old side-panel skin must not paint over the board. */
+body.boring .hud,
+body.kingdoms .hud {
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+
+.btn-end {
+  width: auto;
+  box-shadow: none;
+}
+
+body.boring .btn-end {
+  background: none;
+  border-image-source: url(sprites/ui/btn-beige.png);
+  color: #1c1a16;
+}
+
+body.boring .btn-end:disabled {
+  background: none;
+}
+
+/* The one button sits out of the way, bottom right. */
+.btn-end {
+  left: auto;
+  right: calc(20px + env(safe-area-inset-right));
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  transform: none;
+}

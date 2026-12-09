@@ -1,0 +1,818 @@
+import { BOARD, FLOOR_ART, IMG, PIECE_ART, PROP_ART, chessKey, type AssetKey } from './assets';
+import { key, type Coord, type MoveOption, type PieceKind, type Side, type SimEvent, type Unit } from '../sim/types';
+import type { World } from '../sim/world';
+
+export interface ViewState {
+  visualMode: 'chess' | 'kingdoms';
+  selected: number | null;
+  moves: MoveOption[];
+  preview: MoveOption | null;
+  hover: Coord | null;
+  telegraph: Coord[] | null;
+  dim: number;
+  /** What the hovered move would do to the enemy under it. */
+  previewHit: { x: number; y: number; dmg: number; lethal: boolean } | null;
+  /** Enemy units that could hit the square the move ends on. */
+  threats: number[];
+}
+
+interface Anim {
+  path: Coord[];
+  t: number;
+  dur: number;
+}
+
+interface Ghost {
+  kind: PieceKind;
+  side: Side;
+  x: number;
+  y: number;
+  t: number;
+}
+
+interface FloatText {
+  text: string;
+  x: number;
+  y: number;
+  t: number;
+  color: string;
+}
+
+const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v));
+
+
+export class Renderer {
+  private canvas: HTMLCanvasElement;
+  private ctx: CanvasRenderingContext2D;
+  private dpr = 1;
+  private w = 0;
+  private h = 0;
+  private ox = 0;
+  private oy = 0;
+  private u = 4;
+  cell = 64;
+  private cellW = 64;
+  private cellH = 64;
+  /** Camera top-left in screen px, before clamping. */
+  private camX = 0;
+  private camY = 0;
+  private focusTile = { x: 3.5, y: 10 };
+  private lastMode = '';
+  /** Where the camera is going. The camera eases toward it, never snaps. */
+  private camTX = 0;
+  private camTY = 0;
+  /** The very first framing has nothing to ease from, so it is drawn straight. */
+  private launched = false;
+  private mini = { x: 0, y: 0, w: 0, h: 0 };
+  /** Clear strip at the bottom of the field, where the END TURN button lives. */
+  private band = 0;
+  /** Ground the army has opened: fog never returns to it. */
+  private explored = new Set<string>();
+  private puffs: { x: number; y: number; t: number }[] = [];
+
+  private pos = new Map<number, Coord>();
+  private anim = new Map<number, Anim>();
+  private ghosts: Ghost[] = [];
+  private floats: FloatText[] = [];
+  private shake = 0;
+  private flash = 0;
+  private glitch = 0;
+
+  constructor(canvas: HTMLCanvasElement) {
+    this.canvas = canvas;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('no 2d context');
+    this.ctx = ctx;
+    this.resize();
+  }
+
+  resize(): void {
+    this.dpr = Math.min(2, window.devicePixelRatio || 1);
+    // A phone's toolbars shrink the visible area; the visual viewport is what the player sees.
+    const vv = window.visualViewport;
+    this.w = Math.round(vv?.width || window.innerWidth);
+    this.h = Math.round(vv?.height || window.innerHeight);
+    this.canvas.width = Math.floor(this.w * this.dpr);
+    this.canvas.height = Math.floor(this.h * this.dpr);
+    this.canvas.style.width = `${this.w}px`;
+    this.canvas.style.height = `${this.h}px`;
+    console.log('[KC:RENDER] canvas', this.w, this.h, 'dpr', this.dpr);
+  }
+
+  private layout(world: World): void {
+    const chess = world.state.mode === 'chess';
+    // A phone gives the board the whole screen; a desktop leaves room for the frame.
+    const narrow = this.w < 720;
+    if (chess) {
+      // The boring board fits the screen; its squares are 48x40, so keep that ratio.
+      const availW = this.w - (narrow ? 28 : 110);
+      const availH = this.h - (narrow ? 96 : 150);
+      this.cellW = Math.max(30, Math.floor(Math.min(availW / 8, (availH * 1.2) / 8)));
+      this.cellH = Math.round(this.cellW / 1.2);
+    } else {
+      // The field stays zoomed in. Drag to look around it.
+      const z = Math.round(Math.min(this.w, this.h) / 9 / 8) * 8;
+      this.cellW = this.cellH = clamp(z, 56, 88);
+    }
+    this.cell = this.cellH;
+    this.u = this.cell / 16;
+    // The field keeps a clear strip at the bottom for the one button, so no piece sits under it.
+    this.band = chess ? 0 : Math.min(76, Math.round(this.h * 0.1));
+    const bw = world.state.w * this.cellW;
+    const bh = world.state.h * this.cellH + 0;
+    const vh = this.h - this.band;
+    const maxX = Math.min(0, this.w - bw);
+    const maxY = Math.min(0, vh - bh);
+    this.camTX = bw <= this.w ? 0 : clamp(this.camTX, maxX, 0);
+    this.camTY = bh <= vh ? 0 : clamp(this.camTY, maxY, 0);
+    this.camX = bw <= this.w ? 0 : clamp(this.camX, maxX, 0);
+    this.camY = bh <= vh ? 0 : clamp(this.camY, maxY, 0);
+    this.ox = bw <= this.w ? (this.w - bw) / 2 : this.camX;
+    this.oy = bh <= vh ? (vh - bh) / 2 : this.camY;
+  }
+
+  /** Screen centre of a tile. Used by the QA harness only. */
+  centerOf(x: number, y: number): { x: number; y: number } {
+    return { x: this.sx(x + 0.5), y: this.sy(y + 0.5) };
+  }
+
+  cellAt(px: number, py: number, world: World): Coord | null {
+    const x = Math.floor((px - this.ox) / this.cellW);
+    const y = Math.floor((py - this.oy) / this.cellH);
+    return x >= 0 && y >= 0 && x < world.state.w && y < world.state.h ? { x, y } : null;
+  }
+
+  /** New stage: everything is cloud again. */
+  clearFog(): void {
+    this.explored.clear();
+    this.puffs = [];
+  }
+
+  /** The board tears apart. Used for the unexplained switch to the field. */
+  shatter(): void {
+    this.glitch = 1.2;
+    this.shake = 14;
+    this.flash = 0.85;
+  }
+
+  /** Drag the camera by a screen delta. */
+  panBy(dx: number, dy: number): void {
+    this.camX += dx;
+    this.camY += dy;
+    this.camTX = this.camX;
+    this.camTY = this.camY;
+  }
+
+  /** Ease the camera to a tile, without a jump. */
+  focus(x: number, y: number): void {
+    this.camTX = this.w / 2 - (x + 0.5) * this.cellW;
+    this.camTY = (this.h - this.band) / 2 - (y + 0.5) * this.cellH;
+  }
+
+  /** Camera for the QA harness: where the field is drawn right now. */
+  cam(): { x: number; y: number; cell: number } {
+    return { x: this.ox, y: this.oy, cell: this.cell };
+  }
+
+  /** The minimap box in CSS px, so the HUD can be checked for overlap. */
+  minimapRect(): { x: number; y: number; w: number; h: number } {
+    return { ...this.mini };
+  }
+
+  /** Screen rect a piece is actually drawn in. */
+  artRect(u: Unit): { x: number; y: number; w: number; h: number } {
+    // `pos` only tracks the field, where drawUnit keeps it in step. On the chess board it would be
+    // the square the piece left, so a click on that square would select it again instead of moving.
+    const p = this.anim.has(u.id) ? this.pos.get(u.id) ?? { x: u.x, y: u.y } : { x: u.x, y: u.y };
+    const size = this.cell * 1.05;
+    const art = PIECE_ART[u.kind];
+    const w = (size * art.w) / art.h;
+    const foot = this.sy(p.y + 1) - this.cell * 0.06;
+    return { x: this.sx(p.x + 0.5) - w / 2, y: foot - size, w, h: size };
+  }
+
+  /** The piece under the cursor, judging by the sprite and not only by its tile. */
+  unitAtPoint(px: number, py: number, world: World): Unit | null {
+    let best: Unit | null = null;
+    let bestD = Infinity;
+    for (const u of world.state.units) {
+      if (!u.alive) continue;
+      const r = this.artRect(u);
+      if (px < r.x || px > r.x + r.w || py < r.y || py > r.y + r.h) continue;
+      const d = Math.abs(px - (r.x + r.w / 2)) + Math.abs(py - (r.y + r.h * 0.8));
+      if (d < bestD) {
+        bestD = d;
+        best = u;
+      }
+    }
+    return best;
+  }
+
+  /** Ease the camera only if the tile sits outside the safe area of the screen. */
+  ensureVisible(x: number, y: number): void {
+    const cx = this.camTX + (x + 0.5) * this.cellW;
+    const cy = this.camTY + (y + 0.5) * this.cellH;
+    const padX = Math.min(this.w * 0.32, 260);
+    const padY = Math.min((this.h - this.band) * 0.32, 220);
+    if (cx < padX || cx > this.w - padX) this.camTX += this.w / 2 - cx;
+    if (cy < padY || cy > this.h - this.band - padY) this.camTY += (this.h - this.band) / 2 - cy;
+  }
+
+  private sx(x: number): number {
+    return this.ox + x * this.cellW;
+  }
+
+  private sy(y: number): number {
+    return this.oy + y * this.cellH;
+  }
+
+  update(dt: number): void {
+    // Smooth camera: exponential in real time, so 30 fps and 144 fps ease the same way.
+    // A long frame (a stutter) is capped at 48 ms, and one frame never travels more than a
+    // third of a tile, so no delta spike can ever become a one-frame jump.
+    const step = Math.min(dt, 48);
+    const k = 1 - Math.pow(0.5, step / 110);
+    let dx = (this.camTX - this.camX) * k;
+    let dy = (this.camTY - this.camY) * k;
+    const cap = Math.min(32, Math.max(6, this.cell * 0.3 * (step / 16.7)));
+    const len = Math.hypot(dx, dy);
+    if (len > cap) {
+      dx *= cap / len;
+      dy *= cap / len;
+    }
+    this.camX += dx;
+    this.camY += dy;
+    for (const [id, a] of this.anim) {
+      a.t += dt;
+      if (a.t >= a.dur) this.anim.delete(id);
+    }
+    for (const g of this.ghosts) g.t += dt;
+    this.ghosts = this.ghosts.filter((g) => g.t < 620);
+    for (const f of this.floats) f.t += dt;
+    this.floats = this.floats.filter((f) => f.t < 900);
+    this.shake = Math.max(0, this.shake - dt * 0.045);
+    this.flash = Math.max(0, this.flash - dt * 0.0022);
+    this.glitch = Math.max(0, this.glitch - dt * 0.0012);
+  }
+
+  /** Feed sim events to the view. Returns how long the caller should wait before the next action. */
+  play(world: World, events: SimEvent[]): number {
+    let start = 0;
+    let end = 0;
+    for (const e of events) {
+      if (e.t === 'move') {
+        const from = this.pos.get(e.unitId) ?? e.path[e.path.length - 1];
+        const dur = Math.max(120, 80 * e.path.length);
+        this.anim.set(e.unitId, { path: [from, ...e.path.map((c) => ({ ...c }))], t: 0, dur });
+        start += dur * 0.75;
+        end = Math.max(end, start + dur * 0.25 + 90);
+      } else if (e.t === 'hit') {
+        const u = world.unit(e.targetId);
+        this.floats.push({ text: `-${e.amount}`, x: e.at.x + 0.5, y: e.at.y + 0.1, t: 0, color: '#ffd9a0' });
+        this.shake = Math.max(this.shake, 6);
+        this.flash = Math.max(this.flash, 0.25);
+        if (u) this.anim.delete(u.id);
+        start += 190;
+        end = Math.max(end, start);
+      } else if (e.t === 'death') {
+        this.ghosts.push({ kind: e.kind, side: e.side, x: e.at.x, y: e.at.y, t: 0 });
+        this.pos.delete(e.unitId);
+        this.shake = Math.max(this.shake, 5);
+        start += 150;
+        end = Math.max(end, start);
+      } else if (e.t === 'hazard') {
+        this.floats.push({ text: `-${e.amount}`, x: e.at.x + 0.5, y: e.at.y + 0.1, t: 0, color: '#ff8a6a' });
+        this.shake = Math.max(this.shake, 5);
+        start += 240;
+        end = Math.max(end, start);
+      } else if (e.t === 'reveal') {
+        this.glitch = 1;
+        this.shake = 12;
+        this.flash = 0.8;
+        end = Math.max(end, 260);
+      }
+    }
+    return Math.max(140, end);
+  }
+
+  /** Snap every unit to its sim position (stage start, retry). */
+  reset(world: World): void {
+    this.pos.clear();
+    this.anim.clear();
+    this.ghosts = [];
+    this.floats = [];
+    this.puffs = [];
+    for (const u of world.state.units) this.pos.set(u.id, { x: u.x, y: u.y });
+    const mine = world.state.units.filter((u) => u.alive && u.side === 'white');
+    if (mine.length) {
+      this.focusTile = { x: mine.reduce((s, u) => s + u.x, 0) / mine.length, y: mine.reduce((s, u) => s + u.y, 0) / mine.length };
+      // Ease into the new framing; only the very first one is placed straight.
+      this.focus(this.focusTile.x, this.focusTile.y);
+      if (!this.launched) {
+        this.camX = this.camTX;
+        this.camY = this.camTY;
+        this.launched = true;
+      }
+    }
+  }
+
+  draw(world: World, view: ViewState, now: number): void {
+    const ctx = this.ctx;
+    if (view.visualMode !== this.lastMode) {
+      // Chess and field have different cell sizes, so reframe with the new cell size and ease there.
+      this.lastMode = view.visualMode;
+      this.focus(this.focusTile.x, this.focusTile.y);
+    }
+    this.layout(world);
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+
+    ctx.fillStyle = view.visualMode === 'chess' ? '#7e7869' : world.def.sky;
+    ctx.fillRect(0, 0, this.w, this.h);
+    if (view.visualMode === 'kingdoms') this.drawBackdrop(world, now);
+
+    ctx.save();
+    if (this.shake > 0.2) ctx.translate(Math.sin(now * 0.09) * this.shake, Math.cos(now * 0.13) * this.shake * 0.6);
+
+    if (view.visualMode === 'chess') this.drawChess(world, view, now);
+    else this.drawKingdoms(world, view, now);
+    ctx.restore();
+
+    if (view.dim > 0) {
+      ctx.fillStyle = `rgba(6,5,4,${view.dim * 0.66})`;
+      ctx.fillRect(0, 0, this.w, this.h);
+    }
+    if (this.flash > 0.01) {
+      ctx.fillStyle = `rgba(255,248,226,${Math.min(0.7, this.flash)})`;
+      ctx.fillRect(0, 0, this.w, this.h);
+    }
+    if (this.glitch > 0.05) this.drawGlitch(now);
+    this.drawVignette(view.visualMode === 'chess');
+  }
+
+  private drawBackdrop(world: World, now: number): void {
+    void world;
+    void now;
+  }
+
+  private drawVignette(boring: boolean): void {
+    void boring;
+  }
+
+  private drawGlitch(now: number): void {
+    const ctx = this.ctx;
+    const ctx2 = this.ctx;
+    for (let i = 0; i < 6; i++) {
+      const sy = Math.floor(((i * 137 + now * 0.05) % this.h) / 8) * 8;
+      const sh = 8 + ((i * 13) % 40);
+      const off = ((i % 2 === 0 ? 1 : -1) * (8 + (i * 7) % 26) * this.glitch) | 0;
+      ctx2.globalAlpha = 0.8;
+      ctx2.drawImage(this.canvas, 0, sy * this.dpr, this.canvas.width, sh * this.dpr, off, sy, this.w, sh);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // ---------- the boring chess program ----------
+
+  private drawChess(world: World, view: ViewState, now: number): void {
+    const ctx = this.ctx;
+    const board = IMG.board;
+    if (board) ctx.drawImage(board, BOARD.x, BOARD.y, BOARD.w, BOARD.h, this.ox, this.oy, 8 * this.cellW, 8 * this.cellH);
+    else
+      for (let y = 0; y < 8; y++)
+        for (let x = 0; x < 8; x++) {
+          ctx.fillStyle = (x + y) % 2 ? '#2b2b2b' : '#e8e4d8';
+          ctx.fillRect(this.sx(x), this.sy(y), this.cellW, this.cellH);
+        }
+
+    // Coordinates, small and dry, like the original program.
+    ctx.fillStyle = 'rgba(30,28,24,0.85)';
+    ctx.font = `${Math.max(9, Math.floor(this.cellH * 0.2))}px ui-monospace, monospace`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (let x = 0; x < 8; x++) ctx.fillText('abcdefgh'[x], this.sx(x + 0.5), this.sy(8) + this.cellH * 0.35);
+    ctx.textAlign = 'right';
+    for (let y = 0; y < 8; y++) ctx.fillText(String(8 - y), this.sx(0) - this.cellW * 0.16, this.sy(y + 0.5));
+
+    // Same boxes and dots as the field: one language for both boards.
+    this.drawHints(world, view, now);
+
+    for (const u of world.state.units) {
+      if (!u.alive) continue;
+      this.drawChessPiece(u, u.id === view.selected, now);
+    }
+  }
+
+  /** Every mark, ring and badge in the game is a sprite from the packs. */
+  private drawSprite(k: AssetKey, cx: number, cy: number, size: number, alpha = 1, frame = 0, frames = 1): void {
+    const img = IMG[k];
+    if (!img) return;
+    const fw = img.width / frames;
+    const h = size;
+    const w = (size * fw) / img.height;
+    const ctx = this.ctx;
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(img, frame * fw, 0, fw, img.height, cx - w / 2, cy - h / 2, w, h);
+    ctx.globalAlpha = 1;
+  }
+
+  /** Draws the measured art box, centred on the square and standing on its bottom edge. */
+  private drawChessPiece(u: Unit, selected: boolean, now: number): void {
+    const ctx = this.ctx;
+    const img = IMG[chessKey(u.kind)];
+    if (!img) return;
+    const art = PIECE_ART[u.kind];
+    const lift = selected ? Math.sin(now * 0.006) * 3 + 5 : 0;
+    const h = this.cellH * (selected ? 1.26 : 1.16);
+    const w = (h * art.w) / art.h;
+    const cx = this.sx(u.x + 0.5);
+    const by = this.sy(u.y + 1) - this.cellH * 0.03 - lift;
+    ctx.drawImage(img, (u.side === 'white' ? 0 : 48) + art.x, art.y, art.w, art.h, cx - w / 2, by - h, w, h);
+  }
+
+  // ---------- the kingdoms ----------
+
+  private drawKingdoms(world: World, view: ViewState, now: number): void {
+    const ctx = this.ctx;
+    const w = world.state.w;
+    const h = world.state.h;
+    const bx = this.ox;
+    const by = this.oy;
+    const bw = w * this.cell;
+    const bh = h * this.cell;
+
+    void bx;
+    void by;
+    void bw;
+    void bh;
+
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) this.drawTile(world, x, y);
+    }
+
+    // Path breadcrumbs.
+    if (view.preview) {
+      const p = view.preview.path;
+      for (let i = 0; i < p.length - 1; i++) {
+        const c = p[i];
+        ctx.fillStyle = `rgba(224,179,76,${0.2 + (i / p.length) * 0.22})`;
+        const s = this.cell * 0.2;
+        ctx.fillRect(this.sx(c.x + 0.5) - s / 2, this.sy(c.y + 0.5) - s / 2, s, s);
+      }
+    }
+
+    // Props behind the units.
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const t = world.tile(x, y);
+        if (!t?.prop) continue;
+        this.drawProp(t.prop, x, y, now);
+      }
+    }
+
+    const fog = world.def.fog && world.state.mode === 'kingdoms' ? world.visible() : null;
+    if (fog) this.drawFog(world, fog, now);
+    // The minimap sits under the pieces, so a piece that walks over it is never hidden.
+    this.drawMinimap(world);
+    this.drawHints(world, view, now);
+
+    const units = world.state.units.filter((u) => u.alive && (!fog || u.side === 'white' || fog.has(key(u.x, u.y)))).sort((a, b) => this.drawPos(a).y - this.drawPos(b).y);
+    for (const u of units) this.drawUnit(u, view, now);
+
+    this.drawThreats(world, view, fog, now);
+
+    if (view.telegraph && view.telegraph.length > 1) this.drawTelegraph(view.telegraph, now);
+    this.drawFloats();
+
+    for (const g of this.ghosts) {
+      const ctx2 = this.ctx;
+      const a = 1 - g.t / 620;
+      ctx2.globalAlpha = Math.max(0, a);
+      const img = IMG[chessKey(g.kind)];
+      const art = PIECE_ART[g.kind];
+      const hgt = this.cell * 1.05;
+      const wid = (hgt * art.w) / art.h;
+      if (img) ctx2.drawImage(img, (g.side === 'white' ? 0 : 48) + art.x, art.y, art.w, art.h, this.sx(g.x + 0.5) - wid / 2, this.sy(g.y + 1) - hgt, wid, hgt);
+      else ctx2.fillRect(this.sx(g.x + 0.5) - wid / 2, this.sy(g.y + 1) - hgt, wid, hgt);
+      ctx2.globalAlpha = 1;
+    }
+  }
+
+  /**
+   * Fog of war: a bank of layered cloud sprites over the ground the army has not opened. Once a
+   * tile is seen it stays seen, and its cloud puffs up and blows away for good.
+   */
+  private drawFog(world: World, seen: Set<string>, now: number): void {
+    const ctx = this.ctx;
+    const c = this.cell;
+    for (const k of seen) {
+      if (this.explored.has(k)) continue;
+      this.explored.add(k);
+      const [x, y] = k.split(',').map(Number);
+      this.puffs.push({ x, y, t: now });
+    }
+    const hidden: Coord[] = [];
+    for (let y = 0; y < world.state.h; y++) {
+      for (let x = 0; x < world.state.w; x++) {
+        if (!this.explored.has(key(x, y))) hidden.push({ x, y });
+      }
+    }
+    const cloud = IMG.cloud;
+    const cloud2 = IMG.cloud2 ?? cloud;
+    if (!cloud) return;
+    ctx.save();
+    // Dark body under the cloud so no ground shows through the gaps.
+    ctx.fillStyle = 'rgba(10,12,20,0.72)';
+    for (const t of hidden) ctx.fillRect(this.sx(t.x), this.sy(t.y), c, c);
+    for (let pass = 0; pass < 2; pass++) {
+      const img = pass ? cloud2 : cloud;
+      const size = c * (pass ? 2.7 : 2.2);
+      const hh = (size * img.height) / img.width;
+      ctx.globalAlpha = pass ? 0.55 : 0.95;
+      for (const t of hidden) {
+        const drift = Math.sin(now * 0.0006 + t.x * 0.8 + t.y * 1.9 + pass * 2) * c * 0.07;
+        const shift = ((t.x * 7 + t.y * 5 + pass * 3) % 5) * c * 0.11;
+        const cx = this.sx(t.x + 0.5) + drift + shift - c * 0.2;
+        const cy = this.sy(t.y + 0.5) + Math.sin(now * 0.0009 + t.x + t.y * 2) * c * 0.03;
+        ctx.drawImage(img, cx - size / 2, cy - hh / 2, size, hh);
+      }
+    }
+    // First sight: the cloud lifts, drifts up and is gone.
+    this.puffs = this.puffs.filter((p) => now - p.t < 750);
+    for (const p of this.puffs) {
+      const k = clamp((now - p.t) / 750, 0, 1);
+      const size = c * 2.4;
+      const hh = (size * cloud.height) / cloud.width;
+      ctx.globalAlpha = (1 - k) * 0.95;
+      ctx.drawImage(cloud, this.sx(p.x + 0.5) - size / 2, this.sy(p.y + 0.5) - hh / 2 - k * c * 1.4, size, hh);
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+
+  /** Small map in the bottom left: where you are, what you have opened, what is still there. */
+  private drawMinimap(world: World): void {
+    const ctx = this.ctx;
+    const w = world.state.w;
+    const h = world.state.h;
+    const tile = clamp(Math.round(110 / Math.max(w, h)), 7, 12);
+    const bw = w * tile;
+    const bh = h * tile;
+    const x0 = 14;
+    const y0 = this.h - this.band - 10 - bh;
+    this.mini = { x: x0 - 5, y: y0 - 5, w: bw + 10, h: bh + 10 };
+    ctx.save();
+    ctx.fillStyle = 'rgba(8,9,14,0.62)';
+    ctx.fillRect(x0 - 5, y0 - 5, bw + 10, bh + 10);
+    ctx.strokeStyle = 'rgba(224,179,76,0.55)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x0 - 5, y0 - 5, bw + 10, bh + 10);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if (!this.explored.has(key(x, y))) {
+          ctx.fillStyle = '#151822';
+          ctx.fillRect(x0 + x * tile, y0 + y * tile, tile, tile);
+          continue;
+        }
+        const t = world.tile(x, y);
+        ctx.fillStyle = t?.hazard ? '#5a3340' : t?.terrain === 'dirt' ? '#6b4a3a' : t?.terrain === 'stone' ? '#4a4a55' : '#3f5236';
+        ctx.fillRect(x0 + x * tile, y0 + y * tile, tile, tile);
+      }
+    }
+    for (const u of world.state.units) {
+      if (!u.alive) continue;
+      const seen = u.side === 'white' || this.explored.has(key(u.x, u.y));
+      if (!seen) continue;
+      ctx.fillStyle = u.side === 'white' ? '#f2e6c8' : '#d4564a';
+      ctx.fillRect(x0 + u.x * tile + 1, y0 + u.y * tile + 1, tile - 2, tile - 2);
+    }
+    // Where the screen is looking, clipped to the map.
+    ctx.beginPath();
+    ctx.rect(x0, y0, bw, bh);
+    ctx.clip();
+    ctx.strokeStyle = 'rgba(232,224,205,0.8)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x0 - (this.ox / this.cell) * tile, y0 - (this.oy / this.cell) * tile, (this.w / this.cell) * tile, (this.h / this.cell) * tile);
+    ctx.restore();
+  }
+
+  /** Red rings on the enemies that could answer the hovered move. */
+  private drawThreats(world: World, view: ViewState, fog: Set<string> | null, now: number): void {
+    if (!view.threats.length) return;
+    const pulse = 0.5 + Math.sin(now * 0.009) * 0.3;
+    for (const id of view.threats) {
+      const u = world.unit(id);
+      if (!u || !u.alive) continue;
+      if (fog && !fog.has(key(u.x, u.y))) continue;
+      const p = this.drawPos(u);
+      const cx = this.sx(p.x + 0.5);
+      const foot = this.sy(p.y + 1) - this.cell * 0.04;
+      this.drawSprite('cell', cx, this.sy(p.y + 0.5), this.cell, pulse);
+      this.drawAlert(cx, foot - this.cell * 1.12, this.cell * 0.42, pulse + 0.2);
+    }
+  }
+
+  private drawAlert(cx: number, cy: number, s: number, alpha = 1): void {
+    this.drawSprite('markWarn', cx, cy, s, alpha);
+  }
+
+  private drawSkull(cx: number, cy: number, s: number, alpha = 1): void {
+    this.drawSprite('markSkull', cx, cy, s, alpha);
+  }
+
+  private drawTile(world: World, x: number, y: number): void {
+    const ctx = this.ctx;
+    const t = world.tile(x, y);
+    if (!t) return;
+    const px = this.sx(x);
+    const py = this.sy(y);
+    const c = this.cell;
+
+    const s = t.seed;
+    const set = FLOOR_ART[world.def.floor ?? 'meadow'];
+    const stone = (t.terrain === 'stone' || (t.terrain === 'grass' && world.def.floor === 'throne')) && IMG.floorStone;
+    const carpet = t.terrain === 'dirt' && world.def.floor === 'throne' && IMG.floorCarpet;
+    if (stone || carpet) {
+      // Recoloured strips: grey flagstones for the gate and the hall, red carpet for the throne.
+      ctx.drawImage((stone ? IMG.floorStone : IMG.floorCarpet) as HTMLImageElement, (s % 5) * 16, 0, 16, 16, px, py, c, c);
+    } else {
+      const cells = t.terrain === 'dirt' ? set.dirt : set.grass;
+      const [fc, fr] = cells[s % cells.length];
+      if (IMG.floorTiles) ctx.drawImage(IMG.floorTiles, fc * 16, fr * 16, 16, 16, px, py, c, c);
+      else {
+        ctx.fillStyle = world.def.ground;
+        ctx.fillRect(px, py, c, c);
+      }
+    }
+    if (t.hazard === 'spikes' && IMG.spikes) {
+      const fx = (s % 2) * 16;
+      ctx.drawImage(IMG.spikes, fx, 0, 16, 16, px, py, c, c);
+    }
+  }
+
+  private drawProp(prop: PieceKind | string, x: number, y: number, now: number): void {
+    const ctx = this.ctx;
+    const cx = this.sx(x + 0.5);
+    const baseY = this.sy(y + 1);
+    if (prop === 'banner') {
+      const img = IMG.flagRed;
+      if (!img) return;
+      const frame = Math.floor(now / 180) % 4;
+      ctx.drawImage(img, frame * 16, 0, 16, 16, cx - this.cell * 0.4, baseY - this.cell * 1.9, this.cell * 0.8, this.cell * 1.8);
+      return;
+    }
+    const art = PROP_ART[prop as keyof typeof PROP_ART];
+    if (!art || !IMG.nature) return;
+    // The tree art is 48x48, drawn two cells square so its roots sit on the tile.
+    const w = this.cell * (prop === 'tree' ? 2 : 0.95);
+    const h = w * (art.h / art.w);
+    ctx.drawImage(IMG.nature, art.x, art.y, art.w, art.h, cx - w / 2, baseY - h, w, h);
+  }
+
+  /** Thin boxes and a dotted trail: the move, the road it takes and the square it hits. */
+  private drawHints(world: World, view: ViewState, now: number): void {
+    const ctx = this.ctx;
+    const c = this.cell;
+    const box = (x: number, y: number, colour: string, line = 2): void => {
+      ctx.strokeStyle = colour;
+      ctx.lineWidth = line;
+      ctx.strokeRect(this.sx(x) + 1.5, this.sy(y) + 1.5, c - 3, c - 3);
+    };
+    const dot = (x: number, y: number, colour: string, size = 0.16): void => {
+      const s = c * size;
+      ctx.fillStyle = colour;
+      ctx.fillRect(this.sx(x + 0.5) - s / 2, this.sy(y + 0.5) - s / 2, s, s);
+    };
+    if (view.hover) box(view.hover.x, view.hover.y, 'rgba(232,224,205,0.3)');
+    const me = view.selected !== null ? world.unit(view.selected) : undefined;
+    if (me) box(me.x, me.y, 'rgba(224,179,76,0.95)', 3);
+    const pulse = 0.55 + Math.sin(now * 0.006) * 0.2;
+    const dmg = me?.atk ?? 0;
+    for (const o of view.moves) {
+      o.path.forEach((p, i) => {
+        if (i < o.path.length - 1) dot(p.x, p.y, 'rgba(224,179,76,0.45)');
+      });
+      // Enemies crossed on the way: they take the hit too.
+      for (const id of o.hits ?? []) {
+        const foe = world.unit(id);
+        if (!foe || !foe.alive) continue;
+        box(foe.x, foe.y, 'rgba(200,68,58,0.65)');
+        this.drawDamage(this.sx(foe.x + 0.5), this.sy(foe.y + 0.72), dmg);
+      }
+      const cx = this.sx(o.to.x + 0.5);
+      const cy = this.sy(o.to.y + 0.5);
+      if (o.targetKind === 'enemy') {
+        const tgt = world.occupied(o.to.x, o.to.y);
+        const lethal = !!tgt && (world.state.mode === 'chess' || tgt.hp <= dmg);
+        box(o.to.x, o.to.y, lethal ? 'rgba(214,74,60,0.95)' : 'rgba(224,179,76,0.85)', 3);
+        if (lethal) this.drawSkull(cx, cy - c * 0.42, c * 0.4, pulse);
+        else this.drawDamage(cx, cy + c * 0.34, dmg);
+      } else {
+        dot(o.to.x, o.to.y, 'rgba(240,232,210,0.85)', 0.28);
+      }
+    }
+    const hit = view.previewHit;
+    if (hit) box(hit.x, hit.y, 'rgba(214,74,60,0.9)', 3);
+  }
+
+  private drawDamage(cx: number, cy: number, dmg: number): void {
+    const ctx = this.ctx;
+    ctx.font = `bold ${Math.max(10, Math.round(this.cell * 0.26))}px ui-monospace, monospace`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(10,6,4,0.92)';
+    ctx.strokeText(`-${dmg}`, cx, cy);
+    ctx.fillStyle = '#ffd9a0';
+    ctx.fillText(`-${dmg}`, cx, cy);
+  }
+
+  private drawPos(u: Unit): Coord {
+    const a = this.anim.get(u.id);
+    return a ? a.path[0] : this.pos.get(u.id) ?? { x: u.x, y: u.y };
+  }
+
+  private animPoint(a: Anim): Coord {
+    const total = a.path.length - 1;
+    if (total <= 0) return a.path[0];
+    const p = clamp(a.t / a.dur, 0, 1) * total;
+    const i = Math.min(total - 1, Math.floor(p));
+    const f = p - i;
+    const from = a.path[i];
+    const to = a.path[i + 1] ?? from;
+    return { x: from.x + (to.x - from.x) * f, y: from.y + (to.y - from.y) * f };
+  }
+
+  private drawUnit(u: Unit, view: ViewState, now: number): void {
+    const ctx = this.ctx;
+    const a = this.anim.get(u.id);
+    const p = a ? this.animPoint(a) : this.pos.get(u.id) ?? { x: u.x, y: u.y };
+    if (!a) this.pos.set(u.id, { x: u.x, y: u.y });
+    const cx = this.sx(p.x + 0.5);
+    const foot = this.sy(p.y + 1) - this.cell * 0.06;
+    const bob = a ? 0 : Math.sin(now * 0.004 + u.id * 1.7) * this.cell * 0.014;
+    const size = this.cell * 1.05;
+    const selected = view.selected === u.id;
+
+    // The unit ring is the magic-circle sprite; the marker cells are the theme slot sprite.
+    const ring = selected ? 0.95 : 0.6;
+    this.drawSprite('circle', cx, foot - this.cell * 0.06, this.cell * 0.86, ring * 0.55, Math.floor(now / 130) % 4, 4);
+
+    // Every fighter on every board is still a chess piece. The art never changes; the HP does.
+    const img = IMG[chessKey(u.kind)];
+    const art = PIECE_ART[u.kind];
+    const lift = a ? Math.abs(Math.sin(a.t * 0.02)) * this.cell * 0.12 : 0;
+    if (img) {
+      const wDraw = (size * art.w) / art.h;
+      ctx.drawImage(img, (u.side === 'white' ? 0 : 48) + art.x, art.y, art.w, art.h, cx - wDraw / 2, foot - size - lift + bob, wDraw, size);
+    } else {
+      ctx.fillStyle = u.side === 'white' ? '#e8e0cd' : '#a9332c';
+      ctx.fillRect(cx - size / 3, foot - size, size * 0.66, size);
+    }
+
+    // A full-health piece carries no bar, so the field stays readable.
+    if (u.hp >= u.maxHp) return;
+    ctx.globalAlpha = 0.45 + 0.55 * (u.hp / u.maxHp);
+    const barW = this.cell * 0.66;
+    const barH = Math.max(3, this.u * 1.2);
+    const barX = cx - barW / 2;
+    const barY = Math.max(this.oy + 2, foot - size - barH * 2.2);
+    // Team-coloured frame: the stand-in for a shield rim on both armies.
+    ctx.fillStyle = u.side === 'white' ? '#e8e0cd' : '#c8443a';
+    ctx.fillRect(barX - 2, barY - 2, barW + 4, barH + 4);
+    ctx.fillStyle = 'rgba(10,8,6,0.9)';
+    ctx.fillRect(barX - 1, barY - 1, barW + 2, barH + 2);
+    ctx.fillStyle = 'rgba(60,52,40,1)';
+    ctx.fillRect(barX, barY, barW, barH);
+    const ratio = u.maxHp ? u.hp / u.maxHp : 0;
+    ctx.fillStyle = ratio > 0.6 ? '#7fc24a' : ratio > 0.3 ? '#e0b34c' : '#c8443a';
+    ctx.fillRect(barX, barY, Math.round(barW * ratio), barH);
+    ctx.globalAlpha = 1;
+
+  }
+
+  private drawTelegraph(path: Coord[], now: number): void {
+    const pulse = 0.45 + Math.abs(Math.sin(now * 0.006)) * 0.35;
+    const frame = Math.floor(now / 140) % 4;
+    for (const c of path) {
+      const cx = this.sx(c.x + 0.5);
+      const cy = this.sy(c.y + 0.5);
+      this.drawSprite('cell', cx, cy, this.cell, pulse * 0.8);
+      this.drawSprite('circleOrange', cx, cy, this.cell * 0.9, pulse + 0.2, frame, 4);
+    }
+  }
+
+  drawFloats(): void {
+    const ctx = this.ctx;
+    for (const f of this.floats) {
+      const a = 1 - f.t / 900;
+      ctx.globalAlpha = Math.max(0, a);
+      ctx.fillStyle = f.color;
+      ctx.font = `bold ${Math.max(12, Math.floor(this.cell * 0.3))}px ui-monospace, monospace`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(f.text, this.sx(f.x), this.sy(f.y) - f.t * 0.05 - 6);
+      ctx.globalAlpha = 1;
+    }
+  }
+}

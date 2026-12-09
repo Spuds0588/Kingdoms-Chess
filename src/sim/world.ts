@@ -1,0 +1,499 @@
+import { BISHOP_DIRS, KING_DIRS, KNIGHT_STEPS, PIECES, ROOK_DIRS } from './pieces';
+import { extraActions, hasLevy, relicStats, wardActive } from './relics';
+import { rng } from './rng';
+import { STAGES, terrainFor, type StageDef } from './stages';
+import { key, square, type ActionIntent, type ActionResult, type Coord, type GameState, type MoveOption, type SimEvent, type Side, type Tile, type Unit } from './types';
+
+export let DEBUG = false;
+export const setSimDebug = (on: boolean): void => {
+  DEBUG = on;
+};
+const log = (...args: unknown[]): void => {
+  if (DEBUG) console.log('[KC:SIM]', ...args);
+};
+
+/** Headless authoritative state. Only applyAction / endTurn change it. */
+export class World {
+  state: GameState;
+  def: StageDef;
+
+  constructor(stageIndex: number, relics: string[] = [], seed = 1) {
+    const def = STAGES[Math.max(0, Math.min(STAGES.length - 1, stageIndex))];
+    this.def = def;
+    const rand = rng(seed * 7 + stageIndex * 131);
+    const tiles = new Map<string, Tile>();
+    for (let y = 0; y < def.h; y++) {
+      for (let x = 0; x < def.w; x++) {
+        const c = (def.rows[y] ?? '')[x] ?? '.';
+        const t = terrainFor(c);
+        tiles.set(key(x, y), { x, y, terrain: t.terrain, hazard: t.hazard, prop: t.prop, seed: Math.floor(rand() * 100) });
+      }
+    }
+    const state: GameState = {
+      stage: stageIndex,
+      mode: def.mode,
+      w: def.w,
+      h: def.h,
+      tiles,
+      units: [],
+      turn: 'white',
+      actions: def.mode === 'chess' ? 1 : def.actions,
+      turnNo: 1,
+      playerMoves: 0,
+      relics,
+      status: 'playing',
+      check: null,
+      log: [],
+      seed,
+    };
+    def.units.forEach((u, i) => {
+      const stat = PIECES[u.kind];
+      const bonus = relicStats(state, u.kind, u.side);
+      const hp = (u.hp ?? stat.hp) + bonus.hp;
+      state.units.push({
+        id: i + 1,
+        side: u.side,
+        kind: u.kind,
+        x: u.x,
+        y: u.y,
+        hp: def.mode === 'chess' ? stat.hp : hp,
+        maxHp: hp,
+        atk: stat.atk + bonus.atk,
+        alive: true,
+        fresh: true,
+      });
+    });
+    this.state = state;
+    if (hasLevy(state) && stageIndex > 0) this.addLevy();
+    if (DEBUG) {
+      for (const u of state.units) {
+        const t = this.tile(u.x, u.y);
+        if (!t || !this.isWalkable(u.x, u.y)) console.log('[KC:INVARIANT] unit on blocked tile', u.id, u.kind, u.x, u.y);
+      }
+    }
+  }
+
+  tile(x: number, y: number): Tile | undefined {
+    return this.state.tiles.get(key(x, y));
+  }
+
+  unit(id: number): Unit | undefined {
+    return this.state.units.find((u) => u.id === id);
+  }
+
+  occupied(x: number, y: number): Unit | undefined {
+    return this.state.units.find((u) => u.alive && u.x === x && u.y === y);
+  }
+
+  isWalkable(x: number, y: number): boolean {
+    const t = this.tile(x, y);
+    if (!t || t.terrain === 'water' || t.terrain === 'void') return false;
+    return !(t.prop && t.prop !== 'bush');
+  }
+
+  king(side: Side): Unit | undefined {
+    return this.state.units.find((u) => u.alive && u.kind === 'king' && u.side === side);
+  }
+
+  actionsFor(side: Side): number {
+    if (this.state.mode === 'chess') return 1;
+    return Math.max(1, this.def.actions + (side === 'white' ? extraActions(this.state) : 0));
+  }
+
+  private addLevy(): void {
+    const king = this.king('white');
+    if (!king) return;
+    for (const [dx, dy] of KING_DIRS) {
+      const x = king.x + dx;
+      const y = king.y + dy;
+      if (this.tile(x, y) && this.isWalkable(x, y) && !this.occupied(x, y)) {
+        const stat = PIECES.pawn;
+        const bonus = relicStats(this.state, 'pawn', 'white');
+        this.state.units.push({ id: this.state.units.length + 1, side: 'white', kind: 'pawn', x, y, hp: stat.hp + bonus.hp, maxHp: stat.hp + bonus.hp, atk: stat.atk + bonus.atk, alive: true, fresh: true });
+        return;
+      }
+    }
+  }
+
+  queryMoves(unitId: number): MoveOption[] {
+    const u = this.unit(unitId);
+    const out: MoveOption[] = [];
+    if (!u || !u.alive || this.state.status !== 'playing') return out;
+
+    const field = this.state.mode === 'kingdoms';
+
+    const push = (path: Coord[], target?: Unit, hits: number[] = []): void => {
+      const to = path[path.length - 1];
+      out.push({ unitId: u.id, to, path, targetKind: target ? 'enemy' : 'empty', hits });
+    };
+
+    // A rook or bishop runs the whole line: it hurts every enemy it passes and lands on empty
+    // ground. That is its strength. In chess mode it still stops at the first enemy.
+    const slide = (dirs: readonly (readonly [number, number])[]): void => {
+      for (const [dx, dy] of dirs) {
+        const path: Coord[] = [];
+        const hits: number[] = [];
+        let x = u.x;
+        let y = u.y;
+        for (;;) {
+          x += dx;
+          y += dy;
+          if (!this.tile(x, y) || !this.isWalkable(x, y)) break;
+          const occ = this.occupied(x, y);
+          path.push({ x, y });
+          if (occ) {
+            if (occ.side === u.side) break;
+            if (!field) {
+              push([...path], occ);
+              break;
+            }
+            hits.push(occ.id);
+            continue;
+          }
+          push([...path], undefined, [...hits]);
+        }
+      }
+    };
+
+    switch (u.kind) {
+      case 'rook':
+        slide(ROOK_DIRS);
+        break;
+      case 'bishop':
+        slide(BISHOP_DIRS);
+        break;
+      case 'queen':
+        slide([...ROOK_DIRS, ...BISHOP_DIRS]);
+        break;
+      case 'king': {
+        for (const [dx, dy] of KING_DIRS) {
+          const x = u.x + dx;
+          const y = u.y + dy;
+          if (!this.tile(x, y) || !this.isWalkable(x, y)) continue;
+          const occ = this.occupied(x, y);
+          if (occ && occ.side === u.side) continue;
+          push([{ x, y }], occ);
+        }
+        break;
+      }
+      case 'knight': {
+        for (const [dx, dy] of KNIGHT_STEPS) {
+          const mid = Math.abs(dx) === 2 ? { x: u.x + Math.sign(dx), y: u.y } : { x: u.x, y: u.y + Math.sign(dy) };
+          const to = { x: u.x + dx, y: u.y + dy };
+          if (!this.tile(to.x, to.y) || !this.isWalkable(to.x, to.y) || !this.isWalkable(mid.x, mid.y)) continue;
+          const midOcc = this.occupied(mid.x, mid.y);
+          if (midOcc && midOcc.side === u.side) continue;
+          const occ = this.occupied(to.x, to.y);
+          if (occ && occ.side === u.side) continue;
+          // The horse rides the L: whoever stands on the corner gets trampled.
+          push([mid, to], occ, field && midOcc && midOcc.side !== u.side ? [midOcc.id] : []);
+        }
+        break;
+      }
+      case 'pawn': {
+        if (field) {
+          // Foot soldiers walk and strike in all eight directions once the board is gone.
+          for (const [dx, dy] of KING_DIRS) {
+            const x = u.x + dx;
+            const y = u.y + dy;
+            if (!this.tile(x, y) || !this.isWalkable(x, y)) continue;
+            const occ = this.occupied(x, y);
+            if (occ && occ.side === u.side) continue;
+            push([{ x, y }], occ);
+          }
+          break;
+        }
+        const dir = u.side === 'white' ? -1 : 1;
+        const one = { x: u.x, y: u.y + dir };
+        const two = { x: u.x, y: u.y + dir * 2 };
+        if (this.tile(one.x, one.y) && this.isWalkable(one.x, one.y) && !this.occupied(one.x, one.y)) {
+          push([one]);
+          if (u.fresh && this.tile(two.x, two.y) && this.isWalkable(two.x, two.y) && !this.occupied(two.x, two.y)) push([one, two]);
+        }
+        for (const dx of [-1, 1]) {
+          const x = u.x + dx;
+          const y = u.y + dir;
+          const occ = this.occupied(x, y);
+          if (occ && occ.side !== u.side) push([{ x, y }], occ);
+        }
+        break;
+      }
+    }
+    return out;
+  }
+
+  /** Every square a side can hit next turn. Used by the AI and the threat display. */
+  attacked(side: Side): Set<string> {
+    const set = new Set<string>();
+    for (const u of this.state.units) {
+      if (!u.alive || u.side !== side) continue;
+      for (const o of this.queryMoves(u.id)) set.add(key(o.to.x, o.to.y));
+    }
+    return set;
+  }
+
+  applyAction(intent: ActionIntent): ActionResult {
+    const events: SimEvent[] = [];
+    const st = this.state;
+    if (st.status !== 'playing') return { ok: false, events };
+    const u = this.unit(intent.unitId);
+    if (!u || !u.alive || u.side !== st.turn) return { ok: false, events };
+    const opt = this.queryMoves(u.id).find((o) => o.to.x === intent.to.x && o.to.y === intent.to.y);
+    if (!opt) {
+      if (DEBUG) console.log('[KC:PATH] rejected', intent.unitId, intent.to);
+      return { ok: false, events };
+    }
+    const target = opt.targetKind === 'enemy' ? this.occupied(opt.to.x, opt.to.y) : undefined;
+    const from = { x: u.x, y: u.y };
+    u.fresh = false;
+
+    // Rooks and bishops sweep through, knights ride over: every enemy on the way takes the hit.
+    for (const id of opt.hits ?? []) {
+      const foe = this.unit(id);
+      if (!foe || !foe.alive || foe.side === u.side) continue;
+      const dmg = u.atk;
+      const killed = st.mode === 'chess' || foe.hp <= dmg;
+      foe.hp = Math.max(0, foe.hp - dmg);
+      events.push({ t: 'hit', unitId: u.id, targetId: foe.id, amount: dmg, at: { x: foe.x, y: foe.y }, killed });
+      if (killed) {
+        foe.alive = false;
+        foe.hp = 0;
+        events.push({ t: 'death', unitId: foe.id, kind: foe.kind, side: foe.side, at: { x: foe.x, y: foe.y } });
+      }
+    }
+
+    // 1. Walk the path. Hazards are checked in order and halt the mover.
+    let halted: Coord | null = null;
+    const walkPath = target ? opt.path.slice(0, -1) : opt.path;
+    const travelled: Coord[] = [];
+    for (const step of walkPath) {
+      travelled.push(step);
+      const tile = this.tile(step.x, step.y);
+      if (tile?.hazard && st.mode === 'kingdoms' && !(u.side === 'white' && wardActive(st))) {
+        u.hp -= 1;
+        events.push({ t: 'hazard', unitId: u.id, amount: 1, at: { ...step } });
+        if (u.hp <= 0) {
+          u.hp = 0;
+          u.alive = false;
+          halted = step;
+          events.push({ t: 'move', unitId: u.id, path: travelled });
+          events.push({ t: 'death', unitId: u.id, kind: u.kind, side: u.side, at: { ...step } });
+          break;
+        }
+        halted = step;
+        break;
+      }
+    }
+
+    if (halted) {
+      // The body lands on the hazard whether it lives or dies, so the corpse sits where it fell.
+      u.x = halted.x;
+      u.y = halted.y;
+      events.push({ t: 'move', unitId: u.id, path: travelled });
+    } else if (target) {
+      const dmg = u.atk;
+      const killed = st.mode === 'chess' || target.hp <= dmg;
+      events.push({ t: 'move', unitId: u.id, path: opt.path });
+      target.hp = Math.max(0, target.hp - dmg);
+      events.push({ t: 'hit', unitId: u.id, targetId: target.id, amount: dmg, at: { x: target.x, y: target.y }, killed });
+      this.pushLog(`${PIECES[u.kind].glyph}${square(from.x, from.y, st.h)}x${square(target.x, target.y, st.h)}`);
+      if (killed) {
+        target.alive = false;
+        target.hp = 0;
+        events.push({ t: 'death', unitId: target.id, kind: target.kind, side: target.side, at: { x: target.x, y: target.y } });
+        u.x = target.x;
+        u.y = target.y;
+      } else {
+        const bump = opt.path.length > 1 ? opt.path[opt.path.length - 2] : from;
+        u.x = bump.x;
+        u.y = bump.y;
+        events.push({ t: 'bump', unitId: u.id, to: { ...bump } });
+      }
+    } else {
+      u.x = opt.to.x;
+      u.y = opt.to.y;
+      events.push({ t: 'move', unitId: u.id, path: opt.path.map((c) => ({ ...c })) });
+      this.pushLog(`${PIECES[u.kind].glyph}${square(from.x, from.y, st.h)}-${square(u.x, u.y, st.h)}`);
+    }
+
+    if (st.turn === 'white') st.playerMoves++;
+    st.actions--;
+
+    this.checkStatus(events);
+    if (st.actions <= 0 && st.status === 'playing') this.endTurn(events);
+    log('action', intent.type, u.kind, '->', intent.to, 'actions', st.actions);
+    return { ok: true, events };
+  }
+
+  /** Every dead white piece walks back on to the near rows. */
+  private reviveArmy(): void {
+    const st = this.state;
+    const taken = new Set(st.units.filter((u) => u.alive).map((u) => key(u.x, u.y)));
+    for (const u of st.units) {
+      if (u.side !== 'white' || u.alive) continue;
+      let spot: Coord | null = null;
+      for (let d = 0; d < 6 && !spot; d++) {
+        for (let x = 0; x < st.w; x++) {
+          const y = st.h - 1 - d;
+          if (this.isWalkable(x, y) && !taken.has(key(x, y))) {
+            spot = { x, y };
+            break;
+          }
+        }
+      }
+      if (!spot) return;
+      u.alive = true;
+      u.x = spot.x;
+      u.y = spot.y;
+      u.hp = u.maxHp;
+      taken.add(key(spot.x, spot.y));
+    }
+  }
+
+  /** A fallen pawn returns beside the King every few turns. */
+  private revivePawn(): void {
+    const st = this.state;
+    const p = st.units.find((u) => u.side === 'white' && u.kind === 'pawn' && !u.alive);
+    const king = this.king('white');
+    if (!p || !king) return;
+    for (const [dx, dy] of KING_DIRS) {
+      const x = king.x + dx;
+      const y = king.y + dy;
+      if (this.tile(x, y) && this.isWalkable(x, y) && !this.occupied(x, y)) {
+        p.alive = true;
+        p.x = x;
+        p.y = y;
+        p.hp = p.maxHp;
+        return;
+      }
+    }
+  }
+
+  endTurn(events: SimEvent[] = []): SimEvent[] {
+    const st = this.state;
+    if (st.status !== 'playing') return events;
+    if (st.mode === 'kingdoms' && st.turn === 'white' && st.turnNo % 3 === 0) this.revivePawn();
+    // A few honest chess moves first; then the board stops pretending.
+    if (st.mode === 'chess' && st.playerMoves >= (this.def.revealAfter ?? 4)) this.enterKingdoms(events);
+    st.turn = st.turn === 'white' ? 'black' : 'white';
+    st.turnNo++;
+    st.actions = this.actionsFor(st.turn);
+    st.check = this.kingAttacked(st.turn) ? st.turn : null;
+    events.push({ t: 'turn', side: st.turn, actions: st.actions });
+    events.push({ t: 'check', side: st.check });
+    return events;
+  }
+
+  kingAttacked(side: Side): boolean {
+    const king = this.king(side);
+    if (!king) return false;
+    const foe: Side = side === 'white' ? 'black' : 'white';
+    for (const u of this.state.units) {
+      if (!u.alive || u.side !== foe) continue;
+      if (this.queryMoves(u.id).some((o) => o.to.x === king.x && o.to.y === king.y)) return true;
+    }
+    return false;
+  }
+
+  private enterKingdoms(events: SimEvent[]): void {
+    const st = this.state;
+    if (st.mode === 'kingdoms') return;
+    st.mode = 'kingdoms';
+    this.growField();
+    for (const u of st.units) {
+      if (!u.alive) continue;
+      const stat = PIECES[u.kind];
+      const bonus = relicStats(st, u.kind, u.side);
+      const authored = this.def.units.find((d) => d.side === u.side && d.kind === u.kind && d.x === u.x && d.y === u.y)?.hp;
+      u.maxHp = (authored ?? stat.hp) + bonus.hp;
+      u.hp = u.maxHp;
+      u.atk = stat.atk + bonus.atk;
+    }
+    // You meet the field with your whole army. Losses are for battles, not for the board.
+    this.reviveArmy();
+    st.actions = 0;
+    events.push({ t: 'reveal' });
+    console.log('[KC:REVEAL] the old board cracks at stage', st.stage + 1);
+  }
+
+  /** Rows are inserted above the board and the black court retreats to the new far side. */
+  private growField(): void {
+    const st = this.state;
+    const rev = this.def.reveal;
+    if (!rev) return;
+    const added = rev.h - st.h;
+    for (const u of st.units) u.y += added;
+    st.w = rev.w;
+    st.h = rev.h;
+    st.tiles.clear();
+    const rand = rng(st.seed * 13 + st.stage * 17);
+    for (let y = 0; y < rev.h; y++) {
+      for (let x = 0; x < rev.w; x++) {
+        const t = terrainFor((rev.rows[y] ?? '')[x] ?? '.');
+        st.tiles.set(key(x, y), { x, y, terrain: t.terrain, hazard: t.hazard, prop: t.prop, seed: Math.floor(rand() * 100) });
+      }
+    }
+    const whiteSpots = new Set(st.units.filter((u) => u.alive && u.side === 'white').map((u) => key(u.x, u.y)));
+    const queue = new Map<string, Coord[]>();
+    for (const b of rev.blacks) queue.set(b.kind, [...(queue.get(b.kind) ?? []), { x: b.x, y: b.y }]);
+    const taken = new Set<string>();
+    const spare: Coord[] = [];
+    for (let y = 0; y < Math.min(4, rev.h); y++) for (let x = 0; x < rev.w; x++) if (this.isWalkable(x, y)) spare.push({ x, y });
+    for (const u of st.units) {
+      if (!u.alive || u.side !== 'black') continue;
+      const spot = queue.get(u.kind)?.shift() ?? spare.find((c) => !taken.has(key(c.x, c.y)) && !whiteSpots.has(key(c.x, c.y)));
+      if (!spot) continue;
+      u.x = spot.x;
+      u.y = spot.y;
+      taken.add(key(spot.x, spot.y));
+    }
+    log('field grown', st.w, 'x', st.h, 'rows added', added);
+  }
+
+  /** Squares the white army can see: a 4-tile square around each piece, clipped to the board. */
+  visible(): Set<string> {
+    const seen = new Set<string>();
+    for (const u of this.state.units) {
+      if (!u.alive || u.side !== 'white') continue;
+      for (let dy = -4; dy <= 4; dy++) {
+        for (let dx = -4; dx <= 4; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) > 4) continue;
+          if (this.tile(u.x + dx, u.y + dy)) seen.add(key(u.x + dx, u.y + dy));
+        }
+      }
+    }
+    return seen;
+  }
+
+  /** Enemy units that could hit this square if the player came to rest on it. */
+  threatsAt(x: number, y: number, side: Side): number[] {
+    const out: number[] = [];
+    for (const u of this.state.units) {
+      if (!u.alive || u.side === side) continue;
+      if (this.queryMoves(u.id).some((o) => o.to.x === x && o.to.y === y)) out.push(u.id);
+    }
+    return out;
+  }
+
+  private checkStatus(events: SimEvent[]): void {
+    const st = this.state;
+    if (st.status !== 'playing') return;
+    const enemyKing = this.king(st.turn === 'white' ? 'black' : 'white');
+    const ownKing = this.king(st.turn);
+    if (!enemyKing) {
+      st.status = 'won';
+      events.push({ t: 'status', status: 'won' });
+      log('won in', st.turnNo, 'turns');
+    } else if (!ownKing) {
+      st.status = 'lost';
+      events.push({ t: 'status', status: 'lost' });
+      log('lost in', st.turnNo, 'turns');
+    }
+  }
+
+  private pushLog(text: string): void {
+    this.state.log.push(text);
+    if (this.state.log.length > 40) this.state.log.shift();
+    log('log', text);
+  }
+}

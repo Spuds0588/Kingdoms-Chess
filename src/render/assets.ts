@@ -1,0 +1,107 @@
+import type { PieceKind, PropKind } from '../sim/types';
+
+const BASE = import.meta.env.BASE_URL;
+
+const FILES = {
+  board: 'sprites/chess/board.png',
+  chess_pawn: 'sprites/chess/pawn.png',
+  chess_knight: 'sprites/chess/knight.png',
+  chess_bishop: 'sprites/chess/bishop.png',
+  chess_rook: 'sprites/chess/rook.png',
+  chess_queen: 'sprites/chess/queen.png',
+  chess_king: 'sprites/chess/king.png',
+  nature: 'sprites/tiles/TilesetNature.png',
+  floorTiles: 'sprites/tiles/TilesetFloor.png',
+  spikes: 'sprites/tiles/spikes.png',
+  floorStone: 'sprites/tiles/floor-stone.png',
+  floorCarpet: 'sprites/tiles/floor-carpet.png',
+  flagRed: 'sprites/props/flag-red.png',
+  flagBlack: 'sprites/props/flag-black.png',
+  markSkull: 'sprites/marks/skull.png',
+  markHit: 'sprites/marks/hit.png',
+  markWarn: 'sprites/marks/warn.png',
+  circle: 'sprites/fx/circle.png',
+  circleOrange: 'sprites/fx/circle-orange.png',
+  fog: 'sprites/fx/fog.png',
+  cloud: 'sprites/fx/cloud.png',
+  cloud2: 'sprites/fx/cloud2.png',
+  cell: 'sprites/ui/cell.png',
+} as const;
+
+export type AssetKey = keyof typeof FILES;
+export const IMG = {} as Record<AssetKey, HTMLImageElement>;
+
+export async function loadAssets(): Promise<void> {
+  await Promise.all(
+    (Object.keys(FILES) as AssetKey[]).map(
+      (k) =>
+        new Promise<void>((resolve) => {
+          const img = new Image();
+          img.onload = () => {
+            IMG[k] = img;
+            resolve();
+          };
+          img.onerror = () => {
+            console.log('[KC:RENDER] sprite missing', k, FILES[k]);
+            resolve();
+          };
+          img.src = `${BASE}${FILES[k]}`;
+        }),
+    ),
+  );
+}
+
+/** Chess piece sheets: two 48 px frames, white left, black right. Heights differ. */
+export const CHESS_FRAME: Record<PieceKind, { w: number; h: number }> = {
+  pawn: { w: 48, h: 80 },
+  knight: { w: 48, h: 80 },
+  bishop: { w: 48, h: 80 },
+  rook: { w: 48, h: 80 },
+  queen: { w: 48, h: 96 },
+  king: { w: 48, h: 112 },
+};
+
+/** Measured art box inside one 48 px frame: x, y, w, h. Keeps every piece centred on its square. */
+export const PIECE_ART: Record<PieceKind, { x: number; y: number; w: number; h: number }> = {
+  pawn: { x: 6, y: 6, w: 36, h: 68 },
+  knight: { x: 4, y: 8, w: 40, h: 65 },
+  bishop: { x: 6, y: 0, w: 36, h: 80 },
+  rook: { x: 6, y: 7, w: 36, h: 67 },
+  queen: { x: 6, y: 7, w: 36, h: 82 },
+  king: { x: 3, y: 6, w: 42, h: 100 },
+};
+
+/** The chess board PNG: 8x8 squares of 48x40 px, starting at (32, 32). */
+export const BOARD = { x: 32, y: 32, w: 384, h: 320, cellW: 48, cellH: 40 };
+
+export const chessKey = (kind: PieceKind): AssetKey => `chess_${kind}` as AssetKey;
+export const chessFile = (kind: PieceKind): string => `${BASE}${FILES[chessKey(kind)]}`;
+
+/** 16 px floor cells from TilesetFloor. Two greens and the dirt track that runs north. */
+export const FLOOR_ART: Record<'meadow' | 'trampled' | 'throne', { grass: [number, number][]; dirt: [number, number][]; stone: [number, number][] }> = {
+  meadow: {
+    grass: [[0, 12], [1, 12], [2, 12], [3, 12], [4, 12]],
+    dirt: [[1, 9], [3, 9], [5, 10], [7, 10]],
+    stone: [[1, 23], [3, 23], [5, 24], [7, 23]],
+  },
+  trampled: {
+    grass: [[11, 12], [12, 12], [13, 12], [14, 12], [15, 12]],
+    dirt: [[12, 23], [14, 23], [16, 23], [18, 23]],
+    stone: [[1, 23], [3, 23], [5, 24], [7, 23]],
+  },
+  throne: {
+    grass: [[1, 23], [3, 23], [5, 24], [7, 23]],
+    dirt: [[12, 23], [14, 23], [16, 23], [18, 23]],
+    stone: [[1, 23], [3, 23], [5, 24], [7, 23]],
+  },
+};
+
+/** Prop crops, all 16 px grid source rects from TilesetNature (PNG coordinates). */
+export const PROP_ART: Record<PropKind, { x: number; y: number; w: number; h: number } | null> = {
+  tree: { x: 48, y: 288, w: 48, h: 48 },
+  rock: { x: 256, y: 288, w: 16, h: 16 },
+  bush: { x: 240, y: 272, w: 16, h: 16 },
+  pillar: { x: 240, y: 224, w: 48, h: 64 },
+  rubble: { x: 240, y: 288, w: 16, h: 16 },
+  banner: { x: 0, y: 0, w: 16, h: 16 },
+};

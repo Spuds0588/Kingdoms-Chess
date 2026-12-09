@@ -1,0 +1,92 @@
+/** Pure data for Kingdoms Chess. Nothing here may touch the DOM. */
+
+export type Side = 'white' | 'black';
+export type PieceKind = 'pawn' | 'knight' | 'bishop' | 'rook' | 'queen' | 'king';
+export type Terrain = 'grass' | 'stone' | 'dirt' | 'water' | 'void';
+export type HazardKind = 'spikes';
+export type PropKind = 'tree' | 'rock' | 'bush' | 'pillar' | 'banner' | 'rubble';
+
+export interface Coord {
+  x: number;
+  y: number;
+}
+
+export interface Unit {
+  id: number;
+  side: Side;
+  kind: PieceKind;
+  x: number;
+  y: number;
+  hp: number;
+  maxHp: number;
+  atk: number;
+  alive: boolean;
+  /** Cleared on first move; gates the pawn double step. */
+  fresh: boolean;
+}
+
+export interface Tile {
+  x: number;
+  y: number;
+  terrain: Terrain;
+  hazard: HazardKind | null;
+  prop: PropKind | null;
+  /** Deterministic 0..99 used for texture variation. */
+  seed: number;
+}
+
+export interface MoveOption {
+  /** Enemies the piece hits on its way through (rook sweeps, knight charges). */
+  hits?: number[];
+  unitId: number;
+  to: Coord;
+  /** Tiles stepped onto after the origin, ending at the target. */
+  path: Coord[];
+  targetKind: 'empty' | 'enemy';
+}
+
+export type SimEvent =
+  | { t: 'move'; unitId: number; path: Coord[] }
+  | { t: 'hit'; unitId: number; targetId: number; amount: number; at: Coord; killed: boolean }
+  | { t: 'bump'; unitId: number; to: Coord }
+  | { t: 'hazard'; unitId: number; amount: number; at: Coord }
+  | { t: 'death'; unitId: number; kind: PieceKind; side: Side; at: Coord }
+  | { t: 'turn'; side: Side; actions: number }
+  | { t: 'reveal' }
+  | { t: 'check'; side: Side | null }
+  | { t: 'status'; status: 'playing' | 'won' | 'lost' }
+  | { t: 'log'; text: string };
+
+export interface GameState {
+  stage: number;
+  mode: 'chess' | 'kingdoms';
+  w: number;
+  h: number;
+  tiles: Map<string, Tile>;
+  units: Unit[];
+  turn: Side;
+  actions: number;
+  turnNo: number;
+  playerMoves: number;
+  relics: string[];
+  status: 'playing' | 'won' | 'lost';
+  check: Side | null;
+  log: string[];
+  seed: number;
+}
+
+export interface ActionIntent {
+  type: 'move';
+  unitId: number;
+  to: Coord;
+}
+
+export interface ActionResult {
+  ok: boolean;
+  events: SimEvent[];
+}
+
+export const key = (x: number, y: number): string => `${x},${y}`;
+export const sideName = (s: Side): string => (s === 'white' ? 'WHITE' : 'BLACK');
+/** Chess square name for a tile, e.g. e4. */
+export const square = (x: number, y: number, h: number): string => `${'abcdefghij'[x] ?? x}${h - y}`;

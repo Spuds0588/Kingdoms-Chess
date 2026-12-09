@@ -1,0 +1,247 @@
+# HISTORY — Kingdoms Chess
+
+Append-only. Newest entry at the bottom.
+
+## 2026-12-09 — v1 build start
+
+Goal: read the planning doc and asset packs, set the working agreement, then build v1.
+
+Done:
+- Read the AI Studio planning export (PRD, implementation guide, task list) and the DEFLECT repo
+  (stack, PWA + Pages workflow, headless/view firewall, audio engine, dev-env cleanup rules).
+- Wrote `AGENTS.md`, `TODO.md`, `HISTORY.md`.
+- Design decision: 4 stages. Stage 1 is a dry chess program that cracks on the first capture. Later stages
+  add terrain, hazards, relics and a boss King. One piece activation per turn at stage 1, two later.
+
+Learned:
+- The Ninja Adventure pack is CC0 (Pixel-boy + AAA). Character sheets are 64x112 (4 frames x 7 rows).
+- The chess pack pieces are 2-frame sheets (white | black), 48 px per frame, heights 80/96/112.
+- Chess board PNG is 448x400: a 448x352 playfield plus a 48 px front lip that must be cropped out.
+
+## 2026-12-09 — v1 vertical slice built
+
+Goal: a playable four-stage web build with the chess-to-kingdoms reveal.
+
+Done:
+- `src/sim/`: sparse Map grid, path-checked knight L-moves, HP combat with slide-back, hazard-on-pass
+  with halt, relics as small functions, seeded AI, `[KC:...]` logging. Check is warning-only.
+- `src/render/`: Canvas 2D, integer pixel scale (16 px source, 2-7x), chess board and pieces for the
+  boring phase, procedural terrain + TilesetNature crops for the kingdoms, HP frames, floats, CRT.
+- `src/main.ts`: screens, reveal sequence, enemy telegraph, relic pick, save, PWA registration, QA hooks.
+- `tools/pixelart.py`: grid/crop/sheet/credits/icons. `assets.manifest.json` is the credit ledger.
+- `tools/sim-check.ts`: 20 headless assertions. `tools/playtest.mjs`: one-page Chrome harness.
+
+Checks: `tsc --noEmit`, `npm run simcheck` (all pass), `npm run build`, `npm run playtest`
+(15 screenshots at 1280x720 and 390x844, zero console errors).
+
+Learned / decided:
+- Service workers must not register in dev. The precache of `./styles.css` served a stale sheet on the
+  second load and the whole DOM overlay vanished. Now: production-only registration, network-first
+  navigation, `./` as the only precache entry.
+- Headless Chrome does not composite the DOM layer of a background tab. The playtest reuses one page.
+- Two lone Kings used to shuffle forever (+26 king move penalty). Progress must be scored as a delta and
+  a lone King must hunt; the penalty is now 0 for a lone king.
+- AI capture test rejected moves because the first move ended the turn; tests now set `turn` explicitly.
+
+Next: owner playtest of stage 1, then pacing and readability fixes from that feedback.
+
+## 2026-12-09 — self playtest pass (owner busy)
+
+Goal: play the build several times and tune it before the owner sits down with it.
+
+Done:
+- `tools/autoplay.mjs` plays a whole run through the real UI (buttons, relic cards, canvas clicks).
+  `tools/edge-check.mjs` covers forced reveal, end turn, defeat retry, and save continue.
+- The illusion now breaks only on the **player's** first capture, or after four quiet player moves.
+  The computer's early captures no longer crack the board, so the dry chess phase survives.
+- Difficulty: black veterans in stages 3-4 (+1..3 HP), gate King 20, throne King 32.
+- AI: a lone King now hunts (two Kings used to circle forever), long empty slides score -6, so
+  rooks stop diving to the far rank.
+- Telegraph: 520 ms hold, filled red tiles and a 3 px line. Move diamonds and breadcrumbs are bigger.
+- A hazard death now leaves the body on the spike tile (ghost and state agree).
+- After the reveal: a toast explains HP, two actions and the kill-the-King win rule.
+- Toast sits below the board so it cannot cover the bottom rank.
+
+Checks: `npm run simcheck` (22 assertions), `npm run build`, full autoplay run (4 stages, 0 console
+errors), edge flows (8/8 pass), visual pass on the selected-unit and telegraph frames.
+
+Second pass (same day):
+- `?fast=1` scales battle waits to 0.15x for QA runs; the reveal keeps its full timing. A full four-stage
+autoplay now takes ~90 s instead of 5+ minutes.
+- Full-run stats: stage 1 ends with 2 units alive, stage 2 with 6, stage 3 with 4 (47 player actions,
+the longest stage), stage 4 with 2. Close finishes, no stalls, 0 console errors.
+- Removed the start-of-battle toast: the HUD already carries the hint, and the toast covered the back
+rank. The post-reveal toast stays because it explains HP and the win rule.
+
+Learned:
+- A full run is ~4-6 minutes with animations. Stage 3 is the slowest (corridors, 32 HP guard).
+- Playtest scripts must reuse one page, and long runs must be backgrounded; a 5 minute foreground
+  timeout kills Chrome mid-run.
+
+Next: owner feedback on the illusion, pace and army readability.
+
+## 2026-12-09 — sprite-only assets, chess-piece armies, the four-move reveal
+
+Goal: the owner's project rule (no asset that is not a sprite) plus their playtest notes.
+
+Done:
+- Rule recorded in `AGENTS.md`: use a shipped sprite, make a new copy with `tools/pixelart.py`
+  (crop, sheet, `recolor`), or add a credited itch.io pack. Canvas may only draw text, health bars,
+  fog masks and screen shake/flash/glitch.
+- Every army is chess pieces in every stage. The 12 character sheets are deleted; units, deaths and the
+  HUD portrait all use the chess pack.
+- Stage 1 is plain chess for four player moves. Then six rows are inserted above the board, the black
+  court pulls back to the new north, the field becomes real grass with a dirt track, and fog of war hides
+  the far side, so the player has to fight forward.
+- One new element per stage: 1 field + fog, 2 second action + obstacles, 3 hazards, 4 boss King. Stage 1
+  keeps one action a turn after the reveal.
+- Hover previews the outcome: hit sprite plus damage, a skull when the hit kills, and a red arrow on every
+  enemy that could answer the square the piece would end on (`World.threatsAt`).
+- New sprites: TilesetFloor ground, TilesetHole spike cells, Skull/Hit/Downgrade marks, magic-circle FX,
+  flag banners, Theme Wood nine-slice menus (with beige recolours for the 1987 screens). Grey flagstone and
+  red carpet strips are `pixelart.py recolor auto:` output.
+- Removed: character sprites, procedural water, the hand-drawn pillar, canvas shadows, vignette and motes.
+
+Checks: `tsc --noEmit`, `npm run build`, `npm run simcheck`, `node tools/edge-check.mjs`, full autoplay,
+and screenshots of the title, chess board, reveal, fogged field, hover-kill state, and stages 2-4.
+
+## 2026-12-09 — Owner review pass: zoom, camera, fog, HUD, centring
+
+Owner verdict on the previous pass: "this looks way worse and broken", and the sprite-only rule was
+wrong. Fixes made:
+
+- **Chess pieces are centred** on their squares. Each piece is drawn from its measured art bbox at
+  `1.16 x cellH`, feet on the square's bottom edge, horizontal centre on the square's centre. The old
+  draw used the full 96 px sheet cell, so pieces with wide margins (king, knight) sat off-centre.
+- **The field stays zoomed in.** One tile is `round(min(w,h)/9/8)*8`, clamped 56..88 CSS px (80 at
+  1280x720). The camera pans; it never zooms out to fit the map.
+- **Drag to look.** A press that moves more than 3 px pans the camera; a press that does not move is a
+  click. The camera re-centres when the mode changes (chess 48x40 cells -> field square cells) and
+  `ensureVisible` brings the acting unit on screen during the enemy turn.
+- **Fog is fog.** The fog layer is now screen sized: fill the whole screen, punch a hole for every tile
+  the army sees, blur the mask by `cell * 0.34`, draw at 0.9 alpha. It reads as a dark veil with a soft
+  clearing, not as black squares, and it fades into the sky beyond the board edges.
+- **Trees were the wrong sprite.** The old rect (208,256,32,48) is the small desert tree whose trunk is a
+  flat orange column, drawn 3 cells tall. Now (48,288,48,48) — the full leafy tree with roots — drawn
+  two cells square, roots on the tile.
+- **HUD cut to one button.** Top left: turn + action pips. Top right: mute and menu icon buttons. Bottom
+  right: END TURN. Deleted the side panel, unit card, move log and permanent stage name; the stage name
+  is a toast at the start of a stage.
+- Maps: the meadow reveal uses a single dirt trail instead of pink patches; the Iron Gate moss is a
+  left-hand bank of growth, not a plus sign; the Throne carpet is a two-wide runner from the black King
+  to the white army, with banners flanking it.
+- AGENTS.md: the "sprites only" rule is replaced by "pixel art, hand made or packed, never AI". The owner
+  allows simple hand-made assets when no pack sprite fits.
+
+Learned:
+- `body.boring .hud` beat the plain `.hud` override on specificity, so the old paper skin painted over
+  the whole board. Later rules only win at equal specificity.
+- The canvas was fine while the screenshot looked blank: the canvas had pixels, the CSS was on top. Check
+  the DOM layer before rewriting draw code.
+
+## 2026-12-09 — Owner pass 2: feel, rules, fog clouds, minimap
+
+- **Markers back to boxes and dots.** One hint language for both boards: a thin box on the selected
+  piece, a thin box on the hovered cell, small dots on every square the road passes, a box on the
+  square that takes the hit (red when lethal) and the damage number. The chess screen used to keep the
+  older sprite rings; it now calls the same `drawHints`.
+- **Smooth camera.** The camera has a target (`camTX/camTY`) and eases toward it every frame. Selecting
+  a piece, an enemy action and the trip back to the nearest white piece are all eased, never snapped.
+- **Minimap** bottom left: terrain, hazards, your pieces, seen enemies and the screen rectangle. Fogged
+  ground is dark.
+- **Pawns** walk and strike in all eight directions once the field opens. The chess board keeps the
+  real rules.
+- **Knights ride the L**: the corner square is walked, and an enemy standing on it is trampled.
+  **Rooks, bishops and queens sweep**: they damage every enemy on the line and land on empty ground.
+  Power now reads from the path, not from a stat table.
+- **Fog of war is clouds**: two layers of cloud sprites over the unseen ground, blurred at the edges,
+  drifting slowly. The first time a tile is seen its puff rises and blows away; explored ground never
+  fogs again (`explored` set on the renderer, cleared only at stage start).
+- **Easier open**: the reveal revives the whole white army, a fallen pawn returns beside the King every
+  third turn, stage 1 opens straight into the board with no card, and all announcements are gone.
+- **A dead King ends the run.** Defeat deletes the save and the button is NEW RUN (first board, empty
+  relic list).
+- The switch from chess to field is now a plain glitch: two screen tears, a flash, a shake, no words.
+
+Checks: `tsc` clean, `npm run build` ok, `npm run simcheck` SIM OK (pawn test rewritten for the field
+rules), `node tools/autoplay.mjs` wins all four stages, `node tools/edge-check.mjs` 8/8, 0 console errors.
+
+Learned: `window.__kc.moves()` returns `{x,y,kind}`, not a `MoveOption`. Read the harness before
+writing a probe. The QA `place()` helper resets the view, so a screenshot right after it still shows the
+fog puffs fading.
+
+## 2026-12-09 — Camera and layout proved in motion (built app, headless Chromium)
+
+New tools, both run against `npm run build` output served by `vite preview`:
+- `node tools/camera-check.mjs` — samples `__kc.cam()` every animation frame and checks each
+  transition for a one-frame snap (limit: half a tile, 40 px).
+- `node tools/overlap-check.mjs` — measures every HUD box plus the canvas minimap at 1280x720 and
+  390x844, and checks that no piece sits under the END TURN button.
+
+What the traces found and the fixes:
+- **Stutter jump.** The camera eased with `min(1, dt/170)`, so a long frame moved the whole remaining
+  distance at once. A 402 ms frame after the reveal moved 106 px in one step. Fixed with an exponential
+  ease in real time (`1 - 0.5^(dt/110)`), `dt` capped at 48 ms, and a hard per-frame travel cap of
+  one third of a tile (max 32 px). Re-measured: the same 402 ms frame moves 16.8 px, and the worst
+  frame of a whole real turn is 16.8 px at 60 fps.
+- **Scene cut.** The board-to-field switch changes the tile size (48x40 -> 80x80), so the drawn origin
+  moves 72 px in the cut frame. That is the art changing, not a camera move: it happens inside the
+  shatter flash. The check now asserts exactly one such frame and that every other frame eases.
+- **Snap-happy framing.** `reset`, the mode switch and the first paint all rewrote `camX` directly.
+  They now set a target and let the same ease run; only the very first framing is placed straight.
+- **1.4 second frames at the reveal.** The fog drew every cloud through `ctx.filter = blur(...)`; in
+  software rendering that cost a second per frame. The clouds already have soft edges, so the filter is
+  gone. Frames at the switch dropped from 1434/778/760 ms to 25-32 ms.
+- **Button on top of pieces.** At 390x844 the END TURN button sat over the white back rank. The field
+  now keeps a clear strip at the bottom (10% of height, max 76 px); the camera frames into
+  `h - band`, and the minimap moved up into that strip. Asserted at both viewports: no piece art
+  intersects the button.
+- **Minimap over a piece.** The minimap drew after the units. It now draws before them, at slightly
+  lower opacity, so a piece that walks onto it is never hidden.
+- **Clickable area off the artwork.** A click used the tile only, so the top of a tall piece (about 10%
+  of its height sits in the row above) selected the wrong square. Clicks now test the drawn sprite box
+  first (`unitAtPoint`) and fall back to the tile. Asserted: a click on a piece's head returns that
+  piece, and every piece's art centre matches its cell centre within 1 px.
+
+Camera trace, real field turn at 460x460 (`tools/camera-check.mjs`):
+`81 px of pan`, `worst frame 16.8 px in 17 ms`, `returns to start 0 px`, stutter `402 ms frame moved
+16.8 px`, board->field `1 tile-size change frame`, then `worst 16.9 px`. All PASS.
+
+Overlap check: `0 overlaps` at 1280x720 and 390x844, every box inside the screen, long turn text clears
+the tools, the toast clears the button and the map, no piece under the button. All PASS.
+
+### 2026-12-09 — Phone controls and a smaller title
+
+Goal: play on a phone, and stop the start menu from explaining itself.
+
+- **Title screen cut.** The 1987 menu bar (FILE/GAME/VIEW/HELP), the tagline lines and the version
+  footer are gone. It is now KINGDOMS CHESS, NEW GAME, CONTINUE (only when a save exists) and one small
+  CREDITS link. The credits screen and the end-screen link still carry the attribution.
+- **Touch preview.** A finger has no hover, so the damage and hit boxes were invisible before a move.
+  Now the first tap on a target square shows the move and its hits, and the second tap on the same
+  square plays it. The staged target lives in `view.preview`; `setPreview` used to set only the hit
+  preview, so the state that tells a first tap from a second tap was missing. Tapping empty ground
+  still puts the piece down. `pointerleave` fires when a finger lifts,
+  so it now ignores touch pointers or it would erase the preview between the two taps.
+- **Phone screen.** The renderer reads `visualViewport` instead of `innerWidth/innerHeight`, so a
+  moving URL bar or a rotation resizes correctly, and it listens to `visualViewport` resize. The chess
+  board uses 28 px side margins below 720 px wide, so an 8x8 board now fits 390x844 instead of
+  overflowing it.
+- **Notches.** HUD top bar, END TURN and the toast edges add `env(safe-area-inset-*)`; the toast is
+  capped to the visible width.
+- **Checks.** `tools/overlap-check.mjs` adds a 844x390 landscape viewport, an assertion that the chess
+  board fits a phone screen, and a real touch run (`page.touchscreen.tap`): one tap selects, the first
+  tap on a target previews without moving, the second moves the piece.
+
+- **Production CSS lost its art.** Vite emitted the sheet as `dist/assets/index-*.css`, so every
+  `url(sprites/ui/*.png)` resolved to `dist/assets/sprites/...` and 404'd. The live site had transparent
+  panels and outline-only buttons (visible in the built title screenshot). `styles.css` now lives in
+  `public/` and ships unhashed at the site root, so its relative sprite paths work on Pages. The service
+  worker cache moved to `kc-v3` so returning players fetch the fixed sheet.
+- **Clicks used a stale hit box on the chess board.** `artRect` read the renderer's `pos` map, which
+  only `drawUnit` updates on the field. On the board it kept the square a piece had left, so clicking
+  that square selected the piece again instead of moving it: a king could not step back to its old
+  square, and `tools/edge-check.mjs` caught it (the four-move reveal never finished). `artRect` now uses
+  the sim tile unless the piece is animating. Edge flows are 8/8 again.
+
+Next: owner plays a stage on the phone, portrait and landscape, then pushes to Pages.

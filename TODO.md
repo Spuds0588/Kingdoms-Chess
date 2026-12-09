@@ -1,0 +1,131 @@
+# TODO — Kingdoms Chess v1
+
+## v1 scope (built 2026-12-09)
+
+- [x] Read the planning doc, both asset packs, and the DEFLECT patterns
+- [x] Write AGENTS.md, TODO.md, HISTORY.md
+- [x] Scaffold Vite + strict TypeScript + Canvas 2D shell
+- [x] Pixel-art tooling (`tools/pixelart.py`): grid, crop, sheet split, credits audit, PWA icons
+- [x] Copy and credit assets (chess pieces + board, 12 unit sprites, tiles, 10 SFX, 2 music loops)
+- [x] Headless sim: sparse grid, path-checked moves, HP combat, hazards, relics, slide-back
+- [x] AI: heuristic scorer with killer bonus, threat avoidance, lone-king hunt, telegraph
+- [x] Stage 1 "THE OLD BOARD": dry chess phase, capture reveal, cracked board
+- [x] Stages 2-4: meadow, iron gate, throne room with a 26 HP boss King
+- [x] Relic choice between stages (6 relics, 3 offered)
+- [x] Renderer: board, units, HP frames, terrain, props, FX, CRT dressing
+- [x] UI: boring 1987 title/HUD, fantasy HUD after the reveal, defeat, victory, credits
+- [x] Save progress in localStorage (stage + relics)
+- [x] PWA manifest + service worker + generated icons
+- [x] GitHub Pages workflow, README PLAY NOW button
+- [x] Playtest captures at 1280x720 and 390x844 (`npm run playtest`)
+
+## Self playtest (done 2026-12-09)
+
+- [x] Full four-stage autoplay run through the real UI, 0 console errors
+- [x] Edge flows: forced reveal, end turn, defeat retry, save continue (8/8)
+- [x] Reveal only on the player's capture, so the dry chess phase survives the AI's first trades
+- [x] Tougher black army in stages 3-4; boss King 32 HP
+- [x] AI no longer circles with two Kings and no longer dives long empty slides
+- [x] Bigger move diamonds, darker telegraph, post-reveal toast
+
+## Owner feedback round 1 (done 2026-12-09)
+
+- [x] Enemy and player units stay chess pieces in every stage
+- [x] The field only appears after four player moves; six rows are inserted, the court retreats north
+- [x] Fog of war on the revealed field, so the player fights forward
+- [x] Hover shows hit damage, a skull for a kill, and a red arrow on every enemy that can answer the square
+- [x] Slower mechanic ladder: 1 field + fog, 2 actions + obstacles, 3 hazards, 4 boss
+- [x] Pixel-art nine-slice menu and buttons, recoloured beige for the boring screens
+- [x] Real tileset ground instead of a chess-pattern field
+- [x] Sprite-only asset rule written into AGENTS.md; procedural art removed
+
+## Owner playtest (next)
+
+- [ ] Owner plays stage 1 and confirms four chess moves is the right wait before the crack
+- [ ] Owner rates the fog radius (4 tiles) and the hover markers
+- [ ] Owner checks stage 3-4 floors: grey flagstone and red carpet read well?
+
+## v1.1 candidates (only after owner feedback)
+
+- [ ] Coin drops and a between-stage shop
+- [ ] More stages and a second chapter
+- [ ] Pawn promotion
+- [ ] Touch drag-and-drop polish
+- [ ] Gamepad support
+- [ ] Tauri wrapper
+
+## Known watch-outs
+
+- Keep stage 1 dry. No pixel unit, no HP bar, no fantasy font before the reveal.
+- 10x10 boards: pawns need short distances to the fight. Keep contested zones tight.
+- Headless Chrome stops compositing background tabs, so `npm run playtest` reuses one page.
+- The service worker is registered in production builds only: in dev it served a stale sheet.
+
+## Owner review fixes (done 2026-12-09)
+
+- [x] Chess pieces centred on their squares
+- [x] Field zoomed in (~80 px tiles); camera never zooms out
+- [x] Drag to pan the camera; click still selects
+- [x] Fog drawn as a soft screen-wide veil with a blurred clearing
+- [x] Correct tree sprite, two cells square, roots on the tile
+- [x] HUD reduced to status, mute/menu top right, END TURN bottom right
+- [x] Stage name as a start-of-stage toast only
+- [x] Iron Gate and Throne maps rebuilt (no plus-shaped moss/carpet)
+- [x] AGENTS.md asset rule relaxed: hand-made pixel art allowed, AI art still banned
+
+## Next (owner playtest)
+
+- [ ] Owner plays stage 1 -> 4 at normal speed and judges the zoom and fog feel
+- [ ] Hazards read as black pits in stage 3; decide whether to lighten them
+- [ ] Consider a thin frame around the chess board crop
+
+## Owner pass 2 (done 2026-12-09)
+
+- [x] Path dots and hit boxes on both boards
+- [x] Eased camera that follows the enemy and returns to the nearest piece
+- [x] Minimap, bottom left
+- [x] Pawns move and attack in eight directions on the field
+- [x] Knight walks the L and tramples the corner; rook/bishop/queen sweep through
+- [x] Cloud fog that blows away once and never returns
+- [x] Full army at the reveal, pawn regen every third turn
+- [x] No cards or captions before the field; the switch is a glitch
+- [x] Dead King ends the run (save cleared, NEW RUN starts at stage 1)
+- [x] Stage 1 starts on the board with no intro panel
+
+## Owner pass 2: open questions
+
+- [ ] Is the sweep too strong? Watch a full stage before tuning damage.
+- [ ] The minimap frame is small on a phone; check it in the hand.
+- [ ] Stage 2/3 still use an intro card; decide if they should go too.
+
+## Camera and layout verification (done 2026-12-09)
+
+- [x] `tools/camera-check.mjs`: per-frame camera trace on the built app
+  - assertion 1: no frame in a real field turn moves the view more than 40 px, and the pan returns to the player
+  - assertion 2: a 400 ms stutter mid-pan moves the view no more than 40 px in the next frame
+- [x] `tools/overlap-check.mjs`: assertion 3: zero overlapping HUD boxes at 1280x720 and 390x844, and no piece under the END TURN button
+- [x] Ease made frame-rate independent (`1 - 0.5^(dt/110)`, dt capped 48 ms, travel capped 32 px per frame)
+- [x] Fog blur filter removed (it caused 1.4 s frames at the reveal)
+- [x] Bottom band keeps the field clear of the button; minimap drawn under the pieces
+- [x] Clicks use the sprite box, so the hit area matches the artwork
+
+## Owner pass 3: phone and a smaller title (done 2026-12-09)
+
+- [x] Title screen cut to the name, NEW GAME, CONTINUE (save only) and one CREDITS link
+- [x] Menu bar, tagline lines and version footer removed (they did not add to the joke)
+- [x] Touch controls: tap selects,   tap a target previews it, tap again moves; tap empty ground to put the piece down
+- [x] `pointerleave` no longer wipes the preview when a finger lifts
+- [x] Phone layout: the canvas follows `visualViewport` (URL bar, rotation) and the chess board uses
+  narrow-screen margins, so it fits 390x844
+- [x] HUD and button edges use `env(safe-area-inset-*)` for notches and home bars
+- [x] `tools/overlap-check.mjs` now also runs 844x390 landscape and a real touch test with `page.touchscreen`
+- [x] README controls list mouse, touch and phone notes
+- [x] `styles.css` moved to `public/` so its sprite URLs survive the build (they 404'd on Pages)
+- [x] Service worker cache bumped to `kc-v3` so players fetch the fixed sheet
+- [x] `artRect` uses the sim tile for still pieces; a chess piece could not move back to the square it came from
+
+## Still open
+
+- [ ] Board to field is a scene cut inside the glitch, not a pan. If it ever reads as a jump, add a fade.
+- [ ] The camera can only travel about one tile on a desktop window; maps are 8-10 tiles at 9 visible.
+- [ ] Owner: play one stage on the phone in portrait and once in landscape, and judge the tile size.

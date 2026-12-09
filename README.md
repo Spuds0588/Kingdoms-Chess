@@ -1,2 +1,52 @@
-# Kingdoms-Chess
-A turn-based tactics roguelike that begins as familiar chess and escalates stage by stage into a terrain-warping, rule-breaking army skirmish.
+# Kingdoms Chess
+
+[![Play now](https://img.shields.io/badge/PLAY%20NOW-kingdoms--chess-e0b34c?style=for-the-badge&logo=googlechrome&logoColor=black)](https://spuds0588.github.io/Kingdoms-Chess/)
+
+**[▶ PLAY NOW](https://spuds0588.github.io/Kingdoms-Chess/)** — opens the game in your browser.
+
+A turn-based tactics roguelike that begins as a familiar chess program and escalates, stage by stage,
+into a terrain-warping, rule-breaking army skirmish.
+
+## Run it
+
+```bash
+npm install
+npm run dev      # http://127.0.0.1:5174
+npm run build    # static build in dist/
+```
+
+## Checks
+
+```bash
+npm run check     # tsc --noEmit
+npm run simcheck  # headless sim checks
+npm run playtest  # headless Chrome screenshots into .tmp/
+```
+
+## How it is built
+
+- Strict TypeScript, Vite, one Canvas 2D renderer, DOM overlays, HTMLAudio pack samples. No game engine.
+- `src/sim/` is headless: sparse tile map, path-checked chess moves, HP combat, hazards, relics, AI.
+- `src/render/` only reads state. Every change goes through `World.applyAction(intent)`.
+- PWA: `public/manifest.webmanifest` + `public/sw.js`. GitHub Pages ships every push to `main`.
+
+## Controls
+
+- Mouse: click a unit, then a gold diamond to move or a red frame to attack. Click empty ground to put it down.
+- Touch: tap a unit, tap a target square to see what it hits, tap it again to move.
+- Drag the field to look around. `Enter` ends your turn, `Escape` clears the selection.
+- Phones: portrait and landscape both fit, the camera keeps the board on screen, and the HUD keeps
+  clear of the notch and the home bar. Add the page to your home screen to play without the browser bars.
+
+## Credits
+
+All art comes from two free pixel-art packs, used with thanks:
+
+- **Ninja Adventure Asset Pack** — Pixel-boy and AAA · CC0 1.0 · <https://pixel-boy.itch.io/ninja-adventure-asset-pack>
+- **Chess pieces and board** — FromEarthDev · <https://fromearthdev.itch.io/chess>
+
+No AI-generated art. Full list in [CREDITS.md](CREDITS.md).
+
+## Docs
+
+[AGENTS.md](AGENTS.md) (working contract) · [TODO.md](TODO.md) (plan) · [HISTORY.md](HISTORY.md) (log)

@@ -40,12 +40,14 @@ interface FloatText {
 
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v));
 
-/** The crack, in ms: the board fades out, the field fades in, then rows open in the middle. */
-const R_OUT = 560;
-const R_HOLD = 160;
+/** The crack, in ms: the board breaks into blocks, one beat of blocks, then the world rerezzes. */
+const R_OUT = 520;
+const R_HOLD = 140;
 const R_IN = 620;
-const R_ROWS = R_OUT + R_HOLD + R_IN;
-const R_ROWS_MS = 680;
+const R_ROWS = R_OUT + R_HOLD;
+const R_ROWS_MS = 640;
+/** The widest block of the derez, in CSS px. */
+const DEREZ_MAX = 16;
 
 
 export class Renderer {
@@ -76,7 +78,9 @@ export class Renderer {
   private zoom = 1;
   /** The last chess frame, kept so it can fall away when the board cracks. */
   private snap: HTMLCanvasElement | null = null;
-  /** The crack: the old frame drops, the field rises, the camera pulls back to the whole board. */
+  /** The small frame the derez draws back up in blocks. */
+  private low: HTMLCanvasElement | null = null;
+  /** The crack: the board breaks into blocks, the field rerezzes out of them. */
   private revealMs = 0;
   private revealOn = false;
   /** From the first crack to the last frame of it, the camera is placed once and never drifts. */
@@ -186,7 +190,7 @@ export class Renderer {
     this.snap = c;
   }
 
-  /** The board cracks: the old frame fades away and the field fades in, from one fixed framing. */
+  /** The board cracks: the old frame breaks into blocks and the field rerezzes, one fixed framing. */
   startReveal(): void {
     this.revealMs = 0;
     this.revealOn = true;
@@ -194,15 +198,17 @@ export class Renderer {
   }
 
   /**
-   * 0..1 of the dark fade that carries the change. It rises as the board goes, holds while the
-   * screen is empty, then falls as the field arrives.
+   * The block size of the derez, in CSS px. It doubles away from a clear picture to a wall of
+   * blocks, holds one beat, then halves back as the field resolves: the classic SNES swap.
    */
-  private revealWash(): number {
-    if (!this.revealOn) return 0;
+  derezBlock(): number {
+    if (!this.revealOn) return 1;
     const t = this.revealMs;
-    if (t < R_OUT) return clamp(t / R_OUT, 0, 1);
-    if (t < R_OUT + R_HOLD) return 1;
-    return 1 - clamp((t - R_OUT - R_HOLD) / R_IN, 0, 1);
+    const steps = (p: number): number => 2 ** Math.round(clamp(p, 0, 1) * 4);
+    if (t < R_OUT) return steps(t / R_OUT);
+    if (t < R_OUT + R_HOLD) return DEREZ_MAX;
+    if (t < R_OUT + R_HOLD + R_IN) return steps(1 - (t - R_OUT - R_HOLD) / R_IN);
+    return 1;
   }
 
   /** 0..1 of the inserted rows opening between the two armies. */
@@ -239,12 +245,11 @@ export class Renderer {
     if (!on) this.shake = 0;
   }
 
-  shatter(): void {
-    this.glitch = 1.2;
-    this.shake = 14;
-    this.flash = 0.85;
-    // The camera stops here, before the field exists, so the crack never pans.
+  /** The crack begins: the camera stops here, before the field exists, so the change never pans. */
+  holdFrame(): void {
     this.crackHold = true;
+    this.holdX = this.camX;
+    this.holdY = this.camY;
   }
 
   /** Pinch zoom. The ground under the pinch point stays under it. */
@@ -512,12 +517,6 @@ export class Renderer {
     if (view.visualMode === 'kingdoms' && this.revealOn && this.snap && this.revealMs < R_OUT + R_HOLD) {
       ctx.drawImage(this.snap, 0, 0, this.w, this.h);
     }
-    // The dark fade: it takes the board away and brings the field in.
-    const wash = this.revealWash();
-    if (wash > 0.01) {
-      ctx.fillStyle = `rgba(6,5,4,${wash})`;
-      ctx.fillRect(0, 0, this.w, this.h);
-    }
     if (view.dim > 0) {
       ctx.fillStyle = `rgba(6,5,4,${view.dim * 0.66})`;
       ctx.fillRect(0, 0, this.w, this.h);
@@ -528,6 +527,38 @@ export class Renderer {
     }
     if (this.glitch > 0.05) this.drawGlitch(now);
     this.drawVignette(view.visualMode === 'chess');
+    this.derezPass();
+  }
+
+  /**
+   * The derez itself: the frame is shrunk to a few blocks and drawn back up without smoothing, so
+   * the picture breaks into squares and then forms again. One frame of work, two draw calls.
+   */
+  private derezPass(): void {
+    const block = this.derezBlock();
+    if (block < 2) return;
+    const canvas = this.canvas;
+    const step = block * this.dpr;
+    const sw = Math.max(1, Math.round(canvas.width / step));
+    const sh = Math.max(1, Math.round(canvas.height / step));
+    const low = this.low ?? document.createElement('canvas');
+    this.low = low;
+    if (low.width !== sw || low.height !== sh) {
+      low.width = sw;
+      low.height = sh;
+    }
+    const lctx = low.getContext('2d');
+    if (!lctx) return;
+    // Averaging keeps the block colour honest; drawing back without smoothing keeps the edges hard.
+    lctx.imageSmoothingEnabled = true;
+    lctx.clearRect(0, 0, sw, sh);
+    lctx.drawImage(canvas, 0, 0, sw, sh);
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(low, 0, 0, canvas.width, canvas.height);
+    ctx.restore();
   }
 
   private drawBackdrop(world: World, now: number): void {

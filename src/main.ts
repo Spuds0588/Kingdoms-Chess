@@ -294,17 +294,17 @@ async function runReveal(): Promise<void> {
   revealShown = true;
   busy = true;
   sfx.play('explosion', 0.6);
-  renderer.shatter();
-  await sleep(260);
+  // The frame stops where it is, so the derez never pans: the blocks do the work.
+  renderer.holdFrame();
   setBodyMode(false);
   view.visualMode = 'kingdoms';
   renderer.reset(world);
-  // The board fades out, the field fades in, then rows open in the middle and the black court leaves.
+  // The board breaks into blocks, the world rerezzes out of them, then the new rows open.
   renderer.startReveal();
   sfx.play('powerup', 0.5);
   // The board stops pretending: the stage's own song starts with the field.
   sfx.startMusic(stageTrack());
-  await sleep(2000);
+  await sleep(2100);
   updateHud();
   // The one thing the field never says on its own. It shows once, when the turn comes back.
   goalPending = true;
@@ -852,6 +852,8 @@ async function boot(): Promise<void> {
       },
       endTurn: () => endTurnPressed(),
       reveal: () => runReveal(),
+      /** Test helper: the derez block size right now, 1 when the picture is clear. */
+      block: () => renderer.derezBlock(),
       /** Test helper: hold the enemy turn so a moment can be photographed on a still board. */
       hold: (on: boolean) => {
         qaHold = on;

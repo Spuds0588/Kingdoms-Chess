@@ -1035,3 +1035,30 @@ next one lit.
 
 Learned:
 - A row of three made four rows on a short panel; four per row gives three rows and room to read.
+
+## 2026-12-09 — Owner pass 28: stage one cracks with a SNES derez and rerez
+
+Goal: the owner changed their mind on the stage one changeover. They want a classic SNES derez and
+rerez from the plain checkerboard to the field, in place of the shatter and the dark fade.
+
+Changes:
+- `derezPass` in the renderer shrinks the finished frame into a small canvas and draws it back up with
+  smoothing off, so the picture becomes a wall of blocks. Two draw calls a frame.
+- `derezBlock` runs the steps 1, 2, 4, 8 and 16 px out over 520 ms, holds 140 ms, then the same steps
+  back in over 620 ms as the field resolves. The chess frame is held on top during the derez, so the
+  blocks come out of the board and the world forms in its place.
+- The dark fade, the shake, the white flash and the glitch are gone from the crack. `shatter()` became
+  `holdFrame()`: it pins the camera and nothing else.
+- Rows now open as the field rerezzes, not after it.
+- QA hook `block()` reports the derez step, and `behaviour-check` walks it: 1,2,4,8,16 out and
+  8,4,2,1 back in, on its own tab because a reveal holds the turn.
+- Service worker cache is `kc-v22`.
+
+Checks:
+`tsc`, build, `simcheck` SIM OK, `behaviourcheck` BEHAVIOUR OK, `overlap-check` LAYOUT OK,
+`edge-check` 11/11, `camera-check` CAMERA OK, 0 console errors. Read back the frames of a real stage
+one crack: the checkerboard in 16 px blocks at the peak, and the field in 8 px blocks on the way back.
+
+Learned:
+- A held tab does not animate: a check that times an animation must bring its own tab to the front.
+- A set of seen values loses the order; the trace has to be a list to prove a picture comes back.

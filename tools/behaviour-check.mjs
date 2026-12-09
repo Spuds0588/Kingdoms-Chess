@@ -223,6 +223,35 @@ await page.screenshot({ path: '/tmp/kc-defeat.png' });
 check('an enemy kill of your king ends the run', defeat.status === 'lost' && defeat.phase === 'defeat', JSON.stringify(defeat) + ` staged ${JSON.stringify(placed)}`);
 check('the defeat screen shows', defeat.screen, `screen ${defeat.screen}`);
 
+// ---------- The crack is a SNES derez: blocks out, blocks in ----------
+// It runs on its own tab, because a reveal leaves the turn held until the next action.
+const derez = await browser.newPage();
+await derez.setViewport({ width: 1280, height: 800 });
+// A hidden tab does not animate, and the derez is drawn frame by frame.
+await derez.bringToFront();
+derez.on('pageerror', (e) => console.log('  derez pageerror', String(e)));
+await derez.goto(`${BASE}?qa=1&stage=2&begin=1&fast=1`, { waitUntil: 'domcontentloaded' });
+for (let i = 0; i < 80; i++) {
+  if (await derez.evaluate(() => !!window.__kc && window.__kc.state().phase === 'battle')) break;
+  await sleep(100);
+}
+await sleep(400);
+await derez.evaluate(() => {
+  void window.__kc.reveal();
+});
+// Steps only, in the order they happen: 1,2,4,8,16 out and 8,4,2,1 back in.
+const trace = [];
+for (let i = 0; i < 70; i++) {
+  const b = await derez.evaluate(() => window.__kc.block());
+  if (b !== trace[trace.length - 1]) trace.push(b);
+  await sleep(40);
+}
+await derez.screenshot({ path: '/tmp/kc-derez.png' });
+await derez.close();
+const peak = Math.max(...trace);
+check('the derez breaks the picture into blocks', peak >= 8, `blocks ${trace.join(',')}`);
+check('the picture comes back clear', trace[trace.length - 1] === 1 && peak >= 8, `blocks ${trace.join(',')}`);
+
 check('no console errors', errors.length === 0, errors.slice(0, 3).join(' | '));
 
 await browser.close();

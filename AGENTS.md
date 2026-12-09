@@ -25,11 +25,14 @@ entry says is done.
 
 This is a low-memory development machine. Every task leaves the machine idle:
 
-- Stop every process you started: `npm run dev`, Vite, preview servers, Chrome instances you spawned,
-  watchers and test harnesses. Stop the exact PID you recorded. Never use broad `pkill -f` or `killall`.
+- Stop every process you started: Vite preview servers, Chrome instances you spawned, watchers and
+  test harnesses. Stop the exact PID you recorded. Never use broad `pkill -f` or `killall`.
 - Close browser tabs and headless Chrome profiles you opened for the task. Use `/tmp`, never the repo.
 - Delete scratch files and `dist/` output you generated unless it is the deliverable.
-- Do not keep a dev server running "for next time". Start it again when the next task needs it.
+- **Exception: the dev server.** The owner plays the latest build at `http://127.0.0.1:5173/`. Keep one
+  `npm run dev -- --port 5173 --strictPort` running between tasks, and check it serves the newest
+  source (e.g. `curl -s http://127.0.0.1:5173/src/main.ts | grep <new string>`) after a change. A dev
+  server reads the source, so it needs no rebuild: a reload is enough.
 
 ## Architecture rules
 

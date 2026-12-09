@@ -85,10 +85,16 @@ This is a low-memory development machine. Every task leaves the machine idle:
   crystals and stages only by winning.
 - **The board is generous.** The reveal restores the full white army and a fallen pawn returns beside the
   King every third turn. Do not add attrition without the owner's word.
-- **Fog is cloud and it never returns.** Fog starts in stage 2, never on the first field. Explored
-  ground stays explored for the whole stage, and an enemy that walks back over explored ground stays
-  visible; sight is a 6-tile square around each white piece. Only a new stage re-fogs the map. Fog is
-  built from cloud sprites, never from flat black squares.
+- **Fog is cloud and it never returns.** Fog starts in stage 2 and stays for the rest of the run,
+  never on the first field. Explored ground stays explored for the whole stage, and an enemy that
+  walks back over explored ground stays visible; sight is a 6-tile square around each white piece.
+  Only a new stage re-fogs the map. Fog is built from cloud sprites, never from flat black squares.
+- **A fog stage is twenty rows.** The pawn line stands on the second-to-last row, so its 6-tile sight
+  opens eight rows: the army's band. Twenty rows leaves 60% of the map under cloud at spawn and puts
+  the black King 15 to 17 rows away, out of sight. A nine-row map with 6-tile sight is almost fully
+  open, which kills the reveal. To change how much is hidden, change the map length, not the sight.
+  Every fog stage must pass `simcheck`'s "spawn hides the black king" and "spawn is mostly fog"
+  checks (at most 45% of tiles seen).
 - **The minimap is on top.** It draws last, over the pieces, the fog and the markers, so it reads the
   same wherever the army stands.
 - **Say nothing.** No cards, captions or toasts during play. The switch from chess to the field is a

@@ -160,6 +160,24 @@
 - [ ] Defend / prepare-attack stance: a piece strikes the first enemy that enters its eight squares,
       instead of waiting for its turn. A defensive choice for the player, likely taught in stage 3.
 
+## Owner pass 6: map length for a 6-tile sight (done 2026-12-09)
+
+- [x] Stages 2-4 grown from 9-10 rows to 20 rows: 60% of each map is fog at spawn
+- [x] The black King spawns 15-17 rows from the pawn line, so he is never visible at spawn
+- [x] Fog now runs on stages 3 and 4 too, so every field after the board is scouted
+- [x] `simcheck` guards it: "spawn hides the black king" and "spawn is mostly fog" per stage
+- [x] Throne carpet runs the full length of the hall
+- [x] `tools/playtest.mjs` fixed: stage 1 has no intro card, so it clicks NEW GAME then shoots the board
+
+## Next (owner playtest)
+
+- [ ] Play stage 2 on the phone: does the cloud bank at the north edge read as fog, and does the
+      longer walk to the black court feel right?
+- [ ] A desktop window shows nine rows, so at spawn the screen is the army's sight band and the cloud
+      sits at the top edge. If the spawn screen itself should be mostly cloud on a desktop, the camera
+      must show fewer tiles per screen: that is a taste call (zoom vs fog).
+- [ ] Are 20 rows too long to walk? The black army marches south, so the fight starts mid-field
+
 ## Still open
 
 - [ ] Board to field is a scene cut inside the glitch, not a pan. If it ever reads as a jump, add a fade.

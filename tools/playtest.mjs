@@ -48,11 +48,11 @@ const main = async () => {
     // 1. The boring front door.
     await go();
     await shot(page, '01-title');
+    // Stage one opens straight on the board: there is no intro card to click through.
     await page.click('#btn-new');
-    await sleep(500);
+    await sleep(700);
     await shot(page, '02-intro');
-    await page.click('#btn-begin');
-    await sleep(600);
+    await sleep(400);
     await shot(page, '03-chess');
 
     // 2. Bishop c4 takes f7: the first capture cracks the board.
@@ -101,6 +101,10 @@ const main = async () => {
     await shot(page, '14-stage4');
     await go('&stage=2&begin=1', 390, 844);
     await shot(page, '15-phone');
+    await go('&stage=3&begin=1', 390, 844);
+    await shot(page, '16-phone-stage3');
+    await go('&stage=4&begin=1', 390, 844);
+    await shot(page, '17-phone-stage4');
   } finally {
     await browser.close();
   }

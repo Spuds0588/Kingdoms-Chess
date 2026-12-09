@@ -341,3 +341,40 @@ Checks: `tsc`, `npm run build`, `npm run simcheck` (SIM OK, including "sight rea
 
 Learned: on a 9-row map a 6-tile sight opens most of the field. The fog now reads as a thin veil over
 the black court, not as a wall. If stage 2 needs real scouting, widen the map, not the fog.
+
+### 2026-12-09 — Twenty-row stages, so 6-tile sight still hides the court
+
+Goal: the owner kept 6-tile sight but wanted most of each stage under cloud, so the reveal still lands.
+
+- **Stages 2-4 grew from 9-10 rows to 20 rows.** The white army sits on the last two rows. The pawn
+  line at row 18 sees 6 tiles up, so the sight band is rows 12-19: eight rows. Twenty rows leaves
+  rows 0-11 hidden, 60% of the 200 tiles, and the black King at row 0-1 is 15-17 rows away, so he is
+  never on screen at spawn. Fog also runs on stages 3 and 4 now, so every field after the board is
+  scouted, not read off the map.
+- **Maps keep their shape.** The field keeps its dirt track, the gate its causeway and spikes, the hall
+  its pillars, banners and carpet; the throne carpet now runs the full 20 rows. One extra black pawn
+  guards the throne, so the last stage still escalates.
+- **Sim guard.** `tools/sim-check.ts` now asserts, for every fog stage, that the black King is not in
+  `visible()` and that at most 45% of the tiles are seen. Those two checks are the contract for map
+  length; stage 1 is skipped because it has no fog.
+- **Tool fix.** `tools/playtest.mjs` still clicked `#btn-begin` after NEW GAME, but stage 1 has no intro
+  card, so the run died on "Node is either not clickable". It now shoots the board straight after NEW
+  GAME, and adds phone spawn shots for stages 3 and 4.
+
+Checks: `tsc`, `npm run build`, `npm run simcheck` (SIM OK; 80/200 tiles seen on every fog stage, king
+hidden on all three), `node tools/autoplay.mjs` wins all four stages with 0 console errors (88/43/64/28
+player actions), `npm run playtest` and `npm run playtest -- --headed` both 0 console errors,
+`node tools/edge-check.mjs` 8/8 with 0 console errors, `overlap-check` LAYOUT OK, `camera-check`
+CAMERA OK. Screenshots read: stage 2/3/4 spawn on desktop and phone, all with the cloud bank over the
+north half and a mostly dark minimap.
+
+Learned:
+- The visible band is always six tiles above the pawn line plus the army's rows, so a fog map needs at
+  least 20 rows for a 60/40 split. Eight visible rows is the floor: the sight is square around every
+  piece, and a full-width pawn line opens the whole width.
+- The screen at spawn can still look open on a desktop window, because it shows nine rows of a
+  twenty-row map at 80 px tiles. The map is 60% hidden; the camera is on the army, so the cloud sits at
+  the top edge. The phone in portrait shows 12 rows and reads as fog. Making the desktop spawn screen
+  mostly cloud means showing fewer tiles per screen, which is a zoom decision for the owner.
+- A longer map does not make the fight start later: the black army hunts, so the two sides meet near the
+  middle. The stage-1 autoplay run is the long one (88 actions) because it still has one action a turn.

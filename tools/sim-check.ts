@@ -89,16 +89,17 @@ for (const [i, def] of STAGES.entries()) {
   rook.y = 4;
   bishop.x = 5;
   bishop.y = 4;
+  // Hit downward: the black court sits in the top rows, so the road south is clear.
   foe.x = 4;
-  foe.y = 3;
+  foe.y = 5;
   foe.hp = 99;
   foe.maxHp = 99;
   check('field rook reach is capped at 3', w.queryMoves(rook.id).every((o) => o.path.length <= 3), `max ${Math.max(0, ...w.queryMoves(rook.id).map((o) => o.path.length))}`);
   check('field bishop reach is capped at 2', w.queryMoves(bishop.id).every((o) => o.path.length <= 2), `max ${Math.max(0, ...w.queryMoves(bishop.id).map((o) => o.path.length))}`);
-  const strike = w.queryMoves(rook.id).find((o) => o.attackOnly && o.to.x === 4 && o.to.y === 3);
+  const strike = w.queryMoves(rook.id).find((o) => o.attackOnly && o.to.x === 4 && o.to.y === 5);
   if (strike) w.applyAction({ type: 'move', unitId: rook.id, to: strike.to });
   const target = w.state.units.find((u) => u.id === foe.id)!;
-  check('a rook knocks the survivor two tiles back', !!strike && target.x === 4 && target.y === 1, `${target.x},${target.y}`);
+  check('a rook knocks the survivor two tiles back', !!strike && target.x === 4 && target.y === 7, `${target.x},${target.y}`);
   const me = w.state.units.find((u) => u.id === rook.id)!;
   check('the attacker stays put on a strike', me.x === 4 && me.y === 4, `${me.x},${me.y}`);
 }
@@ -115,6 +116,17 @@ for (const [i] of STAGES.entries()) {
 // 2f. Fog is taught in stage 2, not on the first field.
 check('stage 1 has no fog', !STAGES[0].fog);
 check('fog arrives in stage 2', !!STAGES[1].fog);
+
+// 2g. Every fog stage spawns with the black King hidden and most of the map under cloud.
+for (const [i, def] of STAGES.entries()) {
+  if (!def.fog) continue;
+  const w = new World(i);
+  const seen = w.visible();
+  const king = w.king('black')!;
+  const total = w.state.w * w.state.h;
+  check(`stage ${i + 1} spawn hides the black king`, !seen.has(`${king.x},${king.y}`), `king at ${king.x},${king.y}`);
+  check(`stage ${i + 1} spawn is mostly fog`, seen.size <= total * 0.45, `${seen.size}/${total} tiles seen`);
+}
 
 // 3. A few honest chess moves, then the board grows and the court retreats north.
 {

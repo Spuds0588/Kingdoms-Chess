@@ -16,6 +16,12 @@ export const PIECES: Record<string, PieceStat> = {
   king: { name: 'KING', hp: 12, atk: 3, value: 100, glyph: 'K' },
 };
 
+/** Field reach of a line piece, in tiles. Chess keeps the real, unlimited line. */
+export const SLIDE_RANGE: Record<string, number> = { rook: 3, bishop: 2, queen: 3 };
+
+/** How far a hit shoves the defender back on the field. Heavy pieces push two tiles. */
+export const KNOCKBACK: Record<string, number> = { pawn: 0, knight: 1, bishop: 1, rook: 2, queen: 2, king: 1 };
+
 /** Knight L-move offsets, long axis first: the path is always walked. */
 export const KNIGHT_STEPS: readonly [number, number][] = [
   [2, 1],

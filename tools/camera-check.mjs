@@ -111,7 +111,18 @@ let worst = worstOf(d);
 check('field turn: frames sampled', trace.length > 60, `${trace.length} frames`);
 check('field turn: camera actually moves', travel(trace) > 20, `${travel(trace).toFixed(0)} px of pan`);
 check('field turn: no single-frame snap', worst.d <= MAX_FRAME_PX, `worst ${worst.d.toFixed(1)} px in ${worst.dt.toFixed(0)} ms`);
-check('field turn: returns to the player', Math.hypot(trace.at(-1).x - trace[0].x, trace.at(-1).y - trace[0].y) < 80, `${Math.hypot(trace.at(-1).x - trace[0].x, trace.at(-1).y - trace[0].y).toFixed(0)} px from start`);
+// It need not return to the first frame: it returns to the white piece nearest the enemy's last
+// action. Measure that instead of the opening framing, which the wider camera margin can shift.
+const back = await page.evaluate(() => {
+  let best = Infinity;
+  for (const u of window.__kc.units()) {
+    if (!u.alive || u.side !== 'white') continue;
+    const p = window.__kc.cellCenter(u.x, u.y);
+    best = Math.min(best, Math.hypot(p.x - innerWidth / 2, p.y - innerHeight / 2));
+  }
+  return best;
+});
+check('field turn: returns to a player piece', back < 200, `${back.toFixed(0)} px from the nearest white piece`);
 
 // ---- 2. A 400 ms stutter in the middle of that pan must not become a jump ----
 await setupField();

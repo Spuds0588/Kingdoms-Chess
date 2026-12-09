@@ -50,10 +50,13 @@ This is a low-memory development machine. Every task leaves the machine idle:
 - **The reveal is sacred.** Stage 1 reads as a plain, dry chess program for the first four player moves.
   Do not leak fantasy UI, HP bars, fog, hazards or field terrain before then.
 - **Every army is chess pieces.** White and black units use the chess pack sprites in every stage. Never
-  swap in overworld character sprites; the joke is that the pieces never stop being pieces.
+  swap in overworld character sprites; the joke is that the pieces never stop being pieces. Every stage
+  starts the player with the full complement: a line of eight pawns and a full back rank. The army is
+  restored between stages and the dead walk back at the reveal, so stages never carry attrition.
 - **The field stays zoomed in.** One tile is about 80 CSS px on a desktop and 64 on a phone. The player
   drags to look around and pinches with two fingers to zoom (28-160 px per tile); the camera never zooms
-  out to fit the whole board on its own.
+  out to fit the whole board on its own. The camera may pull a far edge two tiles inside the screen, so
+  an edge piece can come out from under the minimap and the HUD.
 - **The game starts at the opening.** Stage 1 is the real starting position: both armies complete, both
   sides play opening moves. Never start the player mid-game.
 - **The HUD is one button.** Top left: turn and actions. Top right: mute and menu. Bottom right: END TURN.
@@ -62,19 +65,32 @@ This is a low-memory development machine. Every task leaves the machine idle:
   link. No menu bar, no tagline block, no version footer. More words did not make the joke land.
 - **Touch is the first-class second control.** A tap selects; a tap on a target square only previews
   what it hits (there is no hover); the next tap on the same square plays the move. Never require hover
-  for information a player needs before a move. Layout must fit 390x844 portrait and 844x390 landscape,
-  and HUD edges use `env(safe-area-inset-*)` for notches and home bars.
-- **One new idea per stage.** Stage 1: the field, HP and fog of war. Stage 2: a second action and obstacles.
-  Stage 3: hazards. Stage 4: the 32 HP boss King. Nothing else joins the rules without a design note.
-- **The field has its own rules.** A pawn walks and strikes in all eight directions. A knight rides the
-  L and tramples the corner square. A rook, bishop or queen sweeps its line, damages every enemy it
-  crosses and lands on empty ground. The chess board keeps real chess rules; never mix the two.
+  for information a player needs before a move. A touch tap may land within 0.7 of a tile of its target:
+  the click picks the nearest piece or the nearest move. A tap on ground a piece cannot stand on keeps
+  the piece selected and names the blocker (TREE BLOCKS, ROCK BLOCKS, WATER BLOCKS), so terrain is never
+  a hidden rule. Layout must fit 390x844 portrait and 844x390 landscape, and HUD edges use
+  `env(safe-area-inset-*)` for notches and home bars.
+- **One new idea per stage.** Stage 1: the field, HP and a second action, with no fog: the first field
+  teaches movement. Stage 2: fog of war and obstacles. Stage 3: hazards. Stage 4: the 32 HP boss King.
+  Nothing else joins the rules without a design note.
+- **The field has its own rules.** A pawn walks and strikes in all eight directions. A knight walks a
+  true L of three tiles and tramples every enemy on the road; it takes the L road that holds an enemy.
+  A rook, bishop or queen sweeps its line, damages every enemy it crosses and lands on empty ground,
+  but its field reach is capped (rook and queen 3 tiles, bishop 2) so no piece crosses the map in one
+  action. Any piece may also strike an enemy in one of the eight squares beside it without moving. A
+  surviving defender is shoved back away from the attacker: 2 tiles from a rook or queen, 1 from the
+  rest, 0 from a pawn, and only over free ground. The chess board keeps real chess rules; never mix
+  the two.
 - **A dead King ends the run.** Defeat clears the save and offers NEW RUN from the first board. You keep
   crystals and stages only by winning.
 - **The board is generous.** The reveal restores the full white army and a fallen pawn returns beside the
   King every third turn. Do not add attrition without the owner's word.
-- **Fog is cloud and it never returns.** Explored ground stays explored for the whole stage; only a new
-  stage re-fogs the map. Fog is built from cloud sprites, never from flat black squares.
+- **Fog is cloud and it never returns.** Fog starts in stage 2, never on the first field. Explored
+  ground stays explored for the whole stage, and an enemy that walks back over explored ground stays
+  visible; sight is a 3-tile square around each white piece. Only a new stage re-fogs the map. Fog is
+  built from cloud sprites, never from flat black squares.
+- **The minimap is on top.** It draws last, over the pieces, the fog and the markers, so it reads the
+  same wherever the army stands.
 - **Say nothing.** No cards, captions or toasts during play. The switch from chess to the field is a
   glitch with no explanation. Only the end screens and the relic choice speak.
 

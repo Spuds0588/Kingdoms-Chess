@@ -4,7 +4,7 @@ import { Renderer, type ViewState } from './render/renderer';
 import { chooseAction } from './sim/ai';
 import { RELICS } from './sim/relics';
 import { STAGES } from './sim/stages';
-import type { MoveOption } from './sim/types';
+import type { MoveOption, Unit } from './sim/types';
 import { World, setSimDebug } from './sim/world';
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
@@ -499,10 +499,41 @@ function goTitle(): void {
 
 async function click(px: number, py: number, touch = false): Promise<void> {
   if (phase !== 'battle' || busy || world.state.status !== 'playing' || world.state.turn !== 'white') return;
+  const cell = renderer.cam().cell;
   const c = renderer.cellAt(px, py, world);
   if (!c) return;
+
+  // A finger misses more often than a mouse, so a touch tap may land near its target.
+  const nearbyUnit = (): Unit | undefined => {
+    let best: Unit | undefined;
+    let bestD = cell * 0.9;
+    for (const v of world.state.units) {
+      if (!v.alive || v.side !== 'white') continue;
+      const p = renderer.centerOf(v.x, v.y);
+      const d = Math.hypot(px - p.x, py - p.y - cell * 0.15);
+      if (d < bestD) {
+        bestD = d;
+        best = v;
+      }
+    }
+    return best;
+  };
+  const nearbyMove = (): MoveOption | undefined => {
+    let best: MoveOption | undefined;
+    let bestD = cell * 0.7;
+    for (const m of view.moves) {
+      const p = renderer.centerOf(m.to.x, m.to.y);
+      const d = Math.hypot(px - p.x, py - p.y);
+      if (d < bestD) {
+        bestD = d;
+        best = m;
+      }
+    }
+    return best;
+  };
+
   // A tall piece leans into the tile above, so read the sprite first, then the tile.
-  const u = renderer.unitAtPoint(px, py, world) ?? world.occupied(c.x, c.y);
+  const u = renderer.unitAtPoint(px, py, world) ?? world.occupied(c.x, c.y) ?? (touch ? nearbyUnit() : undefined);
   if (u && u.side === 'white') {
     // Tapping a selected unit again keeps it selected; tapping empty ground puts it down.
     sfx.play('menu', 0.25);
@@ -510,20 +541,26 @@ async function click(px: number, py: number, touch = false): Promise<void> {
     return;
   }
   const at = u ? { x: u.x, y: u.y } : c;
-  const mv = view.moves.find((m) => m.to.x === at.x && m.to.y === at.y);
+  const mv = view.moves.find((m) => m.to.x === at.x && m.to.y === at.y) ?? (touch ? nearbyMove() : undefined);
   if (mv && touch && !(view.preview && view.preview.to.x === mv.to.x && view.preview.to.y === mv.to.y)) {
     // First touch on a target: show what the move hits. Touch it again to play it.
-    view.hover = at;
-    setPreview(at);
+    view.hover = { x: mv.to.x, y: mv.to.y };
+    setPreview({ x: mv.to.x, y: mv.to.y });
     return;
   }
-  if (mv) await doMove(mv);
-  else {
-    view.selected = null;
-    view.moves = [];
-    clearPreview();
-    updateHud();
+  if (mv) {
+    await doMove(mv);
+    return;
   }
+  // Tapping ground a piece cannot stand on keeps it selected, so the label can say why.
+  if (view.selected !== null && (!world.tile(c.x, c.y) || !world.isWalkable(c.x, c.y))) {
+    view.hover = c;
+    return;
+  }
+  view.selected = null;
+  view.moves = [];
+  clearPreview();
+  updateHud();
 }
 
 /** Hovering a move shows what it hits, whether it kills, and who can answer it. */
@@ -578,6 +615,7 @@ async function boot(): Promise<void> {
       moves: () => view.moves.map((m) => ({ x: m.to.x, y: m.to.y, kind: m.targetKind })),
       /** The target square a touch tap has staged but not played. */
       preview: () => (view.preview ? { x: view.preview.to.x, y: view.preview.to.y } : null),
+      hover: () => view.hover,
       cellCenter: (x: number, y: number) => renderer.centerOf(x, y),
       /** Camera trace hooks: where the field sits now, and the boxes the HUD may not cover. */
       cam: () => renderer.cam(),

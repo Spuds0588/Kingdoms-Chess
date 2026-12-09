@@ -25,13 +25,96 @@ for (const [i, def] of STAGES.entries()) {
 {
   const w = new World(1);
   const knight = w.state.units.find((u) => u.kind === 'knight' && u.side === 'white')!;
+  // The opening knight is boxed in by its own pawns, so test it on open ground.
+  knight.x = 4;
+  knight.y = 4;
   const opts = w.queryMoves(knight.id);
   check('knight has L moves', opts.length > 0);
-  check('knight paths are 2 steps', opts.every((o) => o.path.length === 2), `${opts.length} options`);
+  check('knight paths are 3 steps', opts.every((o) => o.path.length === 3), `${opts.length} options`);
   const pawn = w.state.units.find((u) => u.kind === 'pawn' && u.side === 'white')!;
   const pawnOpts = w.queryMoves(pawn.id);
   check('field pawn walks every direction', pawnOpts.length >= 3 && pawnOpts.every((o) => o.path.length === 1), `${pawnOpts.length} options`);
 }
+
+// 2b. The knight walks a true L and takes the road that holds an enemy.
+{
+  const w = new World(1);
+  const knight = w.state.units.find((u) => u.kind === 'knight' && u.side === 'white')!;
+  knight.x = 4;
+  knight.y = 4;
+  const foe = w.state.units.find((u) => u.kind === 'pawn' && u.side === 'black')!;
+  foe.x = 4;
+  foe.y = 3;
+  foe.hp = 99;
+  const opts = w.queryMoves(knight.id);
+  const oneStep = opts.every((o) => o.path.every((c, i) => i === 0 || Math.abs(c.x - o.path[i - 1].x) + Math.abs(c.y - o.path[i - 1].y) === 1));
+  check('knight walks an orthogonal L road', oneStep, `${opts.length} options`);
+  const road = opts.find((o) => o.to.x === 6 && o.to.y === 3);
+  check('knight picks the L that tramples', !!road && (road.hits ?? []).includes(foe.id), road ? `hits ${(road.hits ?? []).join(',')} via ${road.path.map((p) => `${p.x},${p.y}`).join(' ')}` : 'no L');
+}
+
+// 2c. Every piece can strike an enemy in the eight squares beside it, without moving.
+{
+  const w = new World(1);
+  w.state.actions = 9;
+  const knight = w.state.units.find((u) => u.kind === 'knight' && u.side === 'white')!;
+  knight.x = 4;
+  knight.y = 4;
+  const foe = w.state.units.find((u) => u.kind === 'pawn' && u.side === 'black')!;
+  foe.x = knight.x - 1;
+  foe.y = knight.y - 1;
+  foe.hp = 99;
+  foe.maxHp = 99;
+  const strike = w.queryMoves(knight.id).find((o) => o.attackOnly && o.to.x === foe.x && o.to.y === foe.y);
+  check('every piece can strike beside it', !!strike && strike.path.length === 0);
+  if (strike) {
+    const before = { x: knight.x, y: knight.y };
+    const hp = foe.hp;
+    const res = w.applyAction({ type: 'move', unitId: knight.id, to: strike.to });
+    const me = w.state.units.find((u) => u.id === knight.id)!;
+    const target = w.state.units.find((u) => u.id === foe.id)!;
+    check('a strike does not move the attacker', res.ok && me.x === before.x && me.y === before.y, `${before.x},${before.y} -> ${me.x},${me.y}`);
+    check('a strike takes hp', target.hp < hp, `${hp} -> ${target.hp}`);
+  }
+}
+
+// 2d. Line pieces have a field reach, and a heavy hit knocks the survivor back.
+{
+  const w = new World(1);
+  w.state.actions = 9;
+  const rook = w.state.units.find((u) => u.kind === 'rook' && u.side === 'white')!;
+  const bishop = w.state.units.find((u) => u.kind === 'bishop' && u.side === 'white')!;
+  const foe = w.state.units.find((u) => u.kind === 'pawn' && u.side === 'black')!;
+  rook.x = 4;
+  rook.y = 4;
+  bishop.x = 5;
+  bishop.y = 4;
+  foe.x = 4;
+  foe.y = 3;
+  foe.hp = 99;
+  foe.maxHp = 99;
+  check('field rook reach is capped at 3', w.queryMoves(rook.id).every((o) => o.path.length <= 3), `max ${Math.max(0, ...w.queryMoves(rook.id).map((o) => o.path.length))}`);
+  check('field bishop reach is capped at 2', w.queryMoves(bishop.id).every((o) => o.path.length <= 2), `max ${Math.max(0, ...w.queryMoves(bishop.id).map((o) => o.path.length))}`);
+  const strike = w.queryMoves(rook.id).find((o) => o.attackOnly && o.to.x === 4 && o.to.y === 3);
+  if (strike) w.applyAction({ type: 'move', unitId: rook.id, to: strike.to });
+  const target = w.state.units.find((u) => u.id === foe.id)!;
+  check('a rook knocks the survivor two tiles back', !!strike && target.x === 4 && target.y === 1, `${target.x},${target.y}`);
+  const me = w.state.units.find((u) => u.id === rook.id)!;
+  check('the attacker stays put on a strike', me.x === 4 && me.y === 4, `${me.x},${me.y}`);
+}
+
+// 2e. Every stage starts with the full chess complement: a pawn line and a back rank.
+for (const [i] of STAGES.entries()) {
+  const w = new World(i);
+  const pawns = w.state.units.filter((u) => u.side === 'white' && u.kind === 'pawn');
+  const back = w.state.units.filter((u) => u.side === 'white' && u.kind !== 'pawn');
+  const line = new Set(pawns.map((p) => p.y)).size === 1 && new Set(pawns.map((p) => p.x)).size === pawns.length;
+  check(`stage ${i + 1} starts with a pawn line and a back rank`, pawns.length === 8 && back.length === 8 && line, `${pawns.length} pawns, ${back.length} back`);
+}
+
+// 2f. Fog is taught in stage 2, not on the first field.
+check('stage 1 has no fog', !STAGES[0].fog);
+check('fog arrives in stage 2', !!STAGES[1].fog);
 
 // 3. A few honest chess moves, then the board grows and the court retreats north.
 {
@@ -71,12 +154,14 @@ for (const [i, def] of STAGES.entries()) {
   const w = new World(1);
   w.state.actions = 9;
   const knight = w.state.units.find((u) => u.kind === 'knight' && u.side === 'white')!;
+  knight.x = 4;
+  knight.y = 4;
   const foe = w.state.units.find((u) => u.kind === 'pawn' && u.side === 'black')!;
   foe.x = knight.x - 1;
   foe.y = knight.y - 2;
   foe.hp = 99;
   foe.maxHp = 99;
-  const opt = w.queryMoves(knight.id).find((o) => o.targetKind === 'enemy');
+  const opt = w.queryMoves(knight.id).find((o) => o.targetKind === 'enemy' && o.path.length > 0);
   if (opt) {
     const before = { x: knight.x, y: knight.y };
     const res = w.applyAction({ type: 'move', unitId: knight.id, to: opt.to });

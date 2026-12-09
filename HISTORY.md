@@ -279,3 +279,51 @@ Checks: `npx tsc --noEmit`, `npm run build`, `npm run simcheck` (all pass), `nod
 a tile`, `pinch in zooms out 121 -> 32`), `node tools/camera-check.mjs` CAMERA OK.
 
 Next: owner pinches on the phone and plays the opening on the board.
+
+### 2026-12-09 — Field rules, touch aim and the fog bug
+
+Goal: the owner's phone pass on stage 2. Fog hid enemies again after the field opened, rooks and
+bishops swept the whole map, pieces could not hit what stood beside them, and touch aimed badly.
+
+- **Fog bug.** Fog itself never came back, but the enemy filter used the *current* sight set, so an
+  enemy standing on explored ground vanished the moment no white piece was within four tiles. Unit
+  and threat visibility now read the explored set. Fog also left stage 1: the first field teaches
+  movement and a second action only. It starts in stage 2 with a 3-tile sight, which a full army
+  needs to still have something to scout.
+- **Full armies.** Stages 2-4 spawn eight pawns in a line plus the whole back rank, like the board in
+  stage 1. The army is restored at the reveal and no stage carries attrition, so the pawn wall is
+  the opening defence every time. The throne map lost its two lower banners to make room for it.
+- **Reach caps.** On the field a rook or queen sweeps 3 tiles and a bishop 2. The chess board keeps
+  the real, unlimited line, so the opening still reads as chess.
+- **Side strikes.** Every piece may strike an enemy in one of the eight squares beside it and stay
+  put. The chess board keeps real chess: this is a field rule only, and it is deduped against the
+  ordinary move to the same square.
+- **Knight L.** The old path jumped diagonally from the corner. The horse now walks a true three-tile
+  L, and both L roads to a square are tried; it takes the road with an enemy on it and tramples
+  every enemy on that road.
+- **Knockback.** A surviving defender is shoved away from the attacker: 2 tiles from a rook or queen,
+  1 from a knight, bishop or king, none from a pawn. The shove stops at the map edge, blocked ground
+  or another unit. The attacker still stops on the last free tile before the target.
+- **Touch aim.** The sprite tap box is 12% of a tile larger, a touch tap picks the nearest white
+  piece within 0.9 of a tile and the nearest move within 0.7, and a tap on blocked ground keeps the
+  piece selected and names the blocker (`TREE BLOCKS`, `ROCK BLOCKS`, `WATER BLOCKS`).
+- **Minimap and camera.** The minimap now draws last, over the pieces, and the camera may pull the
+  board's edge 2.4 tiles inside the screen (1.2 vertically) so an edge piece clears the minimap.
+
+Checks: `npx tsc --noEmit`, `npm run build`, `npm run simcheck` (SIM OK, with new checks for the L
+road, the side strike, the reach cap, the knockback and the full army in all four stages),
+`node tools/edge-check.mjs` 8/8 with 0 console errors, `node tools/overlap-check.mjs` LAYOUT OK,
+`node tools/camera-check.mjs` CAMERA OK. Screenshots read: the stage 2 phone field with the pawn
+line and the minimap over it, the `TREE BLOCKS` label, the panned edge at x=154, and the stage 1
+field with no fog.
+
+Learned:
+- `artRect` padding makes two pieces share a tap point when one stands directly behind another. The
+  nearest feet win, which is right in the hand but needed the "click a piece's head" test to pick a
+  piece with an empty tile above it.
+- The camera check measured "back to the first frame". With a wider camera margin the return goes to
+  the piece nearest the enemy action instead, so it now measures that directly.
+- `__kc.reveal()` on stage 1 draws the field before `enterKingdoms` grows it: 8 rows at chess cell
+  widths, with gaps between columns. Use `__kc.auto(4)` for screenshots of the real reveal.
+
+Next: owner plays stage 1 and 2 on the phone, and judges the fog, the knockback and the touch aim.

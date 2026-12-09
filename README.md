@@ -33,7 +33,10 @@ npm run playtest  # headless Chrome screenshots into .tmp/
 ## Controls
 
 - Mouse: click a unit, then a gold diamond to move or a red frame to attack. Click empty ground to put it down.
-- Touch: tap a unit, tap a target square to see what it hits, tap it again to move.
+- Touch: tap a unit, tap a target square to see what it hits, tap it again to move. A tap near a piece
+  or a target still counts, so a finger does not need to be exact.
+- A piece may also strike an enemy in one of the eight squares beside it and stay where it stands.
+- Tap ground a piece cannot walk on and the game names the blocker (tree, rock, water).
 - Drag the field to look around, and pinch with two fingers to zoom in or out.
 - `Enter` ends your turn, `Escape` clears the selection.
 - Phones: portrait and landscape both fit, the camera keeps the board on screen, and the HUD keeps

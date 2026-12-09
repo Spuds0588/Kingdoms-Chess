@@ -126,16 +126,20 @@ export class Renderer {
     // The field keeps a clear strip at the bottom for the one button, so no piece sits under it.
     this.band = chess ? 0 : Math.min(76, Math.round(this.h * 0.1));
     const bw = world.state.w * this.cellW;
-    const bh = world.state.h * this.cellH + 0;
+    const bh = world.state.h * this.cellH;
     const vh = this.h - this.band;
-    const maxX = Math.min(0, this.w - bw);
-    const maxY = Math.min(0, vh - bh);
-    this.camTX = bw <= this.w ? 0 : clamp(this.camTX, maxX, 0);
-    this.camTY = bh <= vh ? 0 : clamp(this.camTY, maxY, 0);
-    this.camX = bw <= this.w ? 0 : clamp(this.camX, maxX, 0);
-    this.camY = bh <= vh ? 0 : clamp(this.camY, maxY, 0);
-    this.ox = bw <= this.w ? (this.w - bw) / 2 : this.camX;
-    this.oy = bh <= vh ? (vh - bh) / 2 : this.camY;
+    // The camera may pull the board inside the screen by a margin. Without it the edge tile always
+    // sits on the rim, where the minimap and the HUD cover it and a finger cannot reach it.
+    const padX = Math.round(this.cellW * 2.4);
+    const padY = Math.round(this.cellH * 1.2);
+    const overX = bw > this.w;
+    const overY = bh > vh;
+    this.camTX = overX ? clamp(this.camTX, this.w - bw - padX, padX) : 0;
+    this.camTY = overY ? clamp(this.camTY, vh - bh - padY, padY) : 0;
+    this.camX = overX ? clamp(this.camX, this.w - bw - padX, padX) : 0;
+    this.camY = overY ? clamp(this.camY, vh - bh - padY, padY) : 0;
+    this.ox = overX ? this.camX : (this.w - bw) / 2;
+    this.oy = overY ? this.camY : (vh - bh) / 2;
   }
 
   /** Screen centre of a tile. Used by the QA harness only. */
@@ -215,10 +219,12 @@ export class Renderer {
   unitAtPoint(px: number, py: number, world: World): Unit | null {
     let best: Unit | null = null;
     let bestD = Infinity;
+    // A finger is wider than a chess piece, so the tap box is a little larger than the art.
+    const pad = Math.max(4, this.cell * 0.12);
     for (const u of world.state.units) {
       if (!u.alive) continue;
       const r = this.artRect(u);
-      if (px < r.x || px > r.x + r.w || py < r.y || py > r.y + r.h) continue;
+      if (px < r.x - pad || px > r.x + r.w + pad || py < r.y - pad || py > r.y + r.h + pad) continue;
       const d = Math.abs(px - (r.x + r.w / 2)) + Math.abs(py - (r.y + r.h * 0.8));
       if (d < bestD) {
         bestD = d;
@@ -490,16 +496,18 @@ export class Renderer {
       }
     }
 
-    const fog = world.def.fog && world.state.mode === 'kingdoms' ? world.visible() : null;
+    // Fog hides ground the army has not opened. Explored ground stays explored, so an enemy that
+    // walks back over old ground stays visible.
+    const fogged = !!world.def.fog && world.state.mode === 'kingdoms';
+    const fog = fogged ? world.visible() : null;
     if (fog) this.drawFog(world, fog, now);
-    // The minimap sits under the pieces, so a piece that walks over it is never hidden.
-    this.drawMinimap(world);
     this.drawHints(world, view, now);
 
-    const units = world.state.units.filter((u) => u.alive && (!fog || u.side === 'white' || fog.has(key(u.x, u.y)))).sort((a, b) => this.drawPos(a).y - this.drawPos(b).y);
+    const hidden = (u: Unit): boolean => fogged && u.side !== 'white' && !this.explored.has(key(u.x, u.y));
+    const units = world.state.units.filter((u) => u.alive && !hidden(u)).sort((a, b) => this.drawPos(a).y - this.drawPos(b).y);
     for (const u of units) this.drawUnit(u, view, now);
 
-    this.drawThreats(world, view, fog, now);
+    this.drawThreats(world, view, fogged ? this.explored : null, now);
 
     if (view.telegraph && view.telegraph.length > 1) this.drawTelegraph(view.telegraph, now);
     this.drawFloats();
@@ -516,6 +524,9 @@ export class Renderer {
       else ctx2.fillRect(this.sx(g.x + 0.5) - wid / 2, this.sy(g.y + 1) - hgt, wid, hgt);
       ctx2.globalAlpha = 1;
     }
+
+    // The minimap draws last and always on top, so it reads the same over every piece.
+    this.drawMinimap(world);
   }
 
   /**
@@ -587,9 +598,11 @@ export class Renderer {
     ctx.strokeStyle = 'rgba(224,179,76,0.55)';
     ctx.lineWidth = 2;
     ctx.strokeRect(x0 - 5, y0 - 5, bw + 10, bh + 10);
+    // A stage without fog has nothing to hide on the map.
+    const open = (x: number, y: number): boolean => !world.def.fog || this.explored.has(key(x, y));
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
-        if (!this.explored.has(key(x, y))) {
+        if (!open(x, y)) {
           ctx.fillStyle = '#151822';
           ctx.fillRect(x0 + x * tile, y0 + y * tile, tile, tile);
           continue;
@@ -601,7 +614,7 @@ export class Renderer {
     }
     for (const u of world.state.units) {
       if (!u.alive) continue;
-      const seen = u.side === 'white' || this.explored.has(key(u.x, u.y));
+      const seen = u.side === 'white' || open(u.x, u.y);
       if (!seen) continue;
       ctx.fillStyle = u.side === 'white' ? '#f2e6c8' : '#d4564a';
       ctx.fillRect(x0 + u.x * tile + 1, y0 + u.y * tile + 1, tile - 2, tile - 2);
@@ -706,6 +719,28 @@ export class Renderer {
     if (view.hover) box(view.hover.x, view.hover.y, 'rgba(232,224,205,0.3)');
     const me = view.selected !== null ? world.unit(view.selected) : undefined;
     if (me) box(me.x, me.y, 'rgba(224,179,76,0.95)', 3);
+
+    // Terrain, not a hidden rule, is why a piece cannot walk on. Say which one it is.
+    if (me && view.hover) {
+      const t = world.tile(view.hover.x, view.hover.y);
+      if (!t || !world.isWalkable(view.hover.x, view.hover.y)) {
+        const why = !t
+          ? 'OFF THE FIELD'
+          : t.terrain === 'water'
+            ? 'WATER BLOCKS'
+            : t.terrain === 'void'
+              ? 'NO GROUND'
+              : t.prop === 'tree'
+                ? 'TREE BLOCKS'
+                : t.prop === 'rock'
+                  ? 'ROCK BLOCKS'
+                  : t.prop === 'banner'
+                    ? 'BANNER BLOCKS'
+                    : 'BLOCKED GROUND';
+        box(view.hover.x, view.hover.y, 'rgba(200,68,58,0.6)', 2);
+        this.drawLabel(this.sx(view.hover.x + 0.5), this.sy(view.hover.y) - 4, why);
+      }
+    }
     const pulse = 0.55 + Math.sin(now * 0.006) * 0.2;
     const dmg = me?.atk ?? 0;
     for (const o of view.moves) {
@@ -733,6 +768,26 @@ export class Renderer {
     }
     const hit = view.previewHit;
     if (hit) box(hit.x, hit.y, 'rgba(214,74,60,0.9)', 3);
+  }
+
+  /** One line of canvas text in a dark box: the game says why, in the fewest words. */
+  private drawLabel(cx: number, cy: number, text: string): void {
+    const ctx = this.ctx;
+    const size = Math.max(10, Math.round(this.cell * 0.16));
+    ctx.font = `bold ${size}px ui-monospace, monospace`;
+    const w = ctx.measureText(text).width + 10;
+    const h = size + 7;
+    const x = clamp(cx - w / 2, 2, this.w - w - 2);
+    const y = Math.max(2, cy - h);
+    ctx.fillStyle = 'rgba(12,10,8,0.86)';
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = 'rgba(200,68,58,0.8)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+    ctx.fillStyle = '#e8e0cd';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, x + 5, y + h / 2 + 0.5);
   }
 
   private drawDamage(cx: number, cy: number, dmg: number): void {

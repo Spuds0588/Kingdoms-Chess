@@ -161,7 +161,9 @@ const offCentre = align.filter((a) => Math.abs(a.dx) > 1);
 check('markers: art centred on its cell', offCentre.length === 0, offCentre.map((a) => `${a.kind} ${a.dx.toFixed(1)}px`).join(','));
 
 const clicks = await page.evaluate(async () => {
-  const u = window.__kc.units().find((v) => v.alive && v.side === 'white' && v.kind === 'king') ?? window.__kc.units().find((v) => v.alive && v.side === 'white');
+  // Take a piece with no piece in the tile above, so its head is the only art there.
+  const white = window.__kc.units().filter((v) => v.alive && v.side === 'white');
+  const u = white.find((v) => window.__kc.unitAt(v.x, v.y - 1) === null) ?? white[0];
   const r = window.__kc.artRect(u.id);
   const point = { x: r.x + r.w / 2, y: r.y + 3 }; // top of the head, one tile above the feet
   const cell = window.__kc.cellCenter(u.x, u.y);

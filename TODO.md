@@ -134,6 +134,30 @@
 - [x] sim-check plays any quiet white move instead of one fixed bishop line
 - [x] overlap-check asserts pinch out and pinch in change the tile size
 
+## Owner pass 5: field rules and touch (done 2026-12-09)
+
+- [x] Fog leaves stage 1 and arrives in stage 2; explored ground keeps enemies visible (they used to vanish)
+- [x] Stages 2-4 start with the full army: eight pawns in a line plus a full back rank
+- [x] Rook and queen reach 3 tiles, bishop 2; the chess board keeps the real, unlimited line
+- [x] Any piece can strike an enemy in the eight squares beside it, without moving
+- [x] Knight walks a true three-tile L and takes the L road that holds an enemy
+- [x] A surviving defender is knocked back 2 tiles by a rook or queen, 1 by the rest
+- [x] Touch: nearest-piece and nearest-move snapping, a wider tap box, a blocked-ground label
+- [x] Minimap draws on top of the pieces, and the camera can pull an edge clear of it
+- [x] New sim checks for the L road, the side strike, the reach cap, the knockback and the armies
+
+## Next (owner playtest)
+
+- [ ] Is the 2-tile knockback too much? Watch one rook trade
+- [ ] Is the bishop's 2-tile reach too short to feel useful in stage 2?
+- [ ] Stage 2 fog with a full army: does a 3-tile sight still read as scouting?
+- [ ] Tap an edge piece after dragging: does it come out from under the minimap?
+
+## v1.2 candidates
+
+- [ ] Defend / prepare-attack stance: a piece strikes the first enemy that enters its eight squares,
+      instead of waiting for its turn. A defensive choice for the player, likely taught in stage 3.
+
 ## Still open
 
 - [ ] Board to field is a scene cut inside the glitch, not a pan. If it ever reads as a jump, add a fade.

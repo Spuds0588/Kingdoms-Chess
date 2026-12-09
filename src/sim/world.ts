@@ -1,4 +1,4 @@
-import { BISHOP_DIRS, KING_DIRS, KNIGHT_STEPS, PIECES, ROOK_DIRS } from './pieces';
+import { BISHOP_DIRS, KING_DIRS, KNIGHT_STEPS, KNOCKBACK, PIECES, ROOK_DIRS, SLIDE_RANGE } from './pieces';
 import { extraActions, hasLevy, relicStats, wardActive } from './relics';
 import { rng } from './rng';
 import { STAGES, terrainFor, type StageDef } from './stages';
@@ -129,13 +129,16 @@ export class World {
 
     // A rook or bishop runs the whole line: it hurts every enemy it passes and lands on empty
     // ground. That is its strength. In chess mode it still stops at the first enemy.
+    // A line piece sweeps, but only so far on the field: a rook or bishop that crossed the whole
+    // map in one action was too strong. Chess keeps the real, unlimited line.
     const slide = (dirs: readonly (readonly [number, number])[]): void => {
+      const range = field ? SLIDE_RANGE[u.kind] ?? 9 : 9;
       for (const [dx, dy] of dirs) {
         const path: Coord[] = [];
         const hits: number[] = [];
         let x = u.x;
         let y = u.y;
-        for (;;) {
+        for (let step = 0; step < range; step++) {
           x += dx;
           y += dy;
           if (!this.tile(x, y) || !this.isWalkable(x, y)) break;
@@ -178,15 +181,27 @@ export class World {
       }
       case 'knight': {
         for (const [dx, dy] of KNIGHT_STEPS) {
-          const mid = Math.abs(dx) === 2 ? { x: u.x + Math.sign(dx), y: u.y } : { x: u.x, y: u.y + Math.sign(dy) };
+          const sx = Math.sign(dx);
+          const sy = Math.sign(dy);
           const to = { x: u.x + dx, y: u.y + dy };
-          if (!this.tile(to.x, to.y) || !this.isWalkable(to.x, to.y) || !this.isWalkable(mid.x, mid.y)) continue;
-          const midOcc = this.occupied(mid.x, mid.y);
-          if (midOcc && midOcc.side === u.side) continue;
+          if (!this.tile(to.x, to.y) || !this.isWalkable(to.x, to.y)) continue;
           const occ = this.occupied(to.x, to.y);
           if (occ && occ.side === u.side) continue;
-          // The horse rides the L: whoever stands on the corner gets trampled.
-          push([mid, to], occ, field && midOcc && midOcc.side !== u.side ? [midOcc.id] : []);
+          // Two true L roads reach the same square: two tiles along one axis then one across, or
+          // one across then two along. The horse takes the road with an enemy on it and tramples
+          // everyone it rides over.
+          const longX = Math.abs(dx) === 2;
+          const roads: Coord[][] = longX
+            ? [[{ x: u.x + sx, y: u.y }, { x: u.x + sx * 2, y: u.y }], [{ x: u.x, y: u.y + sy }, { x: u.x + sx, y: u.y + sy }]]
+            : [[{ x: u.x, y: u.y + sy }, { x: u.x, y: u.y + sy * 2 }], [{ x: u.x + sx, y: u.y }, { x: u.x + sx, y: u.y + sy }]];
+          let best: { path: Coord[]; hits: number[] } | null = null;
+          for (const road of roads) {
+            if (!road.every((c) => this.tile(c.x, c.y) && this.isWalkable(c.x, c.y))) continue;
+            if (road.some((c) => this.occupied(c.x, c.y)?.side === u.side)) continue;
+            const hits = field ? road.map((c) => this.occupied(c.x, c.y)).filter((o): o is Unit => !!o && o.side !== u.side).map((o) => o.id) : [];
+            if (!best || hits.length > best.hits.length) best = { path: [...road, to], hits };
+          }
+          if (best) push(best.path, occ, best.hits);
         }
         break;
       }
@@ -217,6 +232,20 @@ export class World {
           if (occ && occ.side !== u.side) push([{ x, y }], occ);
         }
         break;
+      }
+    }
+
+    // Any piece can strike an enemy beside it instead of walking. On the field a foot soldier,
+    // a knight and a king all answer the eight squares around them; the chess board keeps its
+    // real rules.
+    if (field) {
+      for (const [dx, dy] of KING_DIRS) {
+        const x = u.x + dx;
+        const y = u.y + dy;
+        const occ = this.occupied(x, y);
+        if (!occ || occ.side === u.side) continue;
+        if (out.some((o) => o.to.x === x && o.to.y === y)) continue;
+        out.push({ unitId: u.id, to: { x, y }, path: [], targetKind: 'enemy', attackOnly: true });
       }
     }
     return out;
@@ -293,7 +322,8 @@ export class World {
     } else if (target) {
       const dmg = u.atk;
       const killed = st.mode === 'chess' || target.hp <= dmg;
-      events.push({ t: 'move', unitId: u.id, path: opt.path });
+      // A strike from beside the enemy does not move the attacker; a charge walks in.
+      if (opt.path.length) events.push({ t: 'move', unitId: u.id, path: opt.path });
       target.hp = Math.max(0, target.hp - dmg);
       events.push({ t: 'hit', unitId: u.id, targetId: target.id, amount: dmg, at: { x: target.x, y: target.y }, killed });
       this.pushLog(`${PIECES[u.kind].glyph}${square(from.x, from.y, st.h)}x${square(target.x, target.y, st.h)}`);
@@ -301,13 +331,31 @@ export class World {
         target.alive = false;
         target.hp = 0;
         events.push({ t: 'death', unitId: target.id, kind: target.kind, side: target.side, at: { x: target.x, y: target.y } });
-        u.x = target.x;
-        u.y = target.y;
+        if (opt.path.length) {
+          u.x = target.x;
+          u.y = target.y;
+        }
       } else {
-        const bump = opt.path.length > 1 ? opt.path[opt.path.length - 2] : from;
+        // The attacker stops on the last free tile; a heavy piece shoves the survivor back.
+        const bump = opt.path.length ? (opt.path.length > 1 ? opt.path[opt.path.length - 2] : from) : { x: u.x, y: u.y };
         u.x = bump.x;
         u.y = bump.y;
         events.push({ t: 'bump', unitId: u.id, to: { ...bump } });
+        const knock = st.mode === 'kingdoms' ? KNOCKBACK[u.kind] ?? 0 : 0;
+        const kx = Math.sign(target.x - u.x);
+        const ky = Math.sign(target.y - u.y);
+        const shove: Coord[] = [];
+        for (let i = 0; i < knock; i++) {
+          const nx = (shove[i - 1]?.x ?? target.x) + kx;
+          const ny = (shove[i - 1]?.y ?? target.y) + ky;
+          if (!this.tile(nx, ny) || !this.isWalkable(nx, ny) || this.occupied(nx, ny)) break;
+          shove.push({ x: nx, y: ny });
+        }
+        if (shove.length) {
+          target.x = shove[shove.length - 1].x;
+          target.y = shove[shove.length - 1].y;
+          events.push({ t: 'move', unitId: target.id, path: shove });
+        }
       }
     } else {
       u.x = opt.to.x;
@@ -450,14 +498,15 @@ export class World {
     log('field grown', st.w, 'x', st.h, 'rows added', added);
   }
 
-  /** Squares the white army can see: a 4-tile square around each piece, clipped to the board. */
+  /** Squares the white army can see: a 3-tile square around each piece, clipped to the board. */
   visible(): Set<string> {
     const seen = new Set<string>();
+    const R = 3;
     for (const u of this.state.units) {
       if (!u.alive || u.side !== 'white') continue;
-      for (let dy = -4; dy <= 4; dy++) {
-        for (let dx = -4; dx <= 4; dx++) {
-          if (Math.max(Math.abs(dx), Math.abs(dy)) > 4) continue;
+      for (let dy = -R; dy <= R; dy++) {
+        for (let dx = -R; dx <= R; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) > R) continue;
           if (this.tile(u.x + dx, u.y + dy)) seen.add(key(u.x + dx, u.y + dy));
         }
       }

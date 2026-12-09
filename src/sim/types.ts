@@ -38,6 +38,8 @@ export interface Tile {
 export interface MoveOption {
   /** Enemies the piece hits on its way through (rook sweeps, knight charges). */
   hits?: number[];
+  /** A strike from beside the enemy: the piece hits without leaving its square. */
+  attackOnly?: boolean;
   unitId: number;
   to: Coord;
   /** Tiles stepped onto after the origin, ending at the target. */

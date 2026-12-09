@@ -139,7 +139,8 @@ for (const vp of VIEWPORTS) {
       for (const u of window.__kc.units()) {
         if (!u.alive) continue;
         const art = window.__kc.artRect(u.id);
-        if (art && hit2(art, r)) bad.push(`${id}:${u.kind}@${u.x},${u.y}`);
+        // A piece the band clips away draws nothing, so it cannot sit under a button.
+        if (art && art.h > 0 && hit2(art, r)) bad.push(`${id}:${u.kind}@${u.x},${u.y}`);
       }
     }
     return bad;

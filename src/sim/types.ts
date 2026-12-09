@@ -59,6 +59,7 @@ export type SimEvent =
   | { t: 'bump'; unitId: number; to: Coord }
   | { t: 'hazard'; unitId: number; amount: number; at: Coord }
   | { t: 'death'; unitId: number; kind: PieceKind; side: Side; at: Coord }
+  | { t: 'spawn'; unitId: number; at: Coord }
   | { t: 'turn'; side: Side; actions: number }
   | { t: 'reveal' }
   | { t: 'check'; side: Side | null }

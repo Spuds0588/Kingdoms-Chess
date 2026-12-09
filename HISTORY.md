@@ -634,3 +634,38 @@ the relic pick at 1280x720 read back three cards with the new chess-glyph icons.
 Learned:
 - A recruit is data, not code: the table plus one placement helper covered four relics and removed
   the levy special case.
+
+## 2026-12-09 — Owner pass 15: guard holds, pawns return, black windows
+
+Goal: the owner asked for seven fixes. A guard must stop enemies, not only hit them; returning
+pawns must be visible; the windows should be black and white; power-ups need real icons; the turn
+buttons should be bigger and side by side on desktop; drop Spike Ward; guard shows a shield.
+
+Changes:
+- Guard is a stop. `singleMoves` ends any slide at a braced enemy: the piece hits it and the square
+  behind stays out of reach. The knight's road block was tried and dropped: a horse always has a
+  second road, so the line could never fire. Removed rather than kept as dead code.
+- `revivePawn()` emits `{ t: 'spawn' }`. The renderer keeps a per-unit spawn age and grows the sprite
+  from 35% with a fade, plus a float mark. `afterEvents` shows the note "A PAWN RETURNS", so the
+  every-third-turn rule reads as a rule, not a glitch.
+- Spike Ward is gone from `RELICS`, `RelicId`, `RECRUITS` and the hazard check. Hazards always hurt.
+- Relic icons are the chess art (`sprite: PieceKind`), cut from the piece sheet into a small canvas.
+  Owned relics show as icons in a row above the TURN/PIECE pips at the bottom of the screen.
+- Panels: the nine-slice frame lost its `fill`, and `.panel` paints near-black behind it. White text,
+  white-bordered cards, no gold. `.panel-sub` and `.relic-desc` got real margins, `max-width: 44ch`,
+  `line-height` and `text-wrap: pretty`.
+- GUARD and END TURN are 200x~74 buttons with a 10px gap, still a row down to 640px wide.
+- Guard marker is a hand-drawn shield (white plate, dark outline, cross) over the piece, not `markHit`.
+- The bottom band grew to `min(108, h*0.14)` so the taller buttons never sit on the bottom rank, and
+  `overlap-check` ignores pieces the band clips to zero height (they draw nothing).
+- Service worker cache is `kc-v9`.
+
+Checks:
+`tsc`, build, `simcheck` incl. two new tests (a guard stops a charge at its own square; a returned
+pawn emits a spawn event), `overlap-check` LAYOUT OK, `edge-check` 11/11, 0 console errors. Read back
+screenshots of the battle HUD, a braced rook, the relic pick and the credits window at 1280x800.
+
+Learned:
+- A clip-only fix makes the art rect zero-height, so a hit test must treat that as "not on screen".
+- A `border-image ... fill` paints over `background`, so the black window needs `fill` removed, not a
+  darker colour.

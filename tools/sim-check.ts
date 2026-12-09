@@ -223,6 +223,52 @@ for (const [i, def] of STAGES.entries()) {
   check('a move drops the guard', !w.unit(g.id)!.guard);
 }
 
+// 2m. A braced enemy holds its square: nothing rides through it, and nothing jumps over it.
+{
+  const w = new World(2);
+  w.state.actions = 9;
+  const g = w.state.units.find((u) => u.kind === 'rook' && u.side === 'white')!;
+  g.x = 5;
+  g.y = 11;
+  w.applyAction({ type: 'guard', unitId: g.id, to: { x: 5, y: 11 } });
+  const rook = w.state.units.find((u) => u.kind === 'rook' && u.side === 'black')!;
+  rook.x = 5;
+  rook.y = 9;
+  w.state.turn = 'black';
+  w.state.actions = 2;
+  const opts = w.queryMoves(rook.id);
+  const stopped = !opts.some((o) => o.to.x === 5 && o.to.y === 13);
+  const target = opts.some((o) => o.to.x === 5 && o.to.y === 11);
+  w.unit(g.id)!.guard = false;
+  const through = w.queryMoves(rook.id).some((o) => o.to.x === 5 && o.to.y === 13);
+  check('a guard stops a charge: the square behind it is out of reach', stopped && through);
+  check('a guard is still a target', target);
+
+}
+
+// 2n. A returned pawn announces itself, so the player sees where it came from.
+{
+  const w = new World(2);
+  const dead = w.state.units.find((u) => u.kind === 'pawn' && u.side === 'white')!;
+  dead.alive = false;
+  dead.hp = 0;
+  // The pawn returns beside the King, so the King needs one free square next to it.
+  const king = w.king('white')!;
+  outer: for (let y = 1; y < w.state.h - 1; y++) {
+    for (let x = 1; x < w.state.w - 1; x++) {
+      if (!w.isWalkable(x, y) || w.occupied(x, y)) continue;
+      if (w.isWalkable(x + 1, y) && !w.occupied(x + 1, y)) {
+        king.x = x;
+        king.y = y;
+        break outer;
+      }
+    }
+  }
+  w.state.turnNo = 3;
+  const ev = w.endTurn();
+  check('a returned pawn emits a spawn event', ev.some((e) => e.t === 'spawn'));
+}
+
 // 2e. Every stage starts with the full chess complement: a pawn line and a back rank.
 for (const [i] of STAGES.entries()) {
   const w = new World(i);
@@ -505,7 +551,9 @@ for (const [i] of STAGES.entries()) {
   w.state.actions = 9;
   w.state.lordUsed = {};
   const res = w.applyAction({ type: 'move', unitId: rook.id, to: { x: 6, y: 15 } });
-  check('a braced piece strikes a piece that sweeps past', res.ok && rook.hp === 4, `rook hp ${rook.hp}`);
+  check('a guard stops a charge at its square', !res.ok && rook.x === 1, `rook at ${rook.x},${rook.y}`);
+  const hit = w.applyAction({ type: 'move', unitId: rook.id, to: { x: 3, y: 15 } });
+  check('the charge lands on the guard instead', hit.ok && w.unit(pawn.id)!.hp < 6, `pawn hp ${w.unit(pawn.id)!.hp}`);
 }
 
 // 8i. A lord answers a foe that stands beside it, even with its own line behind it.

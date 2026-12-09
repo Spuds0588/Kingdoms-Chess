@@ -1,5 +1,5 @@
 import { BISHOP_DIRS, KING_DIRS, KNIGHT_STEPS, KNOCKBACK, LINE_ACTION_CAP, LORD_ACTIONS, PIECES, ROOK_DIRS, SLIDE_RANGE } from './pieces';
-import { extraActions, recruits, relicStats, wardActive } from './relics';
+import { extraActions, recruits, relicStats } from './relics';
 import { rng } from './rng';
 import { STAGES, terrainFor, type StageDef } from './stages';
 import { key, square, type ActionIntent, type ActionResult, type Coord, type GameState, type MoveOption, type SimEvent, type Side, type Tile, type Unit } from './types';
@@ -185,9 +185,9 @@ export class World {
           path.push({ x, y });
           if (occ) {
             if (occ.side === u.side) break;
-            // A queen does not ride through an enemy. She hits the first one and stops, so her
-            // three actions are spent reaching or striking, never both at once.
-            if (!field || u.kind === 'queen') {
+            // A queen stops at the first enemy, and a braced enemy holds its square against any
+            // charge: the piece hits it and the move ends there.
+            if (!field || u.kind === 'queen' || occ.guard) {
               push([...path], occ, [...hits]);
               break;
             }
@@ -426,7 +426,7 @@ export class World {
     for (const step of walkPath) {
       travelled.push(step);
       const tile = this.tile(step.x, step.y);
-      if (tile?.hazard && st.mode === 'kingdoms' && !(u.side === 'white' && wardActive(st))) {
+      if (tile?.hazard && st.mode === 'kingdoms') {
         u.hp -= 1;
         events.push({ t: 'hazard', unitId: u.id, amount: 1, at: { ...step } });
         if (u.hp <= 0) {
@@ -623,7 +623,7 @@ export class World {
   }
 
   /** A fallen pawn returns beside the King every few turns. */
-  private revivePawn(): void {
+  private revivePawn(events: SimEvent[]): void {
     const st = this.state;
     const p = st.units.find((u) => u.side === 'white' && u.kind === 'pawn' && !u.alive);
     const king = this.king('white');
@@ -636,6 +636,7 @@ export class World {
         p.x = x;
         p.y = y;
         p.hp = p.maxHp;
+        events.push({ t: 'spawn', unitId: p.id, at: { x, y } });
         return;
       }
     }
@@ -644,7 +645,7 @@ export class World {
   endTurn(events: SimEvent[] = []): SimEvent[] {
     const st = this.state;
     if (st.status !== 'playing') return events;
-    if (st.mode === 'kingdoms' && st.turn === 'white' && st.turnNo % 3 === 0) this.revivePawn();
+    if (st.mode === 'kingdoms' && st.turn === 'white' && st.turnNo % 3 === 0) this.revivePawn(events);
     // A few honest chess moves first; then the board stops pretending.
     if (st.mode === 'chess' && st.playerMoves >= (this.def.revealAfter ?? 4)) this.enterKingdoms(events);
     st.turn = st.turn === 'white' ? 'black' : 'white';

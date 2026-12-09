@@ -1,10 +1,10 @@
 import { Sfx } from './audio/sfx';
-import { loadAssets } from './render/assets';
+import { IMG, PIECE_ART, chessKey, loadAssets } from './render/assets';
 import { Renderer, type ViewState } from './render/renderer';
 import { chooseAction } from './sim/ai';
 import { RELICS } from './sim/relics';
 import { STAGES } from './sim/stages';
-import type { MoveOption, Unit } from './sim/types';
+import type { MoveOption, PieceKind, Unit } from './sim/types';
 import { World, setSimDebug } from './sim/world';
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
@@ -150,6 +150,22 @@ function endStage(result: 'won' | 'lost'): void {
   showRelicChoice();
 }
 
+/** A relic's icon is the piece it affects, cut from the chess sheet: no new art needed. */
+function relicIcon(kind: PieceKind, h: number, cls = 'relic-icon'): HTMLCanvasElement {
+  const art = PIECE_ART[kind];
+  const c = document.createElement('canvas');
+  c.className = cls;
+  c.height = h;
+  c.width = Math.round((h * art.w) / art.h);
+  const g = c.getContext('2d');
+  const img = IMG[chessKey(kind)];
+  if (g && img) {
+    g.imageSmoothingEnabled = false;
+    g.drawImage(img, art.x, art.y, art.w, art.h, 0, 0, c.width, c.height);
+  }
+  return c;
+}
+
 function showRelicChoice(): void {
   phase = 'relic';
   setBodyMode(false);
@@ -159,7 +175,13 @@ function showRelicChoice(): void {
   for (const r of pool) {
     const card = document.createElement('button');
     card.className = 'relic-card';
-    card.innerHTML = `<div class="relic-icon">${r.icon}</div><div class="relic-name">${r.name}</div><p class="relic-desc">${r.desc}</p>`;
+    const name = document.createElement('div');
+    name.className = 'relic-name';
+    name.textContent = r.name;
+    const desc = document.createElement('p');
+    desc.className = 'relic-desc';
+    desc.textContent = r.desc;
+    card.append(relicIcon(r.sprite, 40), name, desc);
     card.addEventListener('click', () => {
       relics.push(r.id);
       sfx.play('powerup');
@@ -277,6 +299,7 @@ async function doMove(mv: MoveOption): Promise<void> {
 
 async function afterEvents(events: { t: string }[]): Promise<void> {
   if (events.some((e) => e.t === 'hit')) sfx.play('hit', 0.4);
+  if (events.some((e) => e.t === 'spawn')) noteTurn('A PAWN RETURNS');
   if (events.some((e) => e.t === 'reveal')) await runReveal();
   if (world.state.status === 'won') {
     endStage('won');
@@ -400,6 +423,18 @@ function updateHud(): void {
   };
   fill('hud-pips', st.turn === 'white' ? Math.max(0, st.actions) : 0);
   fill('hud-piece-pips', sel && sel.side === 'white' ? world.actionsLeft(sel.id) : 0);
+
+  // The relics the army owns, as piece icons along the bottom, so a power-up is never a mystery.
+  const row = $('hud-relics');
+  row.hidden = relics.length === 0;
+  row.innerHTML = '';
+  for (const id of relics) {
+    const r = RELICS.find((x) => x.id === id);
+    if (!r) continue;
+    const chip = relicIcon(r.sprite, 20, 'relic-chip');
+    chip.title = r.name;
+    row.appendChild(chip);
+  }
 
   // END TURN is never disabled: the player may end the turn at any time.
   ($('hud-end') as HTMLButtonElement).disabled = false;

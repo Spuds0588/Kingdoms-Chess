@@ -1,25 +1,25 @@
 import type { GameState, PieceKind, Side } from './types';
 
-export type RelicId = 'banner' | 'whetstone' | 'thorns' | 'levy' | 'boots' | 'ward' | 'walls' | 'church' | 'training' | 'barracks';
+export type RelicId = 'banner' | 'whetstone' | 'thorns' | 'levy' | 'boots' | 'walls' | 'church' | 'training' | 'barracks';
 
 export interface Relic {
   id: RelicId;
   name: string;
   desc: string;
-  icon: string;
+  /** The chess piece shown as this relic's icon: the army's own art, not a new pack. */
+  sprite: PieceKind;
 }
 
 export const RELICS: Relic[] = [
-  { id: 'banner', name: 'IRON BANNER', desc: 'Every soldier gains +1 max HP.', icon: '⚑' },
-  { id: 'whetstone', name: 'WHETSTONE', desc: 'Knights and bishops gain +1 ATK.', icon: '✦' },
-  { id: 'thorns', name: 'THORN CROWN', desc: 'Your King gains +2 ATK.', icon: '♔' },
-  { id: 'levy', name: 'PEASANT LEVY', desc: 'A free pawn joins each stage.', icon: '♟' },
-  { id: 'boots', name: 'SWIFT BOOTS', desc: 'One extra action every turn.', icon: '≫' },
-  { id: 'ward', name: 'SPIKE WARD', desc: 'Spike traps cannot hurt your army.', icon: '◈' },
-  { id: 'walls', name: 'FORTIFY WALLS', desc: 'One more rook joins each stage.', icon: '♜' },
-  { id: 'church', name: 'BUILD CHURCH', desc: 'One more bishop joins each stage.', icon: '♝' },
-  { id: 'training', name: 'KNIGHT TRAINING', desc: 'One more knight joins each stage.', icon: '♞' },
-  { id: 'barracks', name: 'BUILD BARRACKS', desc: 'Three more pawns join each stage.', icon: '♟' },
+  { id: 'banner', name: 'IRON BANNER', desc: 'Every soldier gains +1 max HP.', sprite: 'pawn' },
+  { id: 'whetstone', name: 'WHETSTONE', desc: 'Knights and bishops gain +1 ATK.', sprite: 'knight' },
+  { id: 'thorns', name: 'THORN CROWN', desc: 'Your King gains +2 ATK.', sprite: 'king' },
+  { id: 'levy', name: 'PEASANT LEVY', desc: 'A free pawn joins each stage.', sprite: 'pawn' },
+  { id: 'boots', name: 'SWIFT BOOTS', desc: 'One extra action every turn.', sprite: 'queen' },
+  { id: 'walls', name: 'FORTIFY WALLS', desc: 'One more rook joins each stage.', sprite: 'rook' },
+  { id: 'church', name: 'BUILD CHURCH', desc: 'One more bishop joins each stage.', sprite: 'bishop' },
+  { id: 'training', name: 'KNIGHT TRAINING', desc: 'One more knight joins each stage.', sprite: 'knight' },
+  { id: 'barracks', name: 'BUILD BARRACKS', desc: 'Three more pawns join each stage.', sprite: 'pawn' },
 ];
 
 /** Extra pieces a relic adds at the start of every field stage. */
@@ -49,5 +49,4 @@ export function relicStats(state: GameState, kind: PieceKind, side: Side): { hp:
 }
 
 export const extraActions = (state: GameState): number => (state.relics.includes('boots') ? 1 : 0);
-export const wardActive = (state: GameState): boolean => state.relics.includes('ward');
 

@@ -35,6 +35,7 @@
 - [x] Fog of war on the revealed field, so the player fights forward
 - [x] Hover shows hit damage, a skull for a kill, and a red arrow on every enemy that can answer the square
 - [x] Slower mechanic ladder: 1 field + fog, 2 actions + obstacles, 3 hazards, 4 boss
+- [x] Pass 15: guard stops a charge, pawn spawn pop-in + note, black/white windows, chess-art relic icons + bottom relic row, bigger side-by-side buttons, Spike Ward removed, shield guard mark
 - [x] Pixel-art nine-slice menu and buttons, recoloured beige for the boring screens
 - [x] Real tileset ground instead of a chess-pattern field
 - [x] Sprite-only asset rule written into AGENTS.md; procedural art removed

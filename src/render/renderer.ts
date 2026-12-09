@@ -73,6 +73,8 @@ export class Renderer {
 
   private pos = new Map<number, Coord>();
   private anim = new Map<number, Anim>();
+  /** A piece that just arrived (a returned pawn): its age in ms, for the pop-in. */
+  private spawns = new Map<number, number>();
   private ghosts: Ghost[] = [];
   private floats: FloatText[] = [];
   private shake = 0;
@@ -122,7 +124,7 @@ export class Renderer {
     this.cellH = clamp(Math.round(this.cellH * this.zoom), 28, 160);
     this.cell = this.cellH;
     // The field keeps a clear strip at the bottom for the turn buttons, so no piece sits under them.
-    this.band = chess ? 0 : Math.min(76, Math.round(this.h * 0.1));
+    this.band = chess ? 0 : Math.min(108, Math.round(this.h * 0.14));
     const bw = world.state.w * this.cellW;
     const bh = world.state.h * this.cellH;
     const vh = this.h - this.band;
@@ -273,6 +275,11 @@ export class Renderer {
       a.t += dt;
       if (a.t >= a.dur) this.anim.delete(id);
     }
+    for (const [id, t] of this.spawns) {
+      const n = t + dt;
+      if (n > 620) this.spawns.delete(id);
+      else this.spawns.set(id, n);
+    }
     for (const g of this.ghosts) g.t += dt;
     this.ghosts = this.ghosts.filter((g) => g.t < 620);
     for (const f of this.floats) f.t += dt;
@@ -301,6 +308,12 @@ export class Renderer {
         if (u) this.anim.delete(u.id);
         start += 190;
         end = Math.max(end, start);
+      } else if (e.t === 'spawn') {
+        // A piece that walks back in pops up: a soft flash, then the sprite settles.
+        this.spawns.set(e.unitId, 0);
+        this.floats.push({ text: '+', x: e.at.x + 0.5, y: e.at.y + 0.2, t: 0, color: '#f2efe6' });
+        start += 240;
+        end = Math.max(end, start + 240);
       } else if (e.t === 'death') {
         this.ghosts.push({ kind: e.kind, side: e.side, x: e.at.x, y: e.at.y, t: 0 });
         this.pos.delete(e.unitId);
@@ -329,6 +342,7 @@ export class Renderer {
     this.ghosts = [];
     this.floats = [];
     this.puffs = [];
+    this.spawns.clear();
     for (const u of world.state.units) this.pos.set(u.id, { x: u.x, y: u.y });
     const mine = world.state.units.filter((u) => u.alive && u.side === 'white');
     if (mine.length) {
@@ -846,7 +860,11 @@ export class Renderer {
     const cx = this.sx(p.x + 0.5);
     const foot = this.sy(p.y + 1) - this.cell * 0.06;
     const bob = a ? 0 : Math.sin(now * 0.004 + u.id * 1.7) * this.cell * 0.014;
-    const size = this.cell * 1.05;
+    // A returned pawn grows into place, so a piece that was not there is never a surprise.
+    const sp = this.spawns.get(u.id);
+    const grow = sp === undefined ? 1 : 0.35 + 0.65 * Math.min(1, sp / 420);
+    const size = this.cell * 1.05 * grow;
+    ctx.globalAlpha = sp === undefined ? 1 : Math.min(1, 0.25 + sp / 200);
 
     // Every fighter on every board is still a chess piece. The art never changes; the HP does.
     const img = IMG[chessKey(u.kind)];
@@ -860,13 +878,14 @@ export class Renderer {
       ctx.fillRect(cx - size / 3, foot - size, size * 0.66, size);
     }
 
-    // On guard: a pale box and a steady hit mark, so a braced piece reads at a glance.
+    // On guard: a pale box and a shield, so a braced piece reads as a wall at a glance.
     if (u.guard) {
-      ctx.strokeStyle = 'rgba(150,205,255,0.9)';
+      ctx.strokeStyle = 'rgba(242,239,230,0.9)';
       ctx.lineWidth = 2;
       ctx.strokeRect(this.sx(u.x) + 1.5, this.sy(u.y) + 1.5, this.cell - 3, this.cell - 3);
-      this.drawSprite('markHit', cx, foot - size - this.cell * 0.12, this.cell * 0.34, 0.9);
+      this.drawShield(cx, foot - size - this.cell * 0.2, this.cell * 0.38);
     }
+    ctx.globalAlpha = 1;
 
     // Health is a row of small filled circles, and only while the piece is looked at. A relic that
     // adds health shows up as one more circle, and the field stays clean the rest of the time.
@@ -885,6 +904,33 @@ export class Renderer {
       ctx.strokeStyle = 'rgba(10,8,6,0.85)';
       ctx.stroke();
     }
+  }
+
+  /** A small shield over a braced piece: hand-drawn on the 16 px grid, no new pack. */
+  private drawShield(cx: number, cy: number, s: number): void {
+    const ctx = this.ctx;
+    const w = s * 0.8;
+    const h = s;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(cx - w / 2, cy - h / 2);
+    ctx.lineTo(cx + w / 2, cy - h / 2);
+    ctx.lineTo(cx + w / 2, cy + h * 0.1);
+    ctx.quadraticCurveTo(cx + w / 2, cy + h * 0.42, cx, cy + h / 2);
+    ctx.quadraticCurveTo(cx - w / 2, cy + h * 0.42, cx - w / 2, cy + h * 0.1);
+    ctx.closePath();
+    ctx.fillStyle = '#f2efe6';
+    ctx.fill();
+    ctx.lineWidth = Math.max(1, s * 0.12);
+    ctx.strokeStyle = '#14120f';
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - h * 0.26);
+    ctx.lineTo(cx, cy + h * 0.2);
+    ctx.moveTo(cx - w * 0.24, cy - h * 0.05);
+    ctx.lineTo(cx + w * 0.24, cy - h * 0.05);
+    ctx.stroke();
+    ctx.restore();
   }
 
   private drawTelegraph(path: Coord[], now: number): void {

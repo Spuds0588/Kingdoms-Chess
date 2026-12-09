@@ -27,6 +27,8 @@ let stageIndex = 0;
 let relics: string[] = [];
 let busy = false;
 let revealShown = false;
+/** QA only: hold the enemy turn, so a check can photograph a moment on a still board. */
+let qaHold = false;
 
 interface Save {
   stage: number;
@@ -319,6 +321,7 @@ async function afterEvents(events: { t: string }[]): Promise<void> {
 }
 
 async function enemyTurn(): Promise<void> {
+  if (qaHold) return;
   busy = true;
   let guard = 0;
   let lastAt: { x: number; y: number } | null = null;
@@ -723,6 +726,7 @@ async function boot(): Promise<void> {
         turn: world.state.turn,
         status: world.state.status,
         actions: world.state.actions,
+        turnNo: world.state.turnNo,
         fog: !!world.def.fog && world.state.mode === 'kingdoms',
         phase,
         busy,
@@ -750,6 +754,39 @@ async function boot(): Promise<void> {
       },
       endTurn: () => endTurnPressed(),
       reveal: () => runReveal(),
+      /** Test helper: hold the enemy turn so a moment can be photographed on a still board. */
+      hold: (on: boolean) => {
+        qaHold = on;
+      },
+      /** Test helper: bring a square into view and let the camera settle. */
+      focus: (x: number, y: number) => renderer.ensureVisible(x, y),
+      /** Test helper: the tile under a square, so a check can find open ground. */
+      tile: (x: number, y: number) => world.tile(x, y),
+      /** Test helper: how long a piece has been popping in, or undefined once it settles. */
+      spawnAge: (id: number) => renderer.spawnAge(id),
+      /** Test helper: kill a unit outright, so a revive can be staged. */
+      kill: (id: number) => {
+        const u = world.unit(id);
+        if (!u) return false;
+        u.alive = false;
+        u.hp = 0;
+        return true;
+      },
+      /** Test helper: play one action for either side through the normal view path. */
+      act: async (unitId: number, x: number, y: number): Promise<boolean> => {
+        const u = world.unit(unitId);
+        if (!u) return false;
+        world.state.turn = u.side;
+        world.state.actions = 9;
+        world.state.lordUsed = {};
+        const res = world.applyAction({ type: 'move', unitId, to: { x, y } });
+        if (!res.ok) return false;
+        const wait = renderer.play(world, res.events);
+        updateHud();
+        await sleep(wait);
+        // No afterEvents: a check wants the board to hold still, not the enemy turn to start.
+        return true;
+      },
       /** Test helper: drop a unit on a square so hover states can be staged. */
       place: (id: number, x: number, y: number) => {
         const u = world.unit(id);

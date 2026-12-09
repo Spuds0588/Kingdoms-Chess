@@ -669,3 +669,37 @@ Learned:
 - A clip-only fix makes the art rect zero-height, so a hit test must treat that as "not on screen".
 - A `border-image ... fill` paints over `background`, so the black window needs `fill` removed, not a
   darker colour.
+
+## 2026-12-09 — Owner pass 16: SHIELD BASH, and two browser proofs
+
+Goal: the owner asked for a power-up that makes a guard's blow knock the attacker back, and for the
+guard stop and the pawn pop-in to be proven in the real browser, not only in the sim.
+
+Changes:
+- New relic `bash` (SHIELD BASH): "A guard knocks its attacker back one square." `guardKnockback()`
+  in `relics.ts`; `riposte()` and `guardStrike()` call the existing `shove()` away from the guard
+  when the attacker survives. A killed attacker still just dies.
+- `tools/behaviour-check.mjs` (`npm run behaviourcheck`) drives the built app in Chromium and checks
+  both rules end to end: it braces the King with the real GUARD button, reads the shield pixel off
+  the canvas, refuses a charge through the guard, lands a charge on it, and confirms the attacker
+  stops on or before the guarded square. Then it kills a pawn beside the King, walks the turns to
+  the revive turn, and reads the note, the spawn age and two screenshots.
+- QA hooks in the `?qa=1` block: `tile`, `spawnAge`, `kill`, `act` (one action for either side, no
+  enemy turn), `hold` (stop the enemy turn so a frame can be photographed) and `focus`.
+- `state()` now reports `turnNo`, so a check can find the revive turn instead of guessing.
+- Service worker cache is `kc-v10`.
+
+Checks:
+`tsc`, build, `simcheck` (new: a guard knocks its attacker back), `behaviourcheck` 12/12 with 0
+console errors, `overlap-check` LAYOUT OK, `edge-check` 11/11. Two frames read back: the returned
+pawn small and faded with a "+" and the "A PAWN RETURNS" note, then the same pawn at full size with
+the note still up. A frame of the braced King shows the shield mark and the attacker stopped one
+square short.
+
+Learned:
+- The revive fires on the white turn whose number is a multiple of three, and the black turn bumps
+  the number too, so a check must read `turnNo` instead of counting end turns.
+- A charge at a surviving enemy stops on the square before it (the bump rule), so "ends on the
+  guarded square" is wrong; the honest check is "never past it".
+- The enemy turn overwrites the turn note within a second, so a check must read the note in the same
+  tick as the end turn.

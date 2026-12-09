@@ -1,6 +1,6 @@
 import type { GameState, PieceKind, Side } from './types';
 
-export type RelicId = 'banner' | 'whetstone' | 'thorns' | 'levy' | 'boots' | 'walls' | 'church' | 'training' | 'barracks';
+export type RelicId = 'banner' | 'whetstone' | 'thorns' | 'levy' | 'boots' | 'bash' | 'walls' | 'church' | 'training' | 'barracks';
 
 export interface Relic {
   id: RelicId;
@@ -16,6 +16,7 @@ export const RELICS: Relic[] = [
   { id: 'thorns', name: 'THORN CROWN', desc: 'Your King gains +2 ATK.', sprite: 'king' },
   { id: 'levy', name: 'PEASANT LEVY', desc: 'A free pawn joins each stage.', sprite: 'pawn' },
   { id: 'boots', name: 'SWIFT BOOTS', desc: 'One extra action every turn.', sprite: 'queen' },
+  { id: 'bash', name: 'SHIELD BASH', desc: 'A guard knocks its attacker back one square.', sprite: 'rook' },
   { id: 'walls', name: 'FORTIFY WALLS', desc: 'One more rook joins each stage.', sprite: 'rook' },
   { id: 'church', name: 'BUILD CHURCH', desc: 'One more bishop joins each stage.', sprite: 'bishop' },
   { id: 'training', name: 'KNIGHT TRAINING', desc: 'One more knight joins each stage.', sprite: 'knight' },
@@ -49,4 +50,5 @@ export function relicStats(state: GameState, kind: PieceKind, side: Side): { hp:
 }
 
 export const extraActions = (state: GameState): number => (state.relics.includes('boots') ? 1 : 0);
+export const guardKnockback = (state: GameState): boolean => state.relics.includes('bash');
 

@@ -269,6 +269,26 @@ for (const [i, def] of STAGES.entries()) {
   check('a returned pawn emits a spawn event', ev.some((e) => e.t === 'spawn'));
 }
 
+// 2o. SHIELD BASH: a guard's blow knocks the attacker back one square.
+{
+  const w = new World(2);
+  w.state.relics.push('bash');
+  w.state.actions = 9;
+  const g = w.state.units.find((u) => u.kind === 'rook' && u.side === 'white')!;
+  g.x = 5;
+  g.y = 12;
+  w.applyAction({ type: 'guard', unitId: g.id, to: { x: 5, y: 12 } });
+  const foe = w.state.units.find((u) => u.kind === 'pawn' && u.side === 'black')!;
+  foe.x = 5;
+  foe.y = 14;
+  foe.hp = 6;
+  foe.maxHp = 6;
+  w.state.turn = 'black';
+  w.state.actions = 2;
+  const res = w.applyAction({ type: 'move', unitId: foe.id, to: { x: 5, y: 13 } });
+  check('a guard knocks its attacker back', res.ok && foe.x === 5 && foe.y === 14, `pawn at ${foe.x},${foe.y}`);
+}
+
 // 2e. Every stage starts with the full chess complement: a pawn line and a back rank.
 for (const [i] of STAGES.entries()) {
   const w = new World(i);

@@ -13,7 +13,8 @@
     "simcheck": "tsx tools/sim-check.ts",
     "pixels": "node tools/pixelart.mjs",
     "icons": "python3 tools/icons.py",
-    "playtest": "node tools/playtest.mjs"
+    "playtest": "node tools/playtest.mjs",
+    "behaviourcheck": "node tools/behaviour-check.mjs"
   },
   "devDependencies": {
     "puppeteer-core": "^23.11.1",

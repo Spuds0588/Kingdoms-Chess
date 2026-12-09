@@ -1,5 +1,5 @@
 import { BISHOP_DIRS, KING_DIRS, KNIGHT_STEPS, KNOCKBACK, LINE_ACTION_CAP, LORD_ACTIONS, PIECES, ROOK_DIRS, SLIDE_RANGE } from './pieces';
-import { extraActions, recruits, relicStats } from './relics';
+import { extraActions, guardKnockback, recruits, relicStats } from './relics';
 import { rng } from './rng';
 import { STAGES, terrainFor, type StageDef } from './stages';
 import { key, square, type ActionIntent, type ActionResult, type Coord, type GameState, type MoveOption, type SimEvent, type Side, type Tile, type Unit } from './types';
@@ -544,7 +544,11 @@ export class World {
     const killed = by.hp <= dmg;
     by.hp = Math.max(0, by.hp - dmg);
     events.push({ t: 'hit', unitId: g.id, targetId: by.id, amount: dmg, at: { x: by.x, y: by.y }, killed });
-    if (!killed) return;
+    if (!killed) {
+      // SHIELD BASH: the blow throws the attacker back one square, away from the guard.
+      if (guardKnockback(this.state)) this.shove(by, Math.sign(by.x - g.x), Math.sign(by.y - g.y), 1, events);
+      return;
+    }
     by.alive = false;
     by.hp = 0;
     events.push({ t: 'death', unitId: by.id, kind: by.kind, side: by.side, at: { x: by.x, y: by.y } });
@@ -589,7 +593,10 @@ export class World {
       const killed = mover.hp <= dmg;
       mover.hp = Math.max(0, mover.hp - dmg);
       events.push({ t: 'hit', unitId: g.id, targetId: mover.id, amount: dmg, at: { x: mover.x, y: mover.y }, killed });
-      if (!killed) continue;
+      if (!killed) {
+        if (guardKnockback(st)) this.shove(mover, Math.sign(mover.x - g.x), Math.sign(mover.y - g.y), 1, events);
+        continue;
+      }
       mover.alive = false;
       mover.hp = 0;
       events.push({ t: 'death', unitId: mover.id, kind: mover.kind, side: mover.side, at: { x: mover.x, y: mover.y } });

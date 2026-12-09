@@ -199,6 +199,11 @@ export class Renderer {
     return { x: this.ox, y: this.oy, cell: this.cell };
   }
 
+  /** How long a piece has been popping in, in ms, or undefined once it has settled. */
+  spawnAge(id: number): number | undefined {
+    return this.spawns.get(id);
+  }
+
   /** The minimap box in CSS px, so the HUD can be checked for overlap. */
   minimapRect(): { x: number; y: number; w: number; h: number } {
     return { ...this.mini };

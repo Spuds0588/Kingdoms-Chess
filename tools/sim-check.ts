@@ -470,6 +470,66 @@ for (const [i] of STAGES.entries()) {
   check('a killing blow on a braced piece still costs the attacker', res.ok && !w.unit(pawn.id)!.alive && after.hp === 4, `rook hp ${after.hp}, pawn alive ${w.unit(pawn.id)!.alive}`);
 }
 
+// 8g. A charge shoves every enemy it crosses, not only the one it lands on.
+{
+  const w = new World(1);
+  w.state.actions = 9;
+  const rook = w.state.units.find((u) => u.kind === 'rook' && u.side === 'white')!;
+  const pawn = w.state.units.find((u) => u.kind === 'pawn' && u.side === 'black')!;
+  rook.x = 1;
+  rook.y = 15;
+  pawn.x = 2;
+  pawn.y = 15;
+  pawn.hp = 6;
+  pawn.maxHp = 6;
+  const res = w.applyAction({ type: 'move', unitId: rook.id, to: { x: 6, y: 15 } });
+  check('a charge shoves the enemy it crosses', res.ok && pawn.x === 4 && pawn.y === 15, `pawn at ${pawn.x},${pawn.y}`);
+}
+
+// 8h. A braced piece strikes a piece that sweeps past it, not only one that stops beside it.
+{
+  const w = new World(1);
+  w.state.actions = 9;
+  const pawn = w.state.units.find((u) => u.kind === 'pawn' && u.side === 'white')!;
+  pawn.x = 3;
+  pawn.y = 15;
+  pawn.hp = 6;
+  pawn.maxHp = 6;
+  w.applyAction({ type: 'guard', unitId: pawn.id, to: { x: 3, y: 15 } });
+  const rook = w.state.units.find((u) => u.kind === 'rook' && u.side === 'black')!;
+  rook.x = 1;
+  rook.y = 15;
+  rook.hp = 5;
+  rook.maxHp = 5;
+  w.state.turn = 'black';
+  w.state.actions = 9;
+  w.state.lordUsed = {};
+  const res = w.applyAction({ type: 'move', unitId: rook.id, to: { x: 6, y: 15 } });
+  check('a braced piece strikes a piece that sweeps past', res.ok && rook.hp === 4, `rook hp ${rook.hp}`);
+}
+
+// 8i. A lord answers a foe that stands beside it, even with its own line behind it.
+{
+  const w = new World(1);
+  const q = w.state.units.find((u) => u.side === 'black' && u.kind === 'queen')!;
+  const keep = w.state.units.find((u) => u.side === 'black' && u.kind === 'pawn')!;
+  for (const u of w.state.units) if (u.side === 'black' && u.id !== q.id && u.id !== keep.id) u.alive = false;
+  keep.x = 0;
+  keep.y = 0;
+  q.x = 5;
+  q.y = 10;
+  const pawn = w.state.units.find((u) => u.side === 'white' && u.kind === 'pawn')!;
+  pawn.x = 5;
+  pawn.y = 11;
+  pawn.hp = 2;
+  pawn.maxHp = 2;
+  w.state.turn = 'black';
+  w.state.actions = 9;
+  w.state.lordUsed = {};
+  const intent = chooseAction(w);
+  check('a lord strikes the foe beside it', !!intent && intent.unitId === q.id && intent.to.x === 5 && intent.to.y === 11, JSON.stringify(intent));
+}
+
 // 8f. The black court holds back behind its own soldiers.
 {
   const w = new World(1, [], 7);
@@ -504,7 +564,7 @@ for (const [i] of STAGES.entries()) {
   };
   for (let i = 0; i < 4; i++) step();
   check('the first field is open', w.state.mode === 'kingdoms', w.state.mode);
-  check('the first field gives two actions', w.actionsFor('white') === 2, `${w.actionsFor('white')}`);
+  check('the first field gives one action', w.actionsFor('white') === 1, `${w.actionsFor('white')}`);
   const pawn = w.state.units.find((u) => u.side === 'white' && u.kind === 'pawn' && u.alive)!;
   const foe = w.state.units.find((u) => u.side === 'black' && u.alive)!;
   pawn.x = 4;

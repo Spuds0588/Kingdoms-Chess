@@ -45,6 +45,11 @@ export function chooseAction(world: World): ActionIntent | null {
         score += 30 + PIECES[target.kind].value * 5 + (kill ? 40 : 0);
         if (target.kind === 'king') score += 600;
         if (threat.has(key(o.to.x, o.to.y)) && target.kind !== 'king') score -= 8;
+        // A lord answers a direct threat: a foe beside it, or one that can strike it. Without
+        // this the timid court never fights and the king and queen take no attacks at all.
+        const lord = u.kind === 'queen' || u.kind === 'king';
+        const direct = lord && (Math.max(Math.abs(target.x - u.x), Math.abs(target.y - u.y)) <= 1 || world.queryMoves(target.id).some((m) => m.to.x === u.x && m.to.y === u.y));
+        if (direct) score += 70;
       } else {
         const after = st.mode === 'kingdoms' ? Math.hypot(o.to.x - king.x, o.to.y - king.y) : Math.hypot(o.to.x - st.w / 2, o.to.y - 3.5);
         const pull = lone ? 18 : u.kind === 'queen' || u.kind === 'king' ? 3 : 10;
@@ -63,7 +68,8 @@ export function chooseAction(world: World): ActionIntent | null {
       if (o.path.some((c) => world.tile(c.x, c.y)?.hazard)) score -= 24;
       // A stacked march spends two or three actions on one piece; it must earn that back.
       score -= ((o.steps ?? 1) - 1) * 5;
-      score -= timid(u, o.to.x, o.to.y);
+      // The timid rule keeps a lord from wandering into reach; it never stops a blow.
+      if (!target) score -= timid(u, o.to.x, o.to.y);
       if (score > bestScore) {
         bestScore = score;
         best = { type: 'move', unitId: u.id, to: o.to };

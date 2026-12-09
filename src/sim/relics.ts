@@ -24,7 +24,8 @@ export const relic = (id: string): Relic => byId.get(id as RelicId) ?? RELICS[0]
 /** Stage-start hooks. Kept as plain functions: a hook pipeline with six relics is over-engineering. */
 export function relicStats(state: GameState, kind: PieceKind, side: Side): { hp: number; atk: number } {
   return {
-    hp: state.relics.includes('banner') ? 1 : 0,
+    // Relics are the player's: the black army never gains from them.
+    hp: state.relics.includes('banner') && side === 'white' ? 1 : 0,
     atk:
       (state.relics.includes('whetstone') && (kind === 'knight' || kind === 'bishop') && side === 'white' ? 1 : 0) +
       (state.relics.includes('thorns') && kind === 'king' && side === 'white' ? 2 : 0),

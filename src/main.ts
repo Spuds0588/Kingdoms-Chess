@@ -94,6 +94,17 @@ function beginBattle(): void {
   busy = false;
   showScreen(null);
   updateHud();
+  noteTurn('YOUR TURN');
+}
+
+let noteTimer = 0;
+/** A short note when the turn comes back, so a quiet enemy turn still reads as a turn. */
+function noteTurn(text: string): void {
+  const el = $('turn-note');
+  el.textContent = text;
+  el.classList.add('on');
+  window.clearTimeout(noteTimer);
+  noteTimer = window.setTimeout(() => el.classList.remove('on'), 1500);
 }
 
 function endStage(result: 'won' | 'lost'): void {
@@ -101,6 +112,7 @@ function endStage(result: 'won' | 'lost'): void {
   view.telegraph = null;
   view.moves = [];
   $('toast').classList.remove('on');
+  $('turn-note').classList.remove('on');
   setBodyMode(false);
   if (result === 'lost') {
     phase = 'defeat';
@@ -324,6 +336,8 @@ async function enemyTurn(): Promise<void> {
   updateHud();
   if (phase === 'battle') {
     busy = false;
+    // The enemy may have skipped or moved out of sight: say whose turn it is now.
+    if (world.state.turn === 'white' && world.state.status === 'playing') noteTurn('YOUR TURN');
     // Drift back to the piece nearest the trouble, so the next move is in view.
     if (lastAt) {
       const at = lastAt;
@@ -369,23 +383,26 @@ function endTurnPressed(): void {
 
 function updateHud(): void {
   const st = world.state;
-  // A selected queen or king shows its own three-action budget; every other piece shows the turn.
   const sel = view.selected !== null ? world.unit(view.selected) : undefined;
-  const lordLeft = sel && (sel.kind === 'queen' || sel.kind === 'king') ? world.actionsLeft(sel.id) : 0;
-  const shown = lordLeft > 0 ? lordLeft : Math.max(st.actions, 0);
   const turnEl = $('hud-turn');
-  turnEl.textContent = st.status !== 'playing' ? (st.status === 'won' ? 'VICTORY' : 'DEFEAT') : st.check === st.turn ? 'CHECK!' : `${st.turn === 'white' ? 'WHITE' : 'BLACK'} · ${st.turn === 'white' ? shown : '...'} ${shown === 1 ? 'ACTION' : 'ACTIONS'}`;
+  turnEl.textContent = st.status !== 'playing' ? (st.status === 'won' ? 'VICTORY' : 'DEFEAT') : st.check === st.turn ? 'CHECK!' : st.turn === 'white' ? 'WHITE' : 'BLACK';
   turnEl.style.color = st.check === st.turn && st.status === 'playing' ? 'var(--blood)' : '';
 
-  const pips = $('hud-pips');
-  pips.innerHTML = '';
-  for (let i = 0; i < shown; i++) {
-    const d = document.createElement('div');
-    d.className = 'pip on';
-    pips.appendChild(d);
-  }
+  // The steps sit at the bottom: the turn's actions, then the picked piece's own.
+  const fill = (id: string, n: number): void => {
+    const wrap = $(id);
+    wrap.innerHTML = '';
+    for (let i = 0; i < n; i++) {
+      const d = document.createElement('div');
+      d.className = 'pip on';
+      wrap.appendChild(d);
+    }
+  };
+  fill('hud-pips', st.turn === 'white' ? Math.max(0, st.actions) : 0);
+  fill('hud-piece-pips', sel && sel.side === 'white' ? world.actionsLeft(sel.id) : 0);
 
-  ($('hud-end') as HTMLButtonElement).disabled = busy || st.turn !== 'white' || st.status !== 'playing';
+  // END TURN is never disabled: the player may end the turn at any time.
+  ($('hud-end') as HTMLButtonElement).disabled = false;
   // Guard is always on screen in battle, so a player never wonders if it exists. The title says
   // what it does, and why it is grey when it is grey.
   const gbtn = $('hud-guard') as HTMLButtonElement;

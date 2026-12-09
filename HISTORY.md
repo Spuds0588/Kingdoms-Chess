@@ -567,3 +567,46 @@ Learned:
   `steps` actions was enough; no second walk routine.
 - The pawn "splash" is an attack, so a guarded target now answers it. A test that moved a pawn beside
   a guarded rook stopped proving what it meant to prove, and moved to the king.
+
+## 2026-12-09 — Owner pass 13: leaner stage 1, charges that shove, a readable HUD
+
+Goal: the owner's playtest notes. Fewer actions at the start, knockback for every enemy a charge
+crosses, the step count moved to the bottom, the turn buttons side by side, END TURN always live, a
+note when the turn comes back, guard hits on a swept road, no relic for the black army, health as
+circles, no overlapping pieces, and a court that answers a threat.
+
+Changes:
+- Stage 1's field gives one action a turn (it gave two). Stages 2-4 keep two, and Swift Boots adds
+  one, so the ladder starts lean and the relics grow it.
+- `applyAction` emits the move event before the blows, so a hit lands when the piece arrives.
+- Every enemy a sweep or a charge crosses is shoved away from the road by `shove()`, with the same
+  distance as a direct hit. A charge can now line a piece up for the next blow or push it into spikes.
+- An attacker that does not kill stops on the last free tile of its road (`free()` walk back), so two
+  pieces can no longer share a square.
+- `guardStrike` walks the whole road, not just the final square: a rook that sweeps past a braced pawn
+  takes the pawn's blow.
+- The AI skips the timid penalty on an attack and adds 70 for a lord that answers a foe beside it or
+  one that can strike it, so the black king and queen fight when threatened.
+- `relicStats` checks the side for Iron Banner: the +1 HP was going to the black army too.
+- The HUD: the turn line is just WHITE/BLACK; a bottom-centre black-and-white panel shows TURN and
+  PIECE pips; GUARD and END TURN sit side by side on a desktop and stack on a phone; END TURN is never
+  disabled; a short YOUR TURN note appears when the turn comes back.
+- The field is clipped above the bottom strip and `artRect` is clipped with it, so no piece is drawn
+  or clicked under a button at any camera position.
+- The health bar is gone. A hovered or selected piece shows a row of small circles: filled for health
+  left, hollow for lost points, pale for white and red for black.
+- The service worker cache is `kc-v7`.
+
+Checks:
+`tsc`, build, `simcheck` (new: a charge shoves the enemy it crosses, a braced piece strikes a piece
+that sweeps past, a lord strikes the foe beside it; the first field now gives one action),
+`overlap-check` LAYOUT OK at 1280x720, 390x844 and 844x390, `camera-check` CAMERA OK, `edge-check`
+11/11 with 0 console errors. Two screenshots at 1280x720 read back: TURN/PIECE pips bottom centre,
+GUARD and END TURN side by side, and a hovered black pawn showing one filled and one hollow circle.
+
+Learned:
+- The camera cannot be trusted to keep pieces out of the button strip while it eases. Clipping the
+  field and `artRect` at the band is the one fix that holds at every camera position.
+- A swept hit and a direct hit are the same blow; only the direction differs. Sharing `shove()` kept
+  the two paths honest.
+- The relic bug was a missing side check, not a stage hook: `relicStats` runs for both armies.

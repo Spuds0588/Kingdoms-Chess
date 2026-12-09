@@ -62,14 +62,15 @@ This is a low-memory development machine. Every task leaves the machine idle:
   an edge piece can come out from under the minimap and the HUD.
 - **The game starts at the opening.** Stage 1 is the real starting position: both armies complete, both
   sides play opening moves. Never start the player mid-game.
-- **The HUD has two turn buttons.** Top left: turn and actions. Top right: mute and menu. Bottom right:
-  GUARD and END TURN, stacked in one column up the right edge. Side by side, GUARD reached left into
-  the board and a piece in the bottom rank sat under it. GUARD is on screen for every battle, so
-  nobody has to wonder if the feature exists; it greys out with a one-line `title` reason (chess
-  board, no piece picked, already braced, no action left). On the boring board the board rides 26 px
-  high so its file labels stay clear. No side panel, no unit card, no permanent stage name, no move
-  log. While a queen or king is selected the turn line and the pips show that piece's own three
-  actions, so the power is visible.
+- **The HUD keeps the steps at the bottom.** Top left: whose turn it is. Top right: mute and menu.
+  Bottom centre: a small black-and-white panel with two rows, TURN (the turn's actions) and PIECE
+  (the picked piece's own actions), so the two budgets are never confused. Bottom right: GUARD and
+  END TURN, side by side on a desktop and stacked on a phone. The field is clipped above that strip,
+  so no piece is ever drawn or clicked under a button. END TURN is never disabled: the player may end
+  the turn at any time. GUARD is on screen for every battle, so nobody has to wonder if the feature
+  exists; it greys out with a one-line `title` reason (chess board, no piece picked, already braced,
+  no action left). On the boring board the board rides 26 px high so its file labels stay clear. No
+  side panel, no unit card, no permanent stage name, no move log.
 - **The title is one button.** KINGDOMS CHESS, NEW GAME, CONTINUE when a save exists, and one CREDITS
   link. No menu bar, no tagline block, no version footer. More words did not make the joke land.
 - **A move is a step count.** A piece with actions left shows its whole reach for those actions:
@@ -82,7 +83,8 @@ This is a low-memory development machine. Every task leaves the machine idle:
   chess board. A braced piece strikes the first enemy that steps
   into its eight squares, once per turn, for its own attack and with no knockback. Moving or striking
   drops the stance. A braced piece answers the blow that attacks it, even when the blow kills it: a
-  rook that kills a guarding pawn still takes the pawn's damage. A pale blue box and a small mark show
+  rook that kills a guarding pawn still takes the pawn's damage. Every tile of the road counts, so a
+  rook that sweeps past a braced pawn still takes its blow. A pale blue box and a small mark show
   a guarded piece. `simcheck` guards the rules: the step-in hit, one hit a turn, no hit for an enemy
   that only shuffles beside it, a move that drops it, and the answer to a killing blow.
 - **Touch is the first-class second control.** A tap selects; a tap on a target square only previews
@@ -92,8 +94,9 @@ This is a low-memory development machine. Every task leaves the machine idle:
   the piece selected and names the blocker (TREE BLOCKS, ROCK BLOCKS, WATER BLOCKS), so terrain is never
   a hidden rule. Layout must fit 390x844 portrait and 844x390 landscape, and HUD edges use
   `env(safe-area-inset-*)` for notches and home bars.
-- **One new idea per stage.** Stage 1: the field, HP and a second action, with no fog: the first field
-  teaches movement, and it is the first place a piece can brace. Stage 2: fog of war and obstacles.
+- **One new idea per stage.** Stage 1: the field and HP, with one action a turn and no fog: the first
+  field teaches movement, and it is the first place a piece can brace. The later boards and the relics
+  add actions, so the ladder starts lean. Stage 2: fog of war and obstacles.
   Stage 3: hazards. Stage 4: the 32 HP boss King. Nothing else joins the rules without a design note.
 - **The campaign is a map.** A won stage leads to the relic pick and then to a small map of lines and
   circles: cleared boards are dim, the next board pulses, and a click on it starts that board. There
@@ -108,7 +111,11 @@ This is a low-memory development machine. Every task leaves the machine idle:
   three actions go on reaching or on striking, and choosing is the point of her. Any piece may also
   strike an enemy in one of the eight squares beside it without moving. A surviving defender is
   shoved back away from the attacker: 2 tiles from a rook or queen, 1 from the rest, 0 from a pawn,
-  and only over free ground. On the field a queen or a king acts three times in one turn, each time
+  and only over free ground. Every enemy a charge crosses is shoved the same way, not only the one it
+  lands on, so a sweep can line a piece up for the next blow or push it into a hazard. An attacker
+  that does not kill stops on the last free tile of its road, never on a piece. A queen or king holds
+  with its own line, but it answers a direct threat: a foe beside it, or one that can strike it, is
+  fair game. On the field a queen or a king acts three times in one turn, each time
   moving or striking, and its three actions are its own: they do not spend the turn's actions. Every
   other piece is limited by the turn's action count, and a rook or a bishop is capped at two actions
   even when the turn offers three: with three, a line piece clears the field by itself. The chess
@@ -134,6 +141,10 @@ This is a low-memory development machine. Every task leaves the machine idle:
   ring or spinning sprite on the tiles.
 - **No ring under a piece.** No ring, glow or aura sits under a piece, idle or selected. Selection is a
   box on the tile. The owner read the animated magic circles as noise, so the field stays quiet.
+- **Health is circles, on hover.** A piece shows its health as a row of small filled circles above it,
+  and only while it is hovered or selected: pale for the player, red for the black army, hollow for a
+  lost point. A relic that adds health shows as one more circle, so a buff is visible without a bar.
+  There is no health bar anywhere.
 - **Say nothing.** No cards, captions or toasts during play. The switch from chess to the field is a
   glitch with no explanation. Only the end screens, the relic choice and the campaign map speak; the
   GUARD button's `title` is where the stance is named and explained.

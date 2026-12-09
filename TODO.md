@@ -269,3 +269,27 @@
 - [ ] Board to field is a scene cut inside the glitch, not a pan. If it ever reads as a jump, add a fade.
 - [ ] The camera can only travel about one tile on a desktop window; maps are 8-10 tiles at 9 visible.
 - [ ] Owner: play one stage on the phone in portrait and once in landscape, and judge the tile size.
+
+## Owner pass 13: lean stage 1, charges, HUD (done 2026-12-09)
+
+- [x] Stage 1's field gives one action a turn; later boards and Swift Boots add more
+- [x] A charge shoves every enemy it crosses, not only the one it lands on
+- [x] The move animation starts before the blow lands, so a hit no longer fires early
+- [x] An attacker that does not kill stops on the last free tile, so pieces never overlap
+- [x] A braced piece strikes a piece that sweeps past it, not only one that stops beside it
+- [x] The black king and queen answer a direct threat instead of only retreating
+- [x] Iron Banner no longer gives the black army +1 HP
+- [x] TURN and PIECE steps moved to a black-and-white panel at the bottom
+- [x] GUARD and END TURN side by side on a desktop, stacked on a phone
+- [x] END TURN is never disabled
+- [x] A short YOUR TURN note when the turn comes back after a quiet enemy turn
+- [x] Health is a row of circles on hover or selection; the health bar is gone
+- [x] The field is clipped above the button strip, so no piece sits under a button
+- [x] `simcheck`, `overlap-check`, `camera-check`, `edge-check` and two screenshots pass
+
+## Owner pass 13: open questions
+
+- [ ] Is one action a turn on the first field too slow, or the right lean start?
+- [ ] A queen or king still acts three times on the first field: should that scale with the stage too?
+- [ ] Does the knockback on a swept enemy feel right, or does it scatter the line too much?
+- [ ] Are the health circles readable at 64 px tiles on a phone?

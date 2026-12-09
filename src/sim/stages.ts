@@ -94,9 +94,9 @@ export const STAGES: StageDef[] = [
       { kind: 'rook', side: 'black', x: 7, y: 0 },
       ...Array.from({ length: 8 }, (_, x) => ({ kind: 'pawn' as const, side: 'black' as const, x, y: 1 })),
     ],
-    // The chess board forces one action a turn. The field that grows out of it gives two, so the
-    // first fight already lets a piece move and then strike.
-    actions: 2,
+    // The first field is the lean one: one action a turn, so a piece moves or strikes, never both.
+    // The later boards and the relics add actions, which is the ladder the owner asked for.
+    actions: 1,
   },
   {
     name: 'THE CRACKED FIELD',

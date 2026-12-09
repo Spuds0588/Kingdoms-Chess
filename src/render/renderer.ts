@@ -49,7 +49,6 @@ export class Renderer {
   private h = 0;
   private ox = 0;
   private oy = 0;
-  private u = 4;
   cell = 64;
   private cellW = 64;
   private cellH = 64;
@@ -122,7 +121,6 @@ export class Renderer {
     this.cellW = clamp(Math.round(this.cellW * this.zoom), 28, 160);
     this.cellH = clamp(Math.round(this.cellH * this.zoom), 28, 160);
     this.cell = this.cellH;
-    this.u = this.cell / 16;
     // The field keeps a clear strip at the bottom for the turn buttons, so no piece sits under them.
     this.band = chess ? 0 : Math.min(76, Math.round(this.h * 0.1));
     const bw = world.state.w * this.cellW;
@@ -213,7 +211,9 @@ export class Renderer {
     const art = PIECE_ART[u.kind];
     const w = (size * art.w) / art.h;
     const foot = this.sy(p.y + 1) - this.cell * 0.06;
-    return { x: this.sx(p.x + 0.5) - w / 2, y: foot - size, w, h: size };
+    // The bottom strip is the HUD's: a piece the band clips is not drawn or clicked there either.
+    const top = foot - size;
+    return { x: this.sx(p.x + 0.5) - w / 2, y: top, w, h: Math.max(0, Math.min(foot, this.h - this.band) - top) };
   }
 
   /** The piece under the cursor, judging by the sprite and not only by its tile. */
@@ -362,7 +362,16 @@ export class Renderer {
     if (this.shake > 0.2) ctx.translate(Math.sin(now * 0.09) * this.shake, Math.cos(now * 0.13) * this.shake * 0.6);
 
     if (view.visualMode === 'chess') this.drawChess(world, view, now);
-    else this.drawKingdoms(world, view, now);
+    else {
+      // The bottom strip belongs to the turn buttons: no piece is ever drawn under them, even
+      // while the camera is still easing into place.
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, this.w, this.h - this.band);
+      ctx.clip();
+      this.drawKingdoms(world, view, now);
+      ctx.restore();
+    }
     ctx.restore();
 
     if (view.dim > 0) {
@@ -506,7 +515,10 @@ export class Renderer {
 
     const hidden = (u: Unit): boolean => fogged && u.side !== 'white' && !this.explored.has(key(u.x, u.y));
     const units = world.state.units.filter((u) => u.alive && !hidden(u)).sort((a, b) => this.drawPos(a).y - this.drawPos(b).y);
-    for (const u of units) this.drawUnit(u, now);
+    for (const u of units) {
+      const looked = u.id === view.selected || (!!view.hover && view.hover.x === u.x && view.hover.y === u.y);
+      this.drawUnit(u, now, looked);
+    }
 
     this.drawThreats(world, view, fogged ? this.explored : null, now);
 
@@ -826,7 +838,7 @@ export class Renderer {
     return { x: from.x + (to.x - from.x) * f, y: from.y + (to.y - from.y) * f };
   }
 
-  private drawUnit(u: Unit, now: number): void {
+  private drawUnit(u: Unit, now: number, showHp: boolean): void {
     const ctx = this.ctx;
     const a = this.anim.get(u.id);
     const p = a ? this.animPoint(a) : this.pos.get(u.id) ?? { x: u.x, y: u.y };
@@ -856,25 +868,23 @@ export class Renderer {
       this.drawSprite('markHit', cx, foot - size - this.cell * 0.12, this.cell * 0.34, 0.9);
     }
 
-    // A full-health piece carries no bar, so the field stays readable.
-    if (u.hp >= u.maxHp) return;
-    ctx.globalAlpha = 0.45 + 0.55 * (u.hp / u.maxHp);
-    const barW = this.cell * 0.66;
-    const barH = Math.max(3, this.u * 1.2);
-    const barX = cx - barW / 2;
-    const barY = Math.max(this.oy + 2, foot - size - barH * 2.2);
-    // Team-coloured frame: the stand-in for a shield rim on both armies.
-    ctx.fillStyle = u.side === 'white' ? '#e8e0cd' : '#c8443a';
-    ctx.fillRect(barX - 2, barY - 2, barW + 4, barH + 4);
-    ctx.fillStyle = 'rgba(10,8,6,0.9)';
-    ctx.fillRect(barX - 1, barY - 1, barW + 2, barH + 2);
-    ctx.fillStyle = 'rgba(60,52,40,1)';
-    ctx.fillRect(barX, barY, barW, barH);
-    const ratio = u.maxHp ? u.hp / u.maxHp : 0;
-    ctx.fillStyle = ratio > 0.6 ? '#7fc24a' : ratio > 0.3 ? '#e0b34c' : '#c8443a';
-    ctx.fillRect(barX, barY, Math.round(barW * ratio), barH);
-    ctx.globalAlpha = 1;
-
+    // Health is a row of small filled circles, and only while the piece is looked at. A relic that
+    // adds health shows up as one more circle, and the field stays clean the rest of the time.
+    if (!showHp) return;
+    const r = Math.max(2, this.cell * 0.05);
+    const gap = r * 2.6;
+    const total = Math.max(1, Math.min(12, u.maxHp));
+    const x0 = cx - ((total - 1) * gap) / 2;
+    const y0 = Math.max(this.oy + r + 2, foot - size - r * 2.6);
+    for (let i = 0; i < total; i++) {
+      ctx.beginPath();
+      ctx.arc(x0 + i * gap, y0, r, 0, Math.PI * 2);
+      ctx.fillStyle = i < u.hp ? (u.side === 'white' ? '#f2e6c8' : '#d4564a') : 'rgba(12,10,8,0.5)';
+      ctx.fill();
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(10,8,6,0.85)';
+      ctx.stroke();
+    }
   }
 
   private drawTelegraph(path: Coord[], now: number): void {

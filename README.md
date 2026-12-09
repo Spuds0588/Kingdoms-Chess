@@ -34,7 +34,8 @@ npm run playtest  # headless Chrome screenshots into .tmp/
 
 - Mouse: click a unit, then a gold diamond to move or a red frame to attack. Click empty ground to put it down.
 - Touch: tap a unit, tap a target square to see what it hits, tap it again to move.
-- Drag the field to look around. `Enter` ends your turn, `Escape` clears the selection.
+- Drag the field to look around, and pinch with two fingers to zoom in or out.
+- `Enter` ends your turn, `Escape` clears the selection.
 - Phones: portrait and landscape both fit, the camera keeps the board on screen, and the HUD keeps
   clear of the notch and the home bar. Add the page to your home screen to play without the browser bars.
 

@@ -24,6 +24,15 @@
       ],
       "license": "Own work, drawn by hand, no third-party pack",
       "url": "https://github.com/"
+    },
+    {
+      "name": "Press Start 2P and Silkscreen fonts",
+      "authors": [
+        "CodeMan38 (Press Start 2P)",
+        "Jason Kottke (Silkscreen)"
+      ],
+      "license": "SIL Open Font License 1.1",
+      "url": "https://fonts.google.com/specimen/Press+Start+2P"
     }
   ],
   "assets": [
@@ -256,6 +265,26 @@
       "file": "public/sprites/fx/cloud2.png",
       "pack": 2,
       "source": "hand drawn 32x20 flat cloud, second fog layer"
+    },
+    {
+      "file": "public/fonts/press-start-2p.woff2",
+      "pack": 3,
+      "source": "Press Start 2P regular, latin subset from Google Fonts (title wordmark)"
+    },
+    {
+      "file": "public/fonts/silkscreen.woff2",
+      "pack": 3,
+      "source": "Silkscreen regular, latin subset from Google Fonts (buttons and links)"
+    },
+    {
+      "file": "public/fonts/press-start-2p-OFL.txt",
+      "pack": 3,
+      "source": "SIL Open Font License 1.1 for Press Start 2P"
+    },
+    {
+      "file": "public/fonts/silkscreen-OFL.txt",
+      "pack": 3,
+      "source": "SIL Open Font License 1.1 for Silkscreen"
     }
   ]
 }

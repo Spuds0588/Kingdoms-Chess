@@ -36,13 +36,15 @@ for (const [i, def] of STAGES.entries()) {
 // 3. A few honest chess moves, then the board grows and the court retreats north.
 {
   const w = new World(0);
-  const bishop = w.state.units.find((u) => u.kind === 'bishop' && u.side === 'white')!;
+  // Any quiet white move: from the opening position the bishops and rooks are boxed in.
   const moveOnce = () => {
     w.state.turn = 'white';
     w.state.actions = 1;
-    const opt = w.queryMoves(bishop.id).find((o) => o.targetKind === 'empty');
-    if (!opt) return null;
-    return w.applyAction({ type: 'move', unitId: bishop.id, to: opt.to });
+    for (const u of w.state.units.filter((v) => v.alive && v.side === 'white')) {
+      const opt = w.queryMoves(u.id).find((o) => o.targetKind === 'empty');
+      if (opt) return w.applyAction({ type: 'move', unitId: u.id, to: opt.to });
+    }
+    return null;
   };
   check('chess starts quiet', w.state.mode === 'chess' && w.state.h === 8);
   for (let i = 0; i < 3; i++) moveOnce();

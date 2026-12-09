@@ -1,3 +1,20 @@
+/* Pixel type: both fonts are self-hosted, SIL Open Font License 1.1. See CREDITS.md. */
+@font-face {
+  font-family: 'Press Start 2P';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(fonts/press-start-2p.woff2) format('woff2');
+}
+
+@font-face {
+  font-family: 'Silkscreen';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(fonts/silkscreen.woff2) format('woff2');
+}
+
 :root {
   --ink: #1c1a16;
   --paper: #d9d3c4;
@@ -58,8 +75,8 @@ body.kingdoms .crt {
 /* ---------- buttons: nine-slice pixel art from the theme pack ---------- */
 
 .btn {
-  font: inherit;
-  font-size: 13px;
+  font-family: 'Silkscreen', ui-monospace, 'Courier New', monospace;
+  font-size: 14px;
   letter-spacing: 1px;
   padding: 6px 8px;
   color: #2a1408;
@@ -372,12 +389,12 @@ body.boring .panel.boring-panel {
 }
 
 .title-word {
-  margin: 6px 0 4px;
-  font-size: clamp(30px, 7vw, 44px);
-  line-height: 0.95;
-  letter-spacing: 2px;
-  font-weight: 700;
-  font-family: 'Times New Roman', Georgia, serif;
+  margin: 8px 0 10px;
+  font-family: 'Press Start 2P', 'Times New Roman', Georgia, serif;
+  font-size: clamp(20px, 5vw, 30px);
+  line-height: 1.35;
+  letter-spacing: 0;
+  font-weight: 400;
 }
 
 .small {
@@ -398,7 +415,7 @@ body.boring .panel.boring-panel {
 }
 
 .btn-link {
-  font: inherit;
+  font-family: 'Silkscreen', ui-monospace, 'Courier New', monospace;
   font-size: 10px;
   letter-spacing: 2px;
   padding: 4px 6px;

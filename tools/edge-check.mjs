@@ -33,25 +33,22 @@ const main = async () => {
   };
 
   try {
-    // A. Four quiet player moves force the reveal.
+    // A. Four quiet player moves force the reveal. From the opening position, play whatever the
+    // first piece with a free square can play, so the test does not depend on one line of chess.
     await go('&stage=1&begin=1');
-    const path = [
-      [4, 7],
-      [5, 6],
-      [5, 6],
-      [4, 7],
-      [4, 7],
-      [5, 6],
-      [5, 6],
-      [4, 7],
-    ];
-    for (let i = 0; i < path.length; i += 2) {
-      await page.evaluate(([fx, fy, tx, ty]) => window.__kc.clickCell(fx, fy).then(() => window.__kc.clickCell(tx, ty)), [
-        path[i][0],
-        path[i][1],
-        path[i + 1][0],
-        path[i + 1][1],
-      ]);
+    for (let i = 0; i < 4; i++) {
+      const pick = await page.evaluate(() => {
+        for (const u of window.__kc.units().filter((v) => v.alive && v.side === 'white')) {
+          window.__kc.clickCell(u.x, u.y);
+          if (window.__kc.selected() !== u.id) continue;
+          const opts = window.__kc.moves();
+          const m = opts.find((o) => o.kind === 'empty') ?? opts[0];
+          if (m) return { fx: u.x, fy: u.y, tx: m.x, ty: m.y };
+        }
+        return null;
+      });
+      if (!pick) break;
+      await page.evaluate((p) => window.__kc.clickCell(p.fx, p.fy).then(() => window.__kc.clickCell(p.tx, p.ty)), pick);
       await sleep(2600);
     }
     let s = await state(page);

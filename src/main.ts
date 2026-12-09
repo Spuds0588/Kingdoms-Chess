@@ -343,21 +343,46 @@ function frame(now: number): void {
 function bind(): void {
   // Drag to look around the field; a still press selects a piece.
   let dragFrom: { x: number; y: number; moved: boolean } | null = null;
+  // Two fingers zoom instead of dragging. `gap` is the finger distance of the last frame.
+  const fingers = new Map<number, { x: number; y: number }>();
+  let gap = 0;
+  const fingerGap = (): number => {
+    const [a, b] = [...fingers.values()];
+    return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+  };
   canvas.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     sfx.startMusic(world.state.mode === 'chess' ? 'menu' : 'battle');
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (fingers.size >= 2) {
+      gap = fingerGap();
+      dragFrom = null;
+      return;
+    }
     dragFrom = { x: e.clientX, y: e.clientY, moved: false };
   });
   canvas.addEventListener('pointerup', (e) => {
+    fingers.delete(e.pointerId);
+    if (fingers.size < 2) gap = 0;
     const d = dragFrom;
     dragFrom = null;
     // A touch has no hover, so a tap on a target square only previews it. The next tap plays it.
     if (d && !d.moved) void click(e.clientX, e.clientY, e.pointerType === 'touch');
   });
-  canvas.addEventListener('pointercancel', () => {
+  canvas.addEventListener('pointercancel', (e) => {
+    fingers.delete(e.pointerId);
+    if (fingers.size < 2) gap = 0;
     dragFrom = null;
   });
   canvas.addEventListener('pointermove', (e) => {
+    if (fingers.has(e.pointerId)) fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (fingers.size >= 2 && gap > 0) {
+      const d = fingerGap();
+      const [a, b] = [...fingers.values()];
+      renderer.zoomBy(d / gap, (a.x + b.x) / 2, (a.y + b.y) / 2);
+      gap = d;
+      return;
+    }
     if (dragFrom) {
       const dx = e.clientX - dragFrom.x;
       const dy = e.clientY - dragFrom.y;

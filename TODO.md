@@ -125,6 +125,15 @@
 - [x] Title panel is a flat beige card; the nine-slice fill left a light patch inside it
 - [x] `artRect` uses the sim tile for still pieces; a chess piece could not move back to the square it came from
 
+## Owner pass 4: phone zoom, real opening, pixel font (done 2026-12-09)
+
+- [x] Pinch zoom with two fingers on both boards (28-160 px a tile), anchored on the pinch point
+- [x] A tall screen frames the field at 64 px a tile, so pieces are tappable before any zoom
+- [x] Stage 1 starts from the standard opening: both armies complete, white to move
+- [x] Title in Press Start 2P, buttons and links in Silkscreen (OFL 1.1, self-hosted, credited)
+- [x] sim-check plays any quiet white move instead of one fixed bishop line
+- [x] overlap-check asserts pinch out and pinch in change the tile size
+
 ## Still open
 
 - [ ] Board to field is a scene cut inside the glitch, not a pan. If it ever reads as a jump, add a fade.

@@ -66,6 +66,8 @@ export class Renderer {
   private mini = { x: 0, y: 0, w: 0, h: 0 };
   /** Clear strip at the bottom of the field, where the END TURN button lives. */
   private band = 0;
+  /** Player pinch zoom: multiplies the tile size the screen chose. */
+  private zoom = 1;
   /** Ground the army has opened: fog never returns to it. */
   private explored = new Set<string>();
   private puffs: { x: number; y: number; t: number }[] = [];
@@ -103,6 +105,8 @@ export class Renderer {
     const chess = world.state.mode === 'chess';
     // A phone gives the board the whole screen; a desktop leaves room for the frame.
     const narrow = this.w < 720;
+    // A tall screen is a phone in the hand: it trades tiles for a finger-sized tap target.
+    const phone = this.h > this.w + 80;
     if (chess) {
       // The boring board fits the screen; its squares are 48x40, so keep that ratio.
       const availW = this.w - (narrow ? 28 : 110);
@@ -110,10 +114,13 @@ export class Renderer {
       this.cellW = Math.max(30, Math.floor(Math.min(availW / 8, (availH * 1.2) / 8)));
       this.cellH = Math.round(this.cellW / 1.2);
     } else {
-      // The field stays zoomed in. Drag to look around it.
-      const z = Math.round(Math.min(this.w, this.h) / 9 / 8) * 8;
+      // The field stays zoomed in. A phone starts closer, so a piece is a finger wide.
+      const z = Math.round(Math.min(this.w, this.h) / (phone ? 6 : 9) / 8) * 8;
       this.cellW = this.cellH = clamp(z, 56, 88);
     }
+    // A pinch scales whatever the screen picked, on the board and on the field alike.
+    this.cellW = clamp(Math.round(this.cellW * this.zoom), 28, 160);
+    this.cellH = clamp(Math.round(this.cellH * this.zoom), 28, 160);
     this.cell = this.cellH;
     this.u = this.cell / 16;
     // The field keeps a clear strip at the bottom for the one button, so no piece sits under it.
@@ -153,6 +160,19 @@ export class Renderer {
     this.glitch = 1.2;
     this.shake = 14;
     this.flash = 0.85;
+  }
+
+  /** Pinch zoom. The ground under the pinch point stays under it. */
+  zoomBy(factor: number, mx = this.w / 2, my = this.h / 2): void {
+    const f = clamp(factor, 0.5, 2);
+    if (!Number.isFinite(f) || f === 1) return;
+    const wx = (mx - this.ox) / this.cellW;
+    const wy = (my - this.oy) / this.cellH;
+    this.zoom = clamp(this.zoom * f, 0.5, 2.6);
+    this.camX = mx - wx * this.cellW * f;
+    this.camY = my - wy * this.cellH * f;
+    this.camTX = this.camX;
+    this.camTY = this.camY;
   }
 
   /** Drag the camera by a screen delta. */

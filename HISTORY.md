@@ -255,4 +255,27 @@ field screenshots show the card, the buttons and the sprite frames drawn.
 Pages now builds only from this workflow (`build_type: workflow`), so the automatic branch builder can
 no longer publish the unbuilt source over the site.
 
-Next: owner plays a stage on the phone, portrait and landscape.
+### 2026-12-09 — Pinch zoom, a real opening, and pixel type
+
+Goal: the owner could not tap the small pieces on a phone, stage 1 started mid-game, and the menus
+still used a system font.
+
+- **Pinch to zoom.** Two pointers scale the tile size between 28 and 160 px, on the board and on the
+  field. The ground under the pinch point stays under the fingers, and the camera clamp still keeps the
+  map from drifting off screen. One finger still drags; a two-finger gesture never counts as a tap.
+- **Phone framing.** A tall screen (height > width + 80) frames the field at 64 px a tile instead of 56,
+  so a piece is a finger wide before the player touches anything. Small desktop windows keep the old
+  framing.
+- **The real opening.** Stage 1 now spawns the standard starting position: 16 white and 16 black pieces,
+  both back ranks complete, white to move. The old mid-game setup (7 white pieces on odd squares) is
+  gone. `tools/sim-check.ts` no longer moves a bishop four times (a bishop cannot move in the opening);
+  it plays any quiet white move, which the position always has.
+- **Pixel type.** Press Start 2P (CodeMan38) draws the title, Silkscreen (Jason Kottke) draws the buttons
+  and the credits link. Both are SIL OFL 1.1, self-hosted as latin woff2 in `public/fonts/` with their
+  licence files, listed in `assets.manifest.json`, `CREDITS.md` and the in-game credits screen.
+
+Checks: `npx tsc --noEmit`, `npm run build`, `npm run simcheck` (all pass), `node tools/edge-check.mjs`
+8/8, `node tools/overlap-check.mjs` LAYOUT OK with two new assertions (`pinch out zooms in 64 -> 121 px
+a tile`, `pinch in zooms out 121 -> 32`), `node tools/camera-check.mjs` CAMERA OK.
+
+Next: owner pinches on the phone and plays the opening on the board.

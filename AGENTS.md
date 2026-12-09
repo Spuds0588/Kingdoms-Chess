@@ -51,8 +51,11 @@ This is a low-memory development machine. Every task leaves the machine idle:
   Do not leak fantasy UI, HP bars, fog, hazards or field terrain before then.
 - **Every army is chess pieces.** White and black units use the chess pack sprites in every stage. Never
   swap in overworld character sprites; the joke is that the pieces never stop being pieces.
-- **The field stays zoomed in.** One tile is about 80 CSS px. The player drags to look around; the camera
-  never zooms out to fit the whole board.
+- **The field stays zoomed in.** One tile is about 80 CSS px on a desktop and 64 on a phone. The player
+  drags to look around and pinches with two fingers to zoom (28-160 px per tile); the camera never zooms
+  out to fit the whole board on its own.
+- **The game starts at the opening.** Stage 1 is the real starting position: both armies complete, both
+  sides play opening moves. Never start the player mid-game.
 - **The HUD is one button.** Top left: turn and actions. Top right: mute and menu. Bottom right: END TURN.
   No side panel, no unit card, no permanent stage name, no move log.
 - **The title is one button.** KINGDOMS CHESS, NEW GAME, CONTINUE when a save exists, and one CREDITS
@@ -74,6 +77,13 @@ This is a low-memory development machine. Every task leaves the machine idle:
   stage re-fogs the map. Fog is built from cloud sprites, never from flat black squares.
 - **Say nothing.** No cards, captions or toasts during play. The switch from chess to the field is a
   glitch with no explanation. Only the end screens and the relic choice speak.
+
+## Type
+
+Text on the menus is a pixel font, not the system monospace: **Press Start 2P** for the title wordmark,
+**Silkscreen** for buttons, links and end-screen panels. Both are SIL OFL 1.1, self-hosted as latin
+woff2 in `public/fonts/` with their licence files, and credited in `CREDITS.md` and the credits screen.
+The in-game HUD text stays monospace: it reads better at 11 px.
 
 ## Asset rules: pixel art, hand made or packed
 

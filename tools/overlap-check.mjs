@@ -231,6 +231,29 @@ if (piece) {
     const moved = await posOf(piece.id);
     check('phone: second tap plays the move', moved !== before, `${before} -> ${moved}`);
   }
+
+  // Two fingers must zoom the board, so a small screen can buy bigger tap targets.
+  const cdp = await page.createCDPSession();
+  const touch = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points });
+  const cell = () => page.evaluate(() => window.__kc.cam().cell);
+  const start = await cell();
+  await touch('touchStart', [{ x: 150, y: 400, id: 1 }, { x: 240, y: 400, id: 2 }]);
+  await sleep(60);
+  await touch('touchMove', [{ x: 110, y: 400, id: 1 }, { x: 280, y: 400, id: 2 }]);
+  await sleep(120);
+  await touch('touchEnd', []);
+  await sleep(200);
+  const spread = await cell();
+  check('phone: pinch out zooms in', spread > start, `${start} -> ${spread} px per tile`);
+
+  await touch('touchStart', [{ x: 110, y: 400, id: 3 }, { x: 280, y: 400, id: 4 }]);
+  await sleep(60);
+  await touch('touchMove', [{ x: 190, y: 400, id: 3 }, { x: 200, y: 400, id: 4 }]);
+  await sleep(120);
+  await touch('touchEnd', []);
+  await sleep(200);
+  const pinched = await cell();
+  check('phone: pinch in zooms out', pinched < spread, `${spread} -> ${pinched} px per tile`);
 }
 
 check('no console errors', errors.length === 0, errors.slice(0, 2).join(' | '));

@@ -293,3 +293,18 @@
 - [ ] A queen or king still acts three times on the first field: should that scale with the stage too?
 - [ ] Does the knockback on a swept enemy feel right, or does it scatter the line too much?
 - [ ] Are the health circles readable at 64 px tiles on a phone?
+
+## Owner pass 14: recruit relics (done 2026-12-09)
+
+- [x] FORTIFY WALLS: one more rook each stage
+- [x] BUILD CHURCH: one more bishop each stage
+- [x] KNIGHT TRAINING: one more knight each stage
+- [x] BUILD BARRACKS: three more pawns each stage
+- [x] One `RECRUITS` table drives every recruit relic; Peasant Levy is a row in it
+- [x] Recruits join on free ground behind the army, never on the first board
+- [x] `simcheck` covers the four relics and that no two recruits share a square
+
+## Owner pass 14: open questions
+
+- [ ] Ten relics with three offered: is the pool too thin late in a run, or fine for four boards?
+- [ ] Does a recruit relic feel as strong as a stat relic, or should it also add a coin?

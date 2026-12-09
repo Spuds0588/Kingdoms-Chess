@@ -585,5 +585,17 @@ for (const [i] of STAGES.entries()) {
   check('a pawn hits back on the first field', !!res?.ok && foe.hp < before, `${before} -> ${foe.hp}`);
 }
 
+// 9. Recruit relics add the pieces they name, on free ground.
+{
+  const w = new World(1, ['walls', 'church', 'training', 'barracks']);
+  const count = (k: string): number => w.state.units.filter((u) => u.side === 'white' && u.kind === k && u.alive).length;
+  check('fortify walls adds a rook', count('rook') === 3, `${count('rook')} rooks`);
+  check('build church adds a bishop', count('bishop') === 3, `${count('bishop')} bishops`);
+  check('knight training adds a knight', count('knight') === 3, `${count('knight')} knights`);
+  check('build barracks adds three pawns', count('pawn') === 11, `${count('pawn')} pawns`);
+  const alive = w.state.units.filter((u) => u.alive);
+  check('recruits do not stack', new Set(alive.map((u) => `${u.x},${u.y}`)).size === alive.length);
+}
+
 console.log(failed === 0 ? '\nSIM OK' : `\n${failed} FAILED`);
 process.exit(failed === 0 ? 0 : 1);

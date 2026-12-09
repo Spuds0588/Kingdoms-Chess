@@ -1,6 +1,6 @@
 import type { GameState, PieceKind, Side } from './types';
 
-export type RelicId = 'banner' | 'whetstone' | 'thorns' | 'levy' | 'boots' | 'ward';
+export type RelicId = 'banner' | 'whetstone' | 'thorns' | 'levy' | 'boots' | 'ward' | 'walls' | 'church' | 'training' | 'barracks';
 
 export interface Relic {
   id: RelicId;
@@ -16,7 +16,23 @@ export const RELICS: Relic[] = [
   { id: 'levy', name: 'PEASANT LEVY', desc: 'A free pawn joins each stage.', icon: '♟' },
   { id: 'boots', name: 'SWIFT BOOTS', desc: 'One extra action every turn.', icon: '≫' },
   { id: 'ward', name: 'SPIKE WARD', desc: 'Spike traps cannot hurt your army.', icon: '◈' },
+  { id: 'walls', name: 'FORTIFY WALLS', desc: 'One more rook joins each stage.', icon: '♜' },
+  { id: 'church', name: 'BUILD CHURCH', desc: 'One more bishop joins each stage.', icon: '♝' },
+  { id: 'training', name: 'KNIGHT TRAINING', desc: 'One more knight joins each stage.', icon: '♞' },
+  { id: 'barracks', name: 'BUILD BARRACKS', desc: 'Three more pawns join each stage.', icon: '♟' },
 ];
+
+/** Extra pieces a relic adds at the start of every field stage. */
+export const RECRUITS: Partial<Record<RelicId, { kind: PieceKind; n: number }>> = {
+  levy: { kind: 'pawn', n: 1 },
+  walls: { kind: 'rook', n: 1 },
+  church: { kind: 'bishop', n: 1 },
+  training: { kind: 'knight', n: 1 },
+  barracks: { kind: 'pawn', n: 3 },
+};
+
+export const recruits = (state: GameState): { kind: PieceKind; n: number }[] =>
+  state.relics.map((id) => RECRUITS[id as RelicId]).filter((r): r is { kind: PieceKind; n: number } => !!r);
 
 const byId = new Map(RELICS.map((r) => [r.id, r]));
 export const relic = (id: string): Relic => byId.get(id as RelicId) ?? RELICS[0];
@@ -34,4 +50,4 @@ export function relicStats(state: GameState, kind: PieceKind, side: Side): { hp:
 
 export const extraActions = (state: GameState): number => (state.relics.includes('boots') ? 1 : 0);
 export const wardActive = (state: GameState): boolean => state.relics.includes('ward');
-export const hasLevy = (state: GameState): boolean => state.relics.includes('levy');
+

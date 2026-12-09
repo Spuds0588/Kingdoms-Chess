@@ -1,5 +1,5 @@
 import { BISHOP_DIRS, KING_DIRS, KNIGHT_STEPS, KNOCKBACK, LINE_ACTION_CAP, LORD_ACTIONS, PIECES, ROOK_DIRS, SLIDE_RANGE } from './pieces';
-import { extraActions, hasLevy, relicStats, wardActive } from './relics';
+import { extraActions, recruits, relicStats, wardActive } from './relics';
 import { rng } from './rng';
 import { STAGES, terrainFor, type StageDef } from './stages';
 import { key, square, type ActionIntent, type ActionResult, type Coord, type GameState, type MoveOption, type SimEvent, type Side, type Tile, type Unit } from './types';
@@ -65,7 +65,8 @@ export class World {
       });
     });
     this.state = state;
-    if (hasLevy(state) && stageIndex > 0) this.addLevy();
+    // Recruit relics only join the field: the first board stays a real chess opening.
+    if (stageIndex > 0) this.addRecruits();
     if (DEBUG) {
       for (const u of state.units) {
         const t = this.tile(u.x, u.y);
@@ -132,19 +133,27 @@ export class World {
     return Math.max(0, st.actions);
   }
 
-  private addLevy(): void {
-    const king = this.king('white');
-    if (!king) return;
-    for (const [dx, dy] of KING_DIRS) {
-      const x = king.x + dx;
-      const y = king.y + dy;
-      if (this.tile(x, y) && this.isWalkable(x, y) && !this.occupied(x, y)) {
-        const stat = PIECES.pawn;
-        const bonus = relicStats(this.state, 'pawn', 'white');
-        this.state.units.push({ id: this.state.units.length + 1, side: 'white', kind: 'pawn', x, y, hp: stat.hp + bonus.hp, maxHp: stat.hp + bonus.hp, atk: stat.atk + bonus.atk, alive: true, fresh: true });
-        return;
+  /** Relics that add pieces put them on the free ground behind the army. */
+  private addRecruits(): void {
+    for (const r of recruits(this.state)) {
+      for (let i = 0; i < r.n; i++) {
+        const spot = this.freeSpot();
+        if (!spot) return;
+        const stat = PIECES[r.kind];
+        const bonus = relicStats(this.state, r.kind, 'white');
+        this.state.units.push({ id: this.state.units.length + 1, side: 'white', kind: r.kind, x: spot.x, y: spot.y, hp: stat.hp + bonus.hp, maxHp: stat.hp + bonus.hp, atk: stat.atk + bonus.atk, alive: true, fresh: true });
       }
     }
+  }
+
+  /** The first free tile, from the back rows forward. */
+  private freeSpot(): Coord | null {
+    for (let y = this.state.h - 1; y >= 0; y--) {
+      for (let x = 0; x < this.state.w; x++) {
+        if (this.isWalkable(x, y) && !this.occupied(x, y)) return { x, y };
+      }
+    }
+    return null;
   }
 
   /** Every move this piece can make with one action, from the square it stands on. */

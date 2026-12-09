@@ -124,6 +124,11 @@ This is a low-memory development machine. Every task leaves the machine idle:
   crystals and stages only by winning.
 - **The board is generous.** The reveal restores the full white army and a fallen pawn returns beside the
   King every third turn. Do not add attrition without the owner's word.
+- **Relics are the shop.** Ten relics, three offered after each win: Iron Banner, Whetstone, Thorn
+  Crown, Swift Boots, Spike Ward, Peasant Levy, Fortify Walls (+1 rook), Build Church (+1 bishop),
+  Knight Training (+1 knight) and Build Barracks (+3 pawns). A recruit joins on the free ground
+  behind the army at the start of every field stage, never on the first board, and never for the
+  black army. `RECRUITS` in `relics.ts` is the whole table; a new recruit is one row.
 - **Fog is cloud and it never returns.** Fog starts in stage 2 and stays for the rest of the run,
   never on the first field. Explored ground stays explored for the whole stage, and an enemy that
   walks back over explored ground stays visible; sight is a 6-tile square around each white piece.

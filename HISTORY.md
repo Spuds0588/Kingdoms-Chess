@@ -610,3 +610,27 @@ Learned:
 - A swept hit and a direct hit are the same blow; only the direction differs. Sharing `shove()` kept
   the two paths honest.
 - The relic bug was a missing side check, not a stage hook: `relicStats` runs for both armies.
+
+## 2026-12-09 — Owner pass 14: four recruit relics
+
+Goal: the owner asked for more power ups: one more rook, one more bishop, one more knight, and
+three more pawns.
+
+Changes:
+- `RELICS` grows to ten: FORTIFY WALLS (+1 rook), BUILD CHURCH (+1 bishop), KNIGHT TRAINING (+1
+  knight) and BUILD BARRACKS (+3 pawns), each with a chess glyph icon.
+- `RECRUITS` is one table in `relics.ts`: relic id -> piece kind and count. Peasant Levy is a row in
+  it now, so the old `addLevy` special case is gone.
+- `World.addRecruits()` walks the table and puts each piece on the first free tile from the back rows
+  forward (`freeSpot()`), with the usual relic HP and ATK bonuses. It runs on every field stage and
+  never on the first board, so the chess opening stays real.
+- The service worker cache is `kc-v8`.
+
+Checks:
+`tsc`, build, `simcheck` (new: walls adds a rook, church a bishop, training a knight, barracks three
+pawns, and no two recruits share a square), `edge-check` 11/11 with 0 console errors. A screenshot of
+the relic pick at 1280x720 read back three cards with the new chess-glyph icons.
+
+Learned:
+- A recruit is data, not code: the table plus one placement helper covered four relics and removed
+  the levy special case.

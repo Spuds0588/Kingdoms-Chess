@@ -59,13 +59,15 @@ This is a low-memory development machine. Every task leaves the machine idle:
   an edge piece can come out from under the minimap and the HUD.
 - **The game starts at the opening.** Stage 1 is the real starting position: both armies complete, both
   sides play opening moves. Never start the player mid-game.
-- **The HUD is one button.** Top left: turn and actions. Top right: mute and menu. Bottom right: END TURN.
+- **The HUD has two turn buttons.** Top left: turn and actions. Top right: mute and menu. Bottom right:
+  GUARD (only where the rule exists, disabled until a piece can brace) and END TURN.
   No side panel, no unit card, no permanent stage name, no move log. While a queen or king is selected
   the turn line and the pips show that piece's own three actions, so the power is visible.
 - **The title is one button.** KINGDOMS CHESS, NEW GAME, CONTINUE when a save exists, and one CREDITS
   link. No menu bar, no tagline block, no version footer. More words did not make the joke land.
-- **Guard is a stance, set once.** From stage 3, a second tap on the selected piece braces it for one
-  action (a queen or king spends one of its three). A braced piece strikes the first enemy that steps
+- **Guard is a stance, set once.** From stage 3, the GUARD button braces the selected piece for one
+  action (a queen or king spends one of its three). It is a button because a second tap on a piece
+  slipped too easily on a phone. A braced piece strikes the first enemy that steps
   into its eight squares, once per turn, for its own attack and with no knockback. Moving or striking
   drops the stance. A pale blue box and a small mark show a guarded piece. `simcheck` guards the rules:
   the step-in hit, one hit a turn, no hit for an enemy already beside it, and a move that drops it.

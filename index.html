@@ -17,7 +17,7 @@
     <canvas id="board" class="board" aria-label="Kingdoms Chess board"></canvas>
     <div class="crt" aria-hidden="true"></div>
 
-    <!-- battle HUD: turn state, two small tools, one button -->
+    <!-- battle HUD: turn state, two small tools, the two turn buttons -->
     <aside id="hud" class="hud" aria-hidden="true">
       <div class="hud-top">
         <div class="hud-status"><span id="hud-turn">WHITE</span><div id="hud-pips" class="pips"></div></div>
@@ -26,7 +26,10 @@
           <button id="btn-quit" class="btn btn-icon" title="Menu" aria-label="Menu">≡</button>
         </div>
       </div>
-      <button id="hud-end" class="btn btn-end">END TURN</button>
+      <div class="hud-actions">
+        <button id="hud-guard" class="btn btn-end" hidden>GUARD</button>
+        <button id="hud-end" class="btn btn-end">END TURN</button>
+      </div>
     </aside>
 
     <!-- title -->

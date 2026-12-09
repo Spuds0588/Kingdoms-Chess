@@ -415,6 +415,28 @@ Learned:
 - The queen is boxed by her own pawn line at spawn, so her three actions only matter after the line
   opens. That is correct chess, but it means the power is invisible in the first turn of a stage.
 
+### 2026-12-09 — Guard moves to its own button (owner feedback)
+
+Goal: the owner played it and said the second tap on a piece fires by accident. The stance needs a button
+next to END TURN.
+
+- **The button.** `#hud-guard` sits left of `#hud-end` in a `.hud-actions` row, bottom right. The row owns
+the safe-area offsets; the buttons sit static inside it, so END TURN keeps its place when GUARD appears.
+- **When it shows.** Only in battle, only on the field, only where `def.guard` is on (stages 3 and 4). It
+  is disabled unless a white piece is selected that can brace, so a bang on it does nothing wrong.
+- **The tap is gone.** A second tap on the selected piece is a plain re-select again, which is what a
+  player expects. `click()` lost the guard branch; `guardPressed()` owns it.
+- **The line.** The stage 3 card now reads "Select a piece and press GUARD. It strikes the first enemy
+  that steps beside it."
+
+Learned:
+- The guard button must hide, not just disable, outside its stages: a permanent dead button in stage 1
+  would spoil the chess act. `gbtn.hidden` set in `updateHud` is enough with `.btn[hidden]{display:none}`.
+- On a 390 px phone the two buttons fit with 6 px gap and 12 px inset once the mobile `min-width: 160px`
+  on `.btn-end` is overridden for the row (GUARD 92 px, END TURN 122 px).
+- Keeping the disabled button visible on a stage-3 first frame is fine: the row is far below the spawn
+  band, and a steady width stops the two buttons from swapping places.
+
 ### 2026-12-09 — The guard stance, taught in stage 3
 
 Goal: the owner asked for the defend / prepare-attack stance now, taught in a later stage.

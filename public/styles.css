@@ -840,3 +840,37 @@ body.boring .btn-end:disabled {
   bottom: calc(20px + env(safe-area-inset-bottom));
   transform: none;
 }
+
+/* The turn buttons sit together, bottom right. Guard is its own button: a second tap slips too easily. */
+.hud-actions {
+  position: absolute;
+  right: calc(20px + env(safe-area-inset-right));
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  display: flex;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.hud-actions .btn-end {
+  position: static;
+  right: auto;
+  bottom: auto;
+  transform: none;
+}
+
+.btn[hidden] {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .hud-actions {
+    right: calc(12px + env(safe-area-inset-right));
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    gap: 6px;
+  }
+
+  .hud-actions .btn-end {
+    min-width: 0;
+    padding: 10px 14px;
+  }
+}

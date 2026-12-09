@@ -193,9 +193,17 @@
 - [ ] Does the three-action queen or king feel like the power it was meant to be?
 - [ ] The defend / prepare-attack stance is still the v1.2 answer to a piece standing in the open
 
+## Owner pass 9: guard is a button (done 2026-12-09)
+
+- [x] GUARD button beside END TURN; the second tap on a piece no longer braces it
+- [x] The button shows only from stage 3 and only on the field; it is disabled until a picked piece can brace
+- [x] Both buttons share one bottom-right row, so END TURN does not move when GUARD appears
+- [x] The stage 3 intro line and README now name the button
+- [x] `tsc`, build, `simcheck`, `edge-check`, `overlap-check`, `camera-check` and `playtest` all pass
+
 ## Owner pass 8: the guard stance (done 2026-12-09)
 
-- [x] A piece can brace (guard) for one action by tapping it a second time
+- [x] A piece can brace (guard) for one action, from the GUARD button next to END TURN
 - [x] A braced piece strikes the first enemy that steps into its eight squares, once per turn
 - [x] The hit uses the guard's own attack, no knockback, and can kill or win the stage
 - [x] Moving or striking drops the stance; acting does not refund the spent action
@@ -204,7 +212,8 @@
 
 ## Next (owner playtest)
 
-- [ ] Does the second tap on a selected piece feel safe on a phone, or does it fire by accident?
+- [x] Does the second tap on a selected piece feel safe on a phone? No. Owner pass 9 moved guard to a
+      button, because the second tap fired by accident.
 - [ ] Is one guard hit a turn the right strength around the king?
 - [ ] Are two new ideas in stage 3 (hazards and guard) too much for one stage?
 

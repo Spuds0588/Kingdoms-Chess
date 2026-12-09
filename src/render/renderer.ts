@@ -64,7 +64,7 @@ export class Renderer {
   /** The very first framing has nothing to ease from, so it is drawn straight. */
   private launched = false;
   private mini = { x: 0, y: 0, w: 0, h: 0 };
-  /** Clear strip at the bottom of the field, where the END TURN button lives. */
+  /** Clear strip at the bottom of the field, where the turn buttons live. */
   private band = 0;
   /** Player pinch zoom: multiplies the tile size the screen chose. */
   private zoom = 1;
@@ -123,7 +123,7 @@ export class Renderer {
     this.cellH = clamp(Math.round(this.cellH * this.zoom), 28, 160);
     this.cell = this.cellH;
     this.u = this.cell / 16;
-    // The field keeps a clear strip at the bottom for the one button, so no piece sits under it.
+    // The field keeps a clear strip at the bottom for the turn buttons, so no piece sits under them.
     this.band = chess ? 0 : Math.min(76, Math.round(this.h * 0.1));
     const bw = world.state.w * this.cellW;
     const bh = world.state.h * this.cellH;

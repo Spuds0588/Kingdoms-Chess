@@ -160,7 +160,7 @@ export const STAGES: StageDef[] = [
     name: 'THE IRON GATE',
     sub: 'Spiked causeway · Black dug in',
     // The stage that teaches the guard stance. One line, on the card the stage already has.
-    intro: 'Tap a piece twice to set it on guard. It strikes the first enemy that steps beside it.',
+    intro: 'Select a piece and press GUARD. It strikes the first enemy that steps beside it.',
     mode: 'kingdoms',
     w: 10,
     h: 20,

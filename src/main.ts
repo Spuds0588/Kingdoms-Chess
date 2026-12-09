@@ -294,6 +294,23 @@ async function enemyTurn(): Promise<void> {
   }
 }
 
+// Guard is a button of its own: bracing on a second tap slipped too easily on a phone.
+function guardPressed(): void {
+  const u = view.selected !== null ? world.unit(view.selected) : undefined;
+  if (!u || phase !== 'battle' || busy || !world.canGuard(u.id)) return;
+  busy = true;
+  view.moves = [];
+  clearPreview();
+  const res = world.applyAction({ type: 'guard', unitId: u.id, to: { x: u.x, y: u.y } });
+  if (!res.ok) {
+    busy = false;
+    return;
+  }
+  sfx.play('powerup', 0.3);
+  updateHud();
+  void afterEvents(res.events);
+}
+
 function endTurnPressed(): void {
   if (phase !== 'battle' || busy || world.state.status !== 'playing' || world.state.turn !== 'white') return;
   busy = true;
@@ -328,6 +345,10 @@ function updateHud(): void {
   }
 
   ($('hud-end') as HTMLButtonElement).disabled = busy || st.turn !== 'white' || st.status !== 'playing';
+  // The guard button only exists where the rule does, and only for a piece that can brace.
+  const gbtn = $('hud-guard') as HTMLButtonElement;
+  gbtn.hidden = !(phase === 'battle' && st.mode === 'kingdoms' && !!world.def.guard);
+  gbtn.disabled = busy || st.turn !== 'white' || st.status !== 'playing' || !sel || sel.side !== 'white' || !world.canGuard(sel.id);
   $('btn-mute').classList.toggle('off', sfx.muted);
   $('hud').classList.toggle('visible', phase === 'battle');
 }
@@ -468,6 +489,7 @@ function bind(): void {
     startStage();
   });
   $('hud-end').addEventListener('click', endTurnPressed);
+  $('hud-guard').addEventListener('click', guardPressed);
   $('btn-mute').addEventListener('click', () => {
     sfx.setMuted(!sfx.muted);
     updateHud();
@@ -540,18 +562,6 @@ async function click(px: number, py: number, touch = false): Promise<void> {
   // A tall piece leans into the tile above, so read the sprite first, then the tile.
   const u = renderer.unitAtPoint(px, py, world) ?? world.occupied(c.x, c.y) ?? (touch ? nearbyUnit() : undefined);
   if (u && u.side === 'white') {
-    // A second tap on the selected piece braces it. Guard is taught in stage 3.
-    if (view.selected === u.id && world.canGuard(u.id)) {
-      const res = world.applyAction({ type: 'guard', unitId: u.id, to: { x: u.x, y: u.y } });
-      if (res.ok) {
-        sfx.play('powerup', 0.3);
-        view.moves = [];
-        clearPreview();
-        updateHud();
-        void afterEvents(res.events);
-      }
-      return;
-    }
     // Tapping a selected unit again keeps it selected; tapping empty ground puts it down.
     sfx.play('menu', 0.25);
     selectUnit(u.id);

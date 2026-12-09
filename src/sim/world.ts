@@ -101,10 +101,10 @@ export class World {
     return Math.max(1, this.def.actions + (side === 'white' ? extraActions(this.state) : 0));
   }
 
-  /** The guard stance is a later-stage lesson, and it only exists on the field. */
+  /** Guard is a field rule: it exists on every field and never on the chess board. */
   canGuard(id: number): boolean {
     const u = this.unit(id);
-    return !!u && u.alive && !u.guard && !!this.def.guard && this.state.mode === 'kingdoms' && this.actionsLeft(id) > 0;
+    return !!u && u.alive && !u.guard && this.state.mode === 'kingdoms' && this.actionsLeft(id) > 0;
   }
 
   /** How many more actions this piece may take this turn. On the field a queen or king gets three. */

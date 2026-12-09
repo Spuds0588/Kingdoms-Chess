@@ -29,8 +29,6 @@ export interface StageDef {
   floor?: 'meadow' | 'trampled' | 'throne';
   /** Hide the far field until your pieces can see it. */
   fog?: boolean;
-  /** The stage teaches the guard stance. Off in stages 1 and 2. */
-  guard?: boolean;
 }
 
 // Terrain legend: . grass  , stone  d dirt  ~ water (blocks)  ^ spikes  # rock  T tree  % bush  I pillar
@@ -104,7 +102,8 @@ export const STAGES: StageDef[] = [
   {
     name: 'THE CRACKED FIELD',
     sub: 'Open ground · Two actions a turn',
-    intro: 'Trees where the squares were.',
+    // The first field with full freedom: the guard stance is named here.
+    intro: 'Select a piece and press GUARD. It strikes the first enemy that steps beside it.',
     mode: 'kingdoms',
     w: 10,
     h: 20,
@@ -159,8 +158,8 @@ export const STAGES: StageDef[] = [
   {
     name: 'THE IRON GATE',
     sub: 'Spiked causeway · Black dug in',
-    // The stage that teaches the guard stance. One line, on the card the stage already has.
-    intro: 'Select a piece and press GUARD. It strikes the first enemy that steps beside it.',
+    // The guard stance is on every field, so this card is where it is named.
+    intro: 'Spikes bite. Do not end a move on them.',
     mode: 'kingdoms',
     w: 10,
     h: 20,
@@ -169,8 +168,6 @@ export const STAGES: StageDef[] = [
     floor: 'trampled',
     // Fog stays for the rest of the run: every field is scouted, not read off the map.
     fog: true,
-    // Guard is taught here and stays for the throne.
-    guard: true,
     // 20 rows, same fog budget as the field: the causeway is long, the gate is at the far end.
     rows: [
       ',,,,.....#',
@@ -225,7 +222,6 @@ export const STAGES: StageDef[] = [
     ground: '#41333c',
     floor: 'throne',
     fog: true,
-    guard: true,
     // 20 rows: a long hall, so the King's end is still under cloud when the run starts.
     rows: [
       ',,,,,,,,,,',

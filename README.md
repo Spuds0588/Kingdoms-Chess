@@ -38,8 +38,9 @@ npm run playtest  # headless Chrome screenshots into .tmp/
 - A piece may also strike an enemy in one of the eight squares beside it and stay where it stands.
 - A pawn that acts hits every enemy around it, so pawns hold a line instead of feeding one.
 - A queen or a king acts three times in one turn (move or strike); the HUD shows its three actions.
-- From stage 3, select a piece and press GUARD. It strikes the first enemy that steps beside it, once
-  a turn, and moving drops the guard.
+- Once the board cracks, select a piece and press GUARD. It braces in place and strikes the first
+  enemy that steps beside it, once a turn. Moving drops the guard. The button is greyed on the chess
+  board, and its tooltip says why.
 - Tap ground a piece cannot walk on and the game names the blocker (tree, rock, water).
 - Drag the field to look around, and pinch with two fingers to zoom in or out.
 - `Enter` ends your turn, `Escape` clears the selection.

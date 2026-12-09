@@ -415,6 +415,39 @@ Learned:
 - The queen is boxed by her own pawn line at spawn, so her three actions only matter after the line
   opens. That is correct chess, but it means the power is invisible in the first turn of a stage.
 
+### 2026-12-09 — Guard shows up in normal play
+
+Goal: the owner opened the plain preview, played, and never saw a guard action. The last answer was
+that guard hides until stage 3, which is not an answer.
+
+- **Guard is a field rule now.** `StageDef.guard` is gone and `World.canGuard` no longer reads it. Any
+  living piece with an action left can brace on any field, and never on the chess board. That makes the
+  crack of the board the first moment a piece can brace, which is 30 seconds from the title screen.
+- **The button never hides.** `updateHud` shows GUARD in every battle. When it cannot apply it is
+  disabled and its `title` says why: "Guard is a field stance" on the boring board, "Select a piece to
+  brace it" with nothing picked, "That piece is already on guard", "No action left to brace". When it
+  can apply the title says what it does: "Brace: strikes the first enemy that steps beside it".
+- **The lesson moved.** The stage 2 card now names guard (it was on the stage 3 card). Stage 3 keeps its
+  own idea and reads "Spikes bite. Do not end a move on them."
+- **The boring board rides 26 px high.** With a second button in the bottom right row, the greyed GUARD
+  covered the `h` file label. The board now sits high enough that all eight labels stay clear.
+
+How it was checked, from `http://127.0.0.1:5174/` with no query string, in a headed Chromium window:
+NEW GAME, four real pawn moves clicked on the canvas, wait out the reveal, then click the army until the
+button wakes. Read back from the page: chess shows GUARD disabled with "Guard is a field stance"; the
+field shows "Select a piece to brace it"; after picking a rook it reads "Brace: strikes the first enemy
+that steps beside it" and is enabled; pressing it spends the action and the title becomes "That piece is
+already on guard" after the enemy turn. Screenshots at each step showed no ring under any piece on
+either board, the gold selection box, and the orange move markers during the enemy turn's telegraph.
+
+Learned:
+- Hiding a control until a stage flag is easy; the player reads a missing control as a missing feature.
+  A greyed control with a one-line reason costs one ternary and answers the question.
+- The sim flag `guard` was also the reason guard could not be tested from a normal run. Deleting the
+  flag made the rule simpler than the gate was.
+- One extra button moved the boring board's file labels under it. `overlap-check` only looks at pieces,
+  not at the labels drawn on the canvas, so this needed eyes on a screenshot.
+
 ### 2026-12-09 — The unit rings are gone
 
 Goal: the owner said the circle animation under every piece is annoying and adds nothing.

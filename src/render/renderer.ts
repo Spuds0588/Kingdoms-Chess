@@ -139,7 +139,8 @@ export class Renderer {
     this.camX = overX ? clamp(this.camX, this.w - bw - padX, padX) : 0;
     this.camY = overY ? clamp(this.camY, vh - bh - padY, padY) : 0;
     this.ox = overX ? this.camX : (this.w - bw) / 2;
-    this.oy = overY ? this.camY : (vh - bh) / 2;
+    // The boring board rides high, so its file labels stay clear of the turn buttons at the bottom right.
+    this.oy = overY ? this.camY : (vh - bh) / 2 - (chess ? 26 : 0);
   }
 
   /** Screen centre of a tile. Used by the QA harness only. */

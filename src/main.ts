@@ -345,10 +345,12 @@ function updateHud(): void {
   }
 
   ($('hud-end') as HTMLButtonElement).disabled = busy || st.turn !== 'white' || st.status !== 'playing';
-  // The guard button only exists where the rule does, and only for a piece that can brace.
+  // Guard is always on screen in battle, so a player never wonders if it exists. The title says
+  // what it does, and why it is grey when it is grey.
   const gbtn = $('hud-guard') as HTMLButtonElement;
-  gbtn.hidden = !(phase === 'battle' && st.mode === 'kingdoms' && !!world.def.guard);
+  gbtn.hidden = phase !== 'battle';
   gbtn.disabled = busy || st.turn !== 'white' || st.status !== 'playing' || !sel || sel.side !== 'white' || !world.canGuard(sel.id);
+  gbtn.title = st.mode !== 'kingdoms' ? 'Guard is a field stance' : !sel || sel.side !== 'white' ? 'Select a piece to brace it' : sel.guard ? 'That piece is already on guard' : world.canGuard(sel.id) ? 'Brace: strikes the first enemy that steps beside it' : 'No action left to brace';
   $('btn-mute').classList.toggle('off', sfx.muted);
   $('hud').classList.toggle('visible', phase === 'battle');
 }

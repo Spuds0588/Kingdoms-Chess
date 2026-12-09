@@ -193,6 +193,19 @@
 - [ ] Does the three-action queen or king feel like the power it was meant to be?
 - [ ] The defend / prepare-attack stance is still the v1.2 answer to a piece standing in the open
 
+## Owner pass 11: guard is reachable in normal play (done 2026-12-09)
+
+- [x] Guard is no longer gated behind a stage flag: it is a field rule on every field, from the reveal
+- [x] The GUARD button is on screen in every battle, so the player never wonders if it exists
+- [x] On the chess board it shows greyed with the title "Guard is a field stance"
+- [x] The tooltip states what the button does and why it is grey; the stage 2 card names guard
+- [x] The boring board rides 26 px high so its file labels clear the turn buttons
+- [x] From the bare root URL, a headed session played the opening, cracked the board, braced a rook and
+      read back "That piece is already on guard" from the HUD, with screenshots
+- [x] `tsc`, build, `simcheck` (the first field can guard, the chess board refuses), `edge-check`,
+      `overlap-check`, `camera-check` and `playtest` pass
+- [ ] Owner: does the greyed GUARD on the boring board spoil the reveal? One line hides it until the crack.
+
 ## Owner pass 10: no rings under pieces (done 2026-12-09)
 
 - [x] The animated magic circle under every piece is gone, on both boards

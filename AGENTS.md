@@ -60,14 +60,17 @@ This is a low-memory development machine. Every task leaves the machine idle:
 - **The game starts at the opening.** Stage 1 is the real starting position: both armies complete, both
   sides play opening moves. Never start the player mid-game.
 - **The HUD has two turn buttons.** Top left: turn and actions. Top right: mute and menu. Bottom right:
-  GUARD (only where the rule exists, disabled until a piece can brace) and END TURN.
+  GUARD and END TURN. GUARD is on screen for every battle, so nobody has to wonder if the feature
+  exists; it greys out with a one-line `title` reason (chess board, no piece picked, already braced,
+  no action left). On the boring board the board rides 26 px high so its file labels stay clear.
   No side panel, no unit card, no permanent stage name, no move log. While a queen or king is selected
   the turn line and the pips show that piece's own three actions, so the power is visible.
 - **The title is one button.** KINGDOMS CHESS, NEW GAME, CONTINUE when a save exists, and one CREDITS
   link. No menu bar, no tagline block, no version footer. More words did not make the joke land.
-- **Guard is a stance, set once.** From stage 3, the GUARD button braces the selected piece for one
-  action (a queen or king spends one of its three). It is a button because a second tap on a piece
-  slipped too easily on a phone. A braced piece strikes the first enemy that steps
+- **Guard is a stance, set once, and it is a field rule from the reveal on.** The GUARD button braces
+  the selected piece for one action (a queen or king spends one of its three). It is a button because a
+  second tap on a piece slipped too easily on a phone. It works on every field stage and never on the
+  chess board. A braced piece strikes the first enemy that steps
   into its eight squares, once per turn, for its own attack and with no knockback. Moving or striking
   drops the stance. A pale blue box and a small mark show a guarded piece. `simcheck` guards the rules:
   the step-in hit, one hit a turn, no hit for an enemy already beside it, and a move that drops it.
@@ -79,8 +82,8 @@ This is a low-memory development machine. Every task leaves the machine idle:
   a hidden rule. Layout must fit 390x844 portrait and 844x390 landscape, and HUD edges use
   `env(safe-area-inset-*)` for notches and home bars.
 - **One new idea per stage.** Stage 1: the field, HP and a second action, with no fog: the first field
-  teaches movement. Stage 2: fog of war and obstacles. Stage 3: hazards and the guard stance. Stage 4:
-  the 32 HP boss King. Nothing else joins the rules without a design note.
+  teaches movement, and it is the first place a piece can brace. Stage 2: fog of war and obstacles.
+  Stage 3: hazards. Stage 4: the 32 HP boss King. Nothing else joins the rules without a design note.
 - **The field has its own rules.** A pawn walks and strikes in all eight directions, and when it acts
   it also hits every enemy in the eight squares around it: a pawn is a threat, not free food. A knight
   walks a true L of three tiles and tramples every enemy on the road; it takes the L road that holds
@@ -112,7 +115,7 @@ This is a low-memory development machine. Every task leaves the machine idle:
   box on the tile. The owner read the animated magic circles as noise, so the field stays quiet.
 - **Say nothing.** No cards, captions or toasts during play. The switch from chess to the field is a
   glitch with no explanation. Only the end screens, the relic choice and the stage intro cards speak;
-  the stage 3 card is where the guard stance is taught.
+  the stage 2 card is where the guard stance is named, and the GUARD button's `title` says what it does.
 
 ## Type
 

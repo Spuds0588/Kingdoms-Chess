@@ -174,10 +174,11 @@ for (const [i, def] of STAGES.entries()) {
   const g = w.state.units.find((u) => u.kind === 'bishop' && u.side === 'white')!;
   g.x = 5;
   g.y = 12;
-  check('stage 3 offers guard', w.canGuard(g.id));
+  check('a field piece can guard', w.canGuard(g.id));
+  check('the first field can guard too', new World(1).canGuard(1));
   const set = w.applyAction({ type: 'guard', unitId: g.id, to: { x: 5, y: 12 } });
   check('a piece can be set on guard', set.ok && !!w.unit(g.id)!.guard);
-  check('stage 2 refuses guard', !new World(1).applyAction({ type: 'guard', unitId: 1, to: { x: 1, y: 19 } }).ok);
+  check('the chess board refuses guard', !new World(0).applyAction({ type: 'guard', unitId: 1, to: { x: 1, y: 7 } }).ok);
 
   const foes = w.state.units.filter((u) => u.kind === 'pawn' && u.side === 'black');
   foes[0].x = 5;

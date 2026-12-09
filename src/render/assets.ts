@@ -81,7 +81,21 @@ export const chessFile = (kind: PieceKind): string => `${BASE}${FILES[chessKey(k
  * 16 px floor cells from TilesetFloor, as [column, row] on the 16 px grid. Each floor names the
  * ground, the track over it, the dressed stone, and the water that runs through it.
  */
-export type FloorSet = { grass: [number, number][]; dirt: [number, number][]; stone: [number, number][]; water: [number, number][] };
+/**
+ * A worn track, as the pack lays it out: one 4x4 block where the column says which sides carry the
+ * track in and out, and the row says the same for the top and bottom. Four ways each way, so the
+ * block holds all sixteen joins and a road turns on its own.
+ */
+export type RoadSet = { col: number; row: number };
+
+export type FloorSet = {
+  grass: [number, number][];
+  dirt: [number, number][];
+  stone: [number, number][];
+  water: [number, number][];
+  /** A floor with grass beside its track names the turned pieces. A solid floor has none. */
+  road?: RoadSet;
+};
 const WATER: [number, number][] = [[0, 22], [1, 22], [4, 22], [5, 22], [8, 22], [9, 22]];
 
 export const FLOOR_ART: Record<'meadow' | 'trampled' | 'throne' | 'island' | 'ship', FloorSet> = {
@@ -90,6 +104,8 @@ export const FLOOR_ART: Record<'meadow' | 'trampled' | 'throne' | 'island' | 'sh
     dirt: [[1, 9], [3, 9], [5, 10], [7, 10]],
     stone: [[1, 23], [3, 23], [5, 24], [7, 23]],
     water: WATER,
+    // The track block: columns 0-3 by left/right join, rows 7-10 by top/bottom join.
+    road: { col: 0, row: 7 },
   },
   trampled: {
     grass: [[11, 12], [12, 12], [13, 12], [14, 12], [15, 12]],
@@ -109,6 +125,7 @@ export const FLOOR_ART: Record<'meadow' | 'trampled' | 'throne' | 'island' | 'sh
     dirt: [[1, 9], [2, 9], [3, 9], [5, 10]],
     stone: [[1, 23], [2, 23], [3, 23], [5, 24]],
     water: WATER,
+    road: { col: 0, row: 7 },
   },
   // The iron fleet: brown decks, plank walks, pale stone and the same sea.
   ship: {

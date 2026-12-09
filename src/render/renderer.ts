@@ -1,4 +1,4 @@
-import { BOARD, FLOOR_ART, IMG, PIECE_ART, PROP_ART, chessKey, type AssetKey } from './assets';
+import { BOARD, FLOOR_ART, IMG, PIECE_ART, PROP_ART, chessKey, type AssetKey, type RoadSet } from './assets';
 import { key, type Coord, type MoveOption, type PieceKind, type Side, type SimEvent, type Unit } from '../sim/types';
 import type { World } from '../sim/world';
 
@@ -711,27 +711,37 @@ export class Renderer {
       }
     }
 
-    // Props behind the units.
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        const t = world.tile(x, y);
-        if (!t?.prop) continue;
-        this.drawProp(t.prop, x, y, now, y < ins ? rowDy : 0);
-      }
-    }
-
     // Fog hides ground the army has not opened. Explored ground stays explored, so an enemy that
-    // walks back over old ground stays visible.
+    // walks back over old ground stays visible. It goes down before the props, so a tree in the cloud
+    // stays hidden with the ground it stands on.
     const fogged = !!world.def.fog && world.state.mode === 'kingdoms';
     const fog = fogged ? world.visible() : null;
     if (fog) this.drawFog(world, fog, now);
     this.drawHints(world, view, now);
 
-    const hidden = (u: Unit): boolean => fogged && u.side !== 'white' && !this.explored.has(key(u.x, u.y));
-    const units = world.state.units.filter((u) => u.alive && !hidden(u)).sort((a, b) => this.drawPos(a).y - this.drawPos(b).y);
+    // Ground props and living pieces take one order: what stands lower covers what stands behind it,
+    // so a tree canopy hides the piece under it and a piece in front of the trunk covers the trunk.
     // The row insert: the pieces on the new rows ride their ground back, then up into place.
+    const hidden = (u: Unit): boolean => fogged && u.side !== 'white' && !this.explored.has(key(u.x, u.y));
     const court = world.def.kingdom?.color;
-    for (const u of units) {
+    type DrawItem = { y: number; x?: number; prop?: string; unit?: Unit };
+    const items: DrawItem[] = [];
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const t = world.tile(x, y);
+        if (!t?.prop || (fogged && !this.explored.has(key(x, y)))) continue;
+        items.push({ y, x, prop: t.prop });
+      }
+    }
+    for (const u of world.state.units) if (u.alive && !hidden(u)) items.push({ y: this.drawPos(u).y, unit: u });
+    items.sort((a, b) => a.y - b.y || (a.prop ? -1 : 1));
+    for (const it of items) {
+      if (it.prop !== undefined && it.x !== undefined) {
+        this.drawProp(it.prop, it.x, it.y, now, it.y < ins ? rowDy : 0);
+        continue;
+      }
+      const u = it.unit;
+      if (!u) continue;
       const looked = u.id === view.selected || (!!view.hover && view.hover.x === u.x && view.hover.y === u.y);
       this.drawUnit(u, now, looked, u.y < ins ? rowDy : 0, court);
     }
@@ -910,6 +920,8 @@ export class Renderer {
     if (stone || carpet) {
       // Recoloured strips: grey flagstones for the gate and the hall, red carpet for the throne.
       ctx.drawImage((stone ? IMG.floorStone : IMG.floorCarpet) as HTMLImageElement, (s % 5) * 16, 0, 16, 16, px, py, c, c);
+    } else if (t.terrain === 'dirt' && set.road) {
+      this.drawRoad(world, x, y, px, py, set.road);
     } else {
       const cells = t.terrain === 'dirt' ? set.dirt : set.grass;
       const [fc, fr] = cells[s % cells.length];
@@ -923,6 +935,22 @@ export class Renderer {
       const fx = (s % 2) * 16;
       ctx.drawImage(IMG.spikes, fx, 0, 16, 16, px, py, c, c);
     }
+  }
+
+  /**
+   * A worn track turns to fit its neighbours. The pack's block is four columns by four rows: the
+   * column is the join on the left and the right, the row is the join on the top and the bottom.
+   */
+  private drawRoad(world: World, x: number, y: number, px: number, py: number, road: RoadSet): void {
+    const ctx = this.ctx;
+    const img = IMG.floorTiles;
+    if (!img) return;
+    const tracks = (dx: number, dy: number): boolean => world.tile(x + dx, y + dy)?.terrain === 'dirt';
+    // Both or neither joins share an edge; one join takes the middle of the block on each axis.
+    const edge = (a: boolean, b: boolean): number => (a === b ? (a ? 1 : 3) : a ? 2 : 0);
+    const col = road.col + edge(tracks(-1, 0), tracks(1, 0));
+    const row = road.row + edge(tracks(0, -1), tracks(0, 1));
+    ctx.drawImage(img, col * 16, row * 16, 16, 16, px, py, this.cell, this.cell);
   }
 
   private drawProp(prop: PieceKind | string, x: number, y: number, now: number, dy = 0): void {

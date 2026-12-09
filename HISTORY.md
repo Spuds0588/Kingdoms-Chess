@@ -1120,3 +1120,37 @@ by 3.9 s.
 
 Not built, on purpose: the rogue AI courts. It is a story for the late stages and a change to the
 stage list, so it waits for the owner to say go.
+
+## 2026-12-09 — Owner pass 31: trees that cover, and a road that turns
+
+Goal: the owner saw enemy pieces drawn over things that should hide them, and a path built from road
+sprites laid side by side instead of turned to run along the road. They asked me to look at the
+author's pack again.
+
+Findings, from the pack itself:
+- The floor sheet holds a 4x4 track block. Its column is the join on the left and right, its row is
+  the join on the top and bottom, so the sixteen squares cover every join a one-tile road can make.
+  The game was picking dirt squares at random from two different rows, which put a band that crosses
+  the tile into a road that runs down it.
+- Props were all drawn before every piece ("props behind the units"), so a tree could never cover a
+  piece standing behind it.
+
+Changes:
+- `FloorSet.road` is now the block origin. `drawRoad` reads its four neighbours and takes the square
+  for that join, so a road runs along itself, corners and two-wide tracks included, with no seams.
+  The meadow and island floors use it; the solid floors (trampled, throne, ship) keep their fill.
+- Ground props and living pieces are drawn in one order, sorted by the row they stand on: a tree
+  canopy hides the piece behind it, and a piece in front of the trunk covers the trunk. On a tie the
+  prop goes first.
+- Fog now goes down before the props and hides them with the ground they stand on, so a tree in the
+  cloud does not pop out of it.
+- Service worker cache is `kc-v25`.
+
+Checks:
+`tsc`, build, `simcheck` SIM OK, `behaviourcheck` BEHAVIOUR OK, `overlap-check` LAYOUT OK,
+`edge-check` 11/11, `camera-check` CAMERA OK, 0 console errors. Read back a field frame: the road is
+one continuous worn track from the top of the field to the bottom, and a pawn behind a tree shows only
+its head above the canopy.
+
+Open: the owner also said some pieces "should just be an outline". Not changed, because I do not know
+which case they mean. Ask.

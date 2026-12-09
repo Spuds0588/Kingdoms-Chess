@@ -288,12 +288,18 @@ function showMap(): void {
 
 // ---------- reveal ----------
 
-// No card, no caption: the board just falls apart and something else is underneath.
+// The program announces a patch it never asked for, then the board breaks up into the world below.
 async function runReveal(): Promise<void> {
   if (revealShown) return;
   revealShown = true;
   busy = true;
   sfx.play('explosion', 0.6);
+  // The one card the game ever shows: an update nobody asked for, from nobody it knows.
+  const pop = $('update-pop');
+  pop.classList.add('on');
+  sfx.play('powerup', 0.4);
+  await sleep(1900);
+  pop.classList.remove('on');
   // The frame stops where it is, so the derez never pans: the blocks do the work.
   renderer.holdFrame();
   setBodyMode(false);
@@ -304,7 +310,7 @@ async function runReveal(): Promise<void> {
   sfx.play('powerup', 0.5);
   // The board stops pretending: the stage's own song starts with the field.
   sfx.startMusic(stageTrack());
-  await sleep(2100);
+  await sleep(2900);
   updateHud();
   // The one thing the field never says on its own. It shows once, when the turn comes back.
   goalPending = true;

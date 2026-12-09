@@ -239,6 +239,11 @@ await sleep(400);
 await derez.evaluate(() => {
   void window.__kc.reveal();
 });
+const update = await derez.evaluate(() => {
+  const el = document.getElementById('update-pop');
+  return { on: el.classList.contains('on'), text: el.textContent ?? '' };
+});
+check('an unexpected update pops up first', update.on && update.text.includes('UNEXPECTED UPDATE'), update.on ? 'shown' : 'not shown');
 // Steps only, in the order they happen: 1,2,4,8,16 out and 8,4,2,1 back in.
 const trace = [];
 for (let i = 0; i < 70; i++) {

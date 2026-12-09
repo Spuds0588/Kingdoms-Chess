@@ -948,6 +948,74 @@ body.boring .hud-steps {
   50% { opacity: 0.4; }
 }
 
+/* An old shareware dialog: the program says it is being patched before the board comes apart. */
+.update-pop {
+  position: fixed;
+  left: 50%;
+  top: 44%;
+  transform: translate(-50%, -50%) scale(0.96);
+  width: min(420px, calc(100vw - 32px));
+  padding: 0 0 14px;
+  background: #14110d;
+  border: 3px solid #0a0908;
+  box-shadow: inset 0 0 0 2px #453c30, 0 18px 40px rgba(0, 0, 0, 0.6);
+  font-family: 'Silkscreen', ui-monospace, monospace;
+  color: #f4efe2;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms ease, transform 140ms ease;
+  z-index: 30;
+}
+
+.update-pop.on {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.update-head {
+  display: flex;
+  justify-content: space-between;
+  padding: 5px 10px;
+  background: #e07b39;
+  color: #1c1005;
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+
+.update-x {
+  opacity: 0.7;
+}
+
+.update-title {
+  margin: 16px 14px 8px;
+  font-family: 'Press Start 2P', ui-monospace, monospace;
+  font-size: 15px;
+  line-height: 1.5;
+  letter-spacing: 1px;
+  color: #f6c98f;
+}
+
+.update-body {
+  margin: 0 18px 10px;
+  font-size: 12px;
+  line-height: 1.6;
+  opacity: 0.92;
+}
+
+.update-ver {
+  margin: 0;
+  font-size: 10px;
+  letter-spacing: 1px;
+  opacity: 0.6;
+}
+
+@media (max-width: 640px) {
+  .update-title {
+    font-size: 12px;
+  }
+}
+
 /* A quiet note when the turn comes back, so a player who saw nothing still knows it is theirs. */
 .turn-note {
   position: absolute;

@@ -35,6 +35,8 @@
 - [x] Fog of war on the revealed field, so the player fights forward
 - [x] Hover shows hit damage, a skull for a kill, and a red arrow on every enemy that can answer the square
 - [x] Slower mechanic ladder: 1 field + fog, 2 actions + obstacles, 3 hazards, 4 boss
+- [x] Pass 30: the stage one crack opens with an UNEXPECTED UPDATE card, then a slower derez
+- [ ] Story idea (owner, pass 30): a rogue AI keeps patching this dead shareware game. Late courts could be hacked or glitchy. The update card in the stage one crack is the first hint. Needs the owner to choose the stages before any work.
 - [x] Pass 29: phone HUD fixed: the field fills the screen and the minimap keeps clear of the bars
 - [x] Pass 28: stage one changes over with a SNES derez and rerez, no shatter or fade
 - [x] Pass 27: the campaign map is a line of numbered squares that curves in an S

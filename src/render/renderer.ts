@@ -41,11 +41,11 @@ interface FloatText {
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v));
 
 /** The crack, in ms: the board breaks into blocks, one beat of blocks, then the world rerezzes. */
-const R_OUT = 520;
-const R_HOLD = 140;
-const R_IN = 620;
+const R_OUT = 760;
+const R_HOLD = 200;
+const R_IN = 900;
 const R_ROWS = R_OUT + R_HOLD;
-const R_ROWS_MS = 640;
+const R_ROWS_MS = 720;
 /** The widest block of the derez, in CSS px. */
 const DEREZ_MAX = 16;
 
@@ -365,7 +365,7 @@ export class Renderer {
     }
     if (this.revealOn) {
       this.revealMs += dt;
-      if (this.revealMs > 2600) {
+      if (this.revealMs > 3200) {
         this.revealOn = false;
         this.crackHold = false;
         // The crack is over where it stood, so the camera needs no catch-up pan.

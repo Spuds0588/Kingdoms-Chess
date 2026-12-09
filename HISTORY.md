@@ -1096,3 +1096,27 @@ Learned:
 - Two layers that measure the screen differently (canvas from the visual viewport, HUD from the layout
   viewport) drift apart on a phone. Measure one box and share it.
 - A layout rule written for the old two-row bottom bar outlives it and hides in plain sight.
+
+## 2026-12-09 — Owner pass 30: the program says it is updating
+
+Goal: the owner wants a pop-up that says "unexpected update" before the stage one derez, and the derez
+a little slower. They also floated a story: a rogue AI patching a dead shareware game, with hacked,
+glitchy enemy courts late in the run.
+
+Changes:
+- A shareware-style card, `#update-pop`: a SYSTEM title bar, UNEXPECTED UPDATE, "An unsigned patch is
+  rewriting the board." and "v1.1 · install 47%". It shows for 1.9 s at the start of the crack, then
+  the board breaks up.
+- The derez is slower: 760 ms out, 200 ms held, 900 ms back in, and the rows open over 720 ms. The
+  renderer gives the crack 3.2 s before it lets the camera free.
+- `behaviour-check` asserts the update card is up when the crack starts.
+- Service worker cache is `kc-v24`.
+
+Checks:
+`tsc`, build, `simcheck` SIM OK, `behaviourcheck` BEHAVIOUR OK, `overlap-check` LAYOUT OK,
+`edge-check` 11/11, `camera-check` CAMERA OK, 0 console errors. Read back a real stage one crack: the
+update card over the chessboard at 0.9 s and 1.5 s, then the picture in 4 px blocks at 2.4 s, clear again
+by 3.9 s.
+
+Not built, on purpose: the rogue AI courts. It is a story for the late stages and a change to the
+stage list, so it waits for the owner to say go.

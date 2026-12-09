@@ -1,5 +1,41 @@
 const BASE = import.meta.env.BASE_URL;
 
+export type Track = 'menu' | 'stage1' | 'stage2' | 'stage3' | 'stage4';
+
+/** Every track, and the artist to thank for it. The credits panel reads this table. */
+export const MUSIC: Record<Track, { title: string; artist: string; url: string; pack: string }> = {
+  menu: {
+    title: 'Story (Short)',
+    artist: 'Pixel-boy and AAA',
+    url: 'https://pixel-boy.itch.io/ninja-adventure-asset-pack',
+    pack: 'Ninja Adventure Asset Pack',
+  },
+  stage1: {
+    title: 'Stage 1',
+    artist: 'Juhani Junkala (SubspaceAudio)',
+    url: 'https://subspaceaudio.itch.io/indie-game-music-loops',
+    pack: 'Chiptune Adventures',
+  },
+  stage2: {
+    title: 'Stage 2',
+    artist: 'Juhani Junkala (SubspaceAudio)',
+    url: 'https://subspaceaudio.itch.io/indie-game-music-loops',
+    pack: 'Chiptune Adventures',
+  },
+  stage3: {
+    title: 'Stage Select',
+    artist: 'Juhani Junkala (SubspaceAudio)',
+    url: 'https://subspaceaudio.itch.io/indie-game-music-loops',
+    pack: 'Chiptune Adventures',
+  },
+  stage4: {
+    title: 'Boss Fight',
+    artist: 'Juhani Junkala (SubspaceAudio)',
+    url: 'https://subspaceaudio.itch.io/indie-game-music-loops',
+    pack: 'Chiptune Adventures',
+  },
+};
+
 /** Thin wrapper over HTMLAudio: real pack samples, one element per hit so cues can overlap. */
 export class Sfx {
   muted = false;
@@ -21,7 +57,7 @@ export class Sfx {
     void a.play().catch(() => {});
   }
 
-  startMusic(track: 'menu' | 'battle'): void {
+  startMusic(track: Track): void {
     if (this.track === track && this.music && !this.music.paused) return;
     this.track = track;
     this.music?.pause();

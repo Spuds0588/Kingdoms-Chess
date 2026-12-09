@@ -1,4 +1,4 @@
-import { Sfx } from './audio/sfx';
+import { MUSIC, Sfx, type Track } from './audio/sfx';
 import { IMG, PIECE_ART, chessKey, loadAssets } from './render/assets';
 import { Renderer, type ViewState } from './render/renderer';
 import { chooseAction } from './sim/ai';
@@ -61,6 +61,25 @@ function showScreen(name: (typeof SCREENS)[number] | null): void {
   $('hud').classList.toggle('visible', phase === 'battle');
 }
 
+/** One song per stage: the chess board keeps the old menu loop until the reveal. */
+const stageTrack = (): Track => `stage${stageIndex + 1}` as Track;
+
+function fillMusicCredit(): void {
+  const line = (id: string, t: Track): void => {
+    const m = MUSIC[t];
+    const el = $(id);
+    el.textContent = `${m.title} — `;
+    const a = document.createElement('a');
+    a.href = m.url;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.textContent = m.artist;
+    el.append(a, ` · ${m.pack}, CC0 1.0`);
+  };
+  line('music-stage', stageTrack());
+  line('music-menu', 'menu');
+}
+
 function setBodyMode(boring: boolean): void {
   document.body.classList.toggle('boring', boring);
   document.body.classList.toggle('kingdoms', !boring);
@@ -84,7 +103,7 @@ function startStage(): void {
   revealShown = false;
   busy = true;
   setBodyMode(world.state.mode === 'chess');
-  sfx.startMusic(world.state.mode === 'chess' ? 'menu' : 'battle');
+  sfx.startMusic(world.state.mode === 'chess' ? 'menu' : stageTrack());
 
   // Every board opens straight into the fight. No card, no title, no announcement.
   beginBattle();
@@ -261,6 +280,8 @@ async function runReveal(): Promise<void> {
   renderer.reset(world);
   renderer.shatter();
   sfx.play('powerup', 0.5);
+  // The board stops pretending: the stage's own song starts with the field.
+  sfx.startMusic(stageTrack());
   await sleep(900);
   updateHud();
 }
@@ -476,7 +497,7 @@ function bind(): void {
   };
   canvas.addEventListener('pointerdown', (e) => {
     e.preventDefault();
-    sfx.startMusic(world.state.mode === 'chess' ? 'menu' : 'battle');
+    sfx.startMusic(world.state.mode === 'chess' ? 'menu' : stageTrack());
     fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (fingers.size >= 2) {
       gap = fingerGap();
@@ -553,10 +574,12 @@ function bind(): void {
   });
   $('btn-credits').addEventListener('click', () => {
     phase = 'credits';
+    fillMusicCredit();
     showScreen('credits');
   });
   $('btn-victory-credits').addEventListener('click', () => {
     phase = 'credits';
+    fillMusicCredit();
     showScreen('credits');
   });
   $('btn-credits-back').addEventListener('click', () => {

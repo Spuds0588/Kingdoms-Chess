@@ -58,6 +58,7 @@ All art comes from two free pixel-art packs, used with thanks:
 
 - **Ninja Adventure Asset Pack** — Pixel-boy and AAA · CC0 1.0 · <https://pixel-boy.itch.io/ninja-adventure-asset-pack>
 - **Chess pieces and board** — FromEarthDev · <https://fromearthdev.itch.io/chess>
+- **Stage music** — Juhani Junkala (SubspaceAudio), "Chiptune Adventures" · CC0 1.0 · <https://subspaceaudio.itch.io/indie-game-music-loops>
 
 No AI-generated art. Full list in [CREDITS.md](CREDITS.md).
 

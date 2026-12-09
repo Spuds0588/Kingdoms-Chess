@@ -703,3 +703,30 @@ Learned:
   guarded square" is wrong; the honest check is "never past it".
 - The enemy turn overwrites the turn note within a second, so a check must read the note in the same
   tick as the end turn.
+
+## 2026-12-09 — Owner pass 17: one song per stage
+
+Goal: the owner asked for more adventure music, a different song for each stage, and a credit in the
+menu modal that links to the artist's music page for the stage the player is on.
+
+Changes:
+- New music: Juhani Junkala's CC0 "Chiptune Adventures" pack from OpenGameArt. Four tracks, one per
+  stage: Stage 1, Stage 2, Stage Select (the iron gate) and Boss Fight (the throne room). Re-encoded
+  to Ogg Vorbis q2, about 2.2 MB in total, at `public/audio/music/stage1..4.ogg`.
+- `sfx.ts` has a `Track` type and a `MUSIC` table (title, artist, link, pack). `startMusic` takes a
+  track. The chess board keeps the old menu loop until the reveal, then the stage song starts.
+- The credits panel has a "Stage music" line and a "Menu music" line. Both are filled when the panel
+  opens, with the artist name as a link to their music page.
+- CREDITS.md and README list the new artist and the track-to-stage table.
+- Service worker cache is `kc-v11`.
+
+Checks:
+`tsc`, build, `simcheck`, `behaviourcheck`, `overlap-check`, `edge-check` all pass with 0 console
+errors. A browser run read the fetched audio per stage: stage 1 plays `menu.ogg` in the chess phase
+and `stage1.ogg` after the reveal; stages 2, 3 and 4 play `stage2.ogg`, `stage3.ogg` and
+`stage4.ogg`. The credits panel read back "Stage 1 — Juhani Junkala (SubspaceAudio) · Chiptune
+Adventures, CC0 1.0" with the itch.io link.
+
+Learned:
+- `new Audio()` elements never enter the DOM, so a check cannot query them. The resource timing
+  entries do list the fetched file, which is enough to prove which track played.

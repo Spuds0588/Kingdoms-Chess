@@ -6,6 +6,7 @@ Kingdoms Chess uses these free asset packs. Thank you to the artists.
 | --- | --- | --- | --- |
 | Ninja Adventure Asset Pack — tilesets, UI theme, item and FX sprites, flags, SFX, music | Pixel-boy (and AAA) | CC0 1.0 | https://pixel-boy.itch.io/ninja-adventure-asset-pack |
 | Chess pieces and board | FromEarthDev | Free to use (see pack page) | https://fromearthdev.itch.io/chess |
+| Stage music — "Chiptune Adventures" (Stage 1, Stage 2, Stage Select, Boss Fight) | Juhani Junkala (SubspaceAudio) | CC0 1.0 | https://opengameart.org/content/4-chiptunes-adventure · https://subspaceaudio.itch.io/indie-game-music-loops |
 | Press Start 2P (title and menu art text) | CodeMan38 | SIL Open Font License 1.1 | https://fonts.google.com/specimen/Press+Start+2P |
 | Silkscreen (buttons and links) | Jason Kottke | SIL Open Font License 1.1 | https://fonts.google.com/specimen/Silkscreen |
 
@@ -23,8 +24,23 @@ them: `public/fonts/press-start-2p-OFL.txt` and `public/fonts/silkscreen-OFL.txt
 - Marks: `Items/Object/Skull.png` (a killing blow), `Items/Action/Hit.png` (a hit), `Items/Symbol/Downgrade.png` (an enemy that can answer).
 - Effects: `FX/Magic/Circle/SpriteSheetWhite.png` and `SpriteSheetOrange.png` (move markers, the enemy telegraph).
 - Menu art: `Ui/Theme/Theme Wood/` nine-slice panel, buttons and inventory cell.
-- Runtime music: "Story (Short)" and "Tension". Runtime SFX: hit, move, coin, power-up, accept,
-  explosion, alert and slash cues.
+- Runtime music: "Story (Short)" (menu) and "Tension". Runtime SFX: hit, move, coin, power-up,
+  accept, explosion, alert and slash cues.
+
+## Stage music
+
+One song per stage, from Juhani Junkala's CC0 "Chiptune Adventures" pack (OpenGameArt). The files
+are re-encoded to Ogg Vorbis at `public/audio/music/stage1..4.ogg`:
+
+| Stage | Track | File |
+| --- | --- | --- |
+| 1 — The Old Board | Stage 1 | `stage1.ogg` |
+| 2 — The Meadow | Stage 2 | `stage2.ogg` |
+| 3 — The Iron Gate | Stage Select | `stage3.ogg` |
+| 4 — The Throne Room | Boss Fight | `stage4.ogg` |
+
+The credits panel in the game names the track for the stage the player is on and links to the
+artist's music page.
 
 Recoloured copies (`panel-beige.png`, `btn*-beige.png`) are made from the theme pack with
 `python3 tools/pixelart.py recolor`. They are still the same art, on a beige ramp.

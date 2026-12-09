@@ -839,14 +839,27 @@ body.boring .btn-end:disabled {
 
 /* The turn buttons sit together, bottom right, side by side on a desktop. They live in the clear
    strip under the field, so no piece in the bottom rank sits under them. */
-.hud-actions {
+/* One bottom bar: the steps on the left, the turn buttons on the right. They never overlap, at any
+   window width, because they share one row and wrap instead. */
+.hud-bottom {
   position: absolute;
-  right: calc(20px + env(safe-area-inset-right));
-  bottom: calc(20px + env(safe-area-inset-bottom));
+  left: calc(14px + env(safe-area-inset-left));
+  right: calc(14px + env(safe-area-inset-right));
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.hud-actions {
+  position: static;
   display: flex;
   flex-direction: row;
   align-items: flex-end;
   gap: 10px;
+  margin-left: auto;
   pointer-events: auto;
 }
 
@@ -876,10 +889,7 @@ body.boring .btn-end:disabled {
 
 /* Steps: the turn's actions and the picked piece's own, in plain black and white, at the bottom. */
 .hud-steps {
-  position: absolute;
-  left: 50%;
-  bottom: calc(16px + env(safe-area-inset-bottom));
-  transform: translateX(-50%);
+  position: static;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -952,9 +962,11 @@ body.boring .hud-steps {
 }
 
 @media (max-width: 640px) {
+  .hud-bottom {
+    flex-wrap: wrap;
+  }
+
   .hud-actions {
-    right: calc(12px + env(safe-area-inset-right));
-    bottom: calc(12px + env(safe-area-inset-bottom));
     flex-direction: column;
     gap: 6px;
   }
@@ -965,9 +977,6 @@ body.boring .hud-steps {
     font-size: 13px;
   }
 
-  .hud-steps {
-    bottom: calc(70px + env(safe-area-inset-bottom));
-  }
 
   .turn-note {
     font-size: 17px;

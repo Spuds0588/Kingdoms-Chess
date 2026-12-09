@@ -25,17 +25,19 @@
         </div>
       </div>
       <!-- steps live at the bottom, next to the buttons and the minimap, in plain black and white -->
-      <div id="hud-steps" class="hud-steps">
-        <div id="hud-relics" class="relic-row" hidden></div>
-        <div class="step-row"><span class="step-label">TURN</span><div id="hud-pips" class="pips"></div></div>
-        <div class="step-row"><span class="step-label">PIECE</span><div id="hud-piece-pips" class="pips"></div></div>
-        <div class="step-row" hidden><span class="step-label">GOAL</span><span id="hud-goal">KILL THEIR KING</span></div>
+      <div class="hud-bottom">
+        <div id="hud-steps" class="hud-steps">
+          <div id="hud-relics" class="relic-row" hidden></div>
+          <div class="step-row"><span class="step-label">TURN</span><div id="hud-pips" class="pips"></div></div>
+          <div class="step-row"><span class="step-label">PIECE</span><div id="hud-piece-pips" class="pips"></div></div>
+          <div class="step-row" hidden><span class="step-label">GOAL</span><span id="hud-goal">KILL THEIR KING</span></div>
+        </div>
+        <div class="hud-actions">
+          <button id="hud-guard" class="btn btn-end" hidden>GUARD</button>
+          <button id="hud-end" class="btn btn-end">END TURN</button>
+        </div>
       </div>
       <div id="turn-note" class="turn-note"></div>
-      <div class="hud-actions">
-        <button id="hud-guard" class="btn btn-end" hidden>GUARD</button>
-        <button id="hud-end" class="btn btn-end">END TURN</button>
-      </div>
     </aside>
 
     <!-- title -->

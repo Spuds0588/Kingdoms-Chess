@@ -790,3 +790,32 @@ Learned:
   watching the sim, not the picture. The reveal starts a beat later.
 - The bottom strip is not part of the field drawing, so the snapshot must be clipped above it or the
   old board shows behind the turn buttons.
+
+## 2026-12-09 — Owner pass 20: one bottom bar, and the crack done as described
+
+Goal: the owner sent two screenshots. The bottom HUD overlapped the turn buttons at their window
+size, and the crack did not match their description: keep the camera still, let the chess tiles
+fall and disappear, then let the field tiles rise, then insert rows in the middle.
+
+Changes:
+- The steps panel and the turn buttons now share one `.hud-bottom` flex row, so they cannot overlap
+  at any width. Narrow screens wrap the buttons under the steps.
+- The minimap moves to the top left on a small screen (`w < 640` or `h < 700`), because the bottom
+  bar is two rows tall there.
+- The crack is three beats with a still camera: the chess frame falls out of the bottom (550 ms), the
+  field rises from below into place (520-1140 ms), then every piece above your army starts six rows
+  low and rises into its new square (1120-1760 ms). That is the row insert seen from a fixed camera.
+- `drawUnit` takes a `dy` offset; `drawKingdoms` holds back the pieces above the army by `rowDy`.
+- `layout()` no longer touches the camera during the crack.
+- Service worker cache is `kc-v14`.
+
+Checks:
+`tsc`, build, `simcheck`, `behaviourcheck`, `overlap-check` LAYOUT OK, `edge-check` 11/11, 0 console
+errors. Box measurements at 760x900: steps 14..286, GUARD 316..526, END TURN 536..746, no overlap.
+Frames read back at the crack: the chess board falling, the field rising over the sky, then the black
+pieces stepping up as the middle rows open.
+
+Learned:
+- Giving two absolute boxes `left: 50%` and `right: 20px` is not a layout. One flex row with
+  `space-between` and `wrap` fixes every width at once.
+- A tall bottom panel is invisible to the canvas. The minimap had to move, not the panel.

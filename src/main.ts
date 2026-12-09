@@ -194,7 +194,8 @@ function selectUnit(id: number): void {
   const u = world.unit(id);
   if (!u || u.side !== 'white' || !u.alive) return;
   view.selected = id;
-  view.moves = world.queryMoves(id);
+  // A queen or king that has spent its three actions shows no moves: it is done this turn.
+  view.moves = world.actionsLeft(id) > 0 ? world.queryMoves(id) : [];
   clearPreview();
   renderer.ensureVisible(u.x, u.y);
   updateHud();
@@ -310,13 +311,17 @@ function endTurnPressed(): void {
 
 function updateHud(): void {
   const st = world.state;
+  // A selected queen or king shows its own three-action budget; every other piece shows the turn.
+  const sel = view.selected !== null ? world.unit(view.selected) : undefined;
+  const lordLeft = sel && (sel.kind === 'queen' || sel.kind === 'king') ? world.actionsLeft(sel.id) : 0;
+  const shown = lordLeft > 0 ? lordLeft : Math.max(st.actions, 0);
   const turnEl = $('hud-turn');
-  turnEl.textContent = st.status !== 'playing' ? (st.status === 'won' ? 'VICTORY' : 'DEFEAT') : st.check === st.turn ? 'CHECK!' : `${st.turn === 'white' ? 'WHITE' : 'BLACK'} · ${st.turn === 'white' ? st.actions : '...'} ${st.actions === 1 ? 'ACTION' : 'ACTIONS'}`;
+  turnEl.textContent = st.status !== 'playing' ? (st.status === 'won' ? 'VICTORY' : 'DEFEAT') : st.check === st.turn ? 'CHECK!' : `${st.turn === 'white' ? 'WHITE' : 'BLACK'} · ${st.turn === 'white' ? shown : '...'} ${shown === 1 ? 'ACTION' : 'ACTIONS'}`;
   turnEl.style.color = st.check === st.turn && st.status === 'playing' ? 'var(--blood)' : '';
 
   const pips = $('hud-pips');
   pips.innerHTML = '';
-  for (let i = 0; i < Math.max(st.actions, 0); i++) {
+  for (let i = 0; i < shown; i++) {
     const d = document.createElement('div');
     d.className = 'pip on';
     pips.appendChild(d);

@@ -17,7 +17,10 @@ export const PIECES: Record<string, PieceStat> = {
 };
 
 /** Field reach of a line piece, in tiles. Chess keeps the real, unlimited line. */
-export const SLIDE_RANGE: Record<string, number> = { rook: 3, bishop: 2, queen: 3 };
+export const SLIDE_RANGE: Record<string, number> = { rook: 5, bishop: 4, queen: 5 };
+
+/** A queen or a king may act three times in one turn. Every other piece is limited by the turn. */
+export const LORD_ACTIONS = 3;
 
 /** How far a hit shoves the defender back on the field. Heavy pieces push two tiles. */
 export const KNOCKBACK: Record<string, number> = { pawn: 0, knight: 1, bishop: 1, rook: 2, queen: 2, king: 1 };

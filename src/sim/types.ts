@@ -68,6 +68,8 @@ export interface GameState {
   units: Unit[];
   turn: Side;
   actions: number;
+  /** Actions each queen or king has used this turn, by unit id. Reset on the turn change. */
+  lordUsed: Record<number, number>;
   turnNo: number;
   playerMoves: number;
   relics: string[];

@@ -22,6 +22,8 @@ export function chooseAction(world: World): ActionIntent | null {
 
   for (const u of st.units) {
     if (!u.alive || u.side !== side) continue;
+    // A queen or king that has spent its three actions cannot act again this turn.
+    if (world.actionsLeft(u.id) <= 0) continue;
     // Closing distance is scored as progress, not as an absolute penalty, or the AI shuffles.
     const before = st.mode === 'kingdoms' ? Math.hypot(u.x - king.x, u.y - king.y) : Math.hypot(u.x - st.w / 2, u.y - 3.5);
     for (const o of world.queryMoves(u.id)) {

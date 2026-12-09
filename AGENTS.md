@@ -60,7 +60,8 @@ This is a low-memory development machine. Every task leaves the machine idle:
 - **The game starts at the opening.** Stage 1 is the real starting position: both armies complete, both
   sides play opening moves. Never start the player mid-game.
 - **The HUD is one button.** Top left: turn and actions. Top right: mute and menu. Bottom right: END TURN.
-  No side panel, no unit card, no permanent stage name, no move log.
+  No side panel, no unit card, no permanent stage name, no move log. While a queen or king is selected
+  the turn line and the pips show that piece's own three actions, so the power is visible.
 - **The title is one button.** KINGDOMS CHESS, NEW GAME, CONTINUE when a save exists, and one CREDITS
   link. No menu bar, no tagline block, no version footer. More words did not make the joke land.
 - **Touch is the first-class second control.** A tap selects; a tap on a target square only previews
@@ -73,14 +74,17 @@ This is a low-memory development machine. Every task leaves the machine idle:
 - **One new idea per stage.** Stage 1: the field, HP and a second action, with no fog: the first field
   teaches movement. Stage 2: fog of war and obstacles. Stage 3: hazards. Stage 4: the 32 HP boss King.
   Nothing else joins the rules without a design note.
-- **The field has its own rules.** A pawn walks and strikes in all eight directions. A knight walks a
-  true L of three tiles and tramples every enemy on the road; it takes the L road that holds an enemy.
-  A rook, bishop or queen sweeps its line, damages every enemy it crosses and lands on empty ground,
-  but its field reach is capped (rook and queen 3 tiles, bishop 2) so no piece crosses the map in one
-  action. Any piece may also strike an enemy in one of the eight squares beside it without moving. A
-  surviving defender is shoved back away from the attacker: 2 tiles from a rook or queen, 1 from the
-  rest, 0 from a pawn, and only over free ground. The chess board keeps real chess rules; never mix
-  the two.
+- **The field has its own rules.** A pawn walks and strikes in all eight directions, and when it acts
+  it also hits every enemy in the eight squares around it: a pawn is a threat, not free food. A knight
+  walks a true L of three tiles and tramples every enemy on the road; it takes the L road that holds
+  an enemy. A rook, bishop or queen sweeps its line, damages every enemy it crosses and lands on empty
+  ground, with a field reach of 5 tiles for the rook and queen and 4 for the bishop. Any piece may
+  also strike an enemy in one of the eight squares beside it without moving. A surviving defender is
+  shoved back away from the attacker: 2 tiles from a rook or queen, 1 from the rest, 0 from a pawn,
+  and only over free ground. On the field a queen or a king acts three times in one turn, each time
+  moving or striking, and its three actions are its own: they do not spend the turn's actions. Every
+  other piece is limited by the turn's action count. The chess board keeps real chess rules and one
+  action a turn for every piece; never mix the two.
 - **A dead King ends the run.** Defeat clears the save and offers NEW RUN from the first board. You keep
   crystals and stages only by winning.
 - **The board is generous.** The reveal restores the full white army and a fallen pawn returns beside the

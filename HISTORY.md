@@ -378,3 +378,39 @@ Learned:
   mostly cloud means showing fewer tiles per screen, which is a zoom decision for the owner.
 - A longer map does not make the fight start later: the black army hunts, so the two sides meet near the
   middle. The stage-1 autoplay run is the long one (88 actions) because it still has one action a turn.
+
+### 2026-12-09 — More reach, pawns that bite, and three-action lords
+
+Goal: the owner found the back-row pieces too short and the lords like fodder: pawns walked up one at a
+time and the enemy piece ate them on its turn.
+
+- **Reach.** The field cap is back up to 5 tiles for the rook and queen and 4 for the bishop. The chess
+  board keeps the real, unlimited line.
+- **Pawns bite.** Whenever a pawn acts on the field (a step or a strike) it also hits every enemy in the
+  eight squares around it, one damage each, except the enemy it already hit that action. A pawn wall is
+  now dangerous to walk into.
+- **Three-action lords.** A queen or a king may move or strike three times in one turn. Those actions
+  are the piece's own budget (`state.lordUsed`) and do not spend the turn's actions, so a turn is the
+  side's actions plus up to three queen actions and three king actions. `endTurn` clears the budget.
+- **HUD.** While a queen or king is selected the turn line and pips show that piece's own three actions
+  (3, 2, 1). A spent lord shows no move dots, so a fourth action is not offered.
+- **AI.** `chooseAction` skips a lord whose three actions are spent, or the black turn would stall on a
+  rejected intent.
+- **The bug the checks caught.** The first cut applied the three-action rule in chess mode too, so a
+  queen move no longer spent the single action, the turn never ended, and the board never cracked.
+  `camera-check` failed with "board to field: switch happened chess". `actionsLeft` and the action
+  accounting are now field-only, and `simcheck` has "a chess queen spends the turn" to keep it so.
+
+Checks: `tsc`, `npm run build`, `npm run simcheck` (SIM OK, 7 new assertions), `node tools/autoplay.mjs`
+wins all four stages with 0 console errors (stage 2 dropped from 43 to 20 player actions), `npm run
+playtest` 0 errors, `edge-check` 8/8 with 0 console errors, `overlap-check` LAYOUT OK, `camera-check`
+CAMERA OK, and a phone screenshot shows "WHITE · 3 ACTIONS" with three pips while the queen is
+selected.
+
+Learned:
+- Build before running `camera-check`: it previews `dist/`, so a fixed source with a stale build still
+  fails. I chased the chess-mode bug a second time before rebuilding.
+- `auto()` counts an action it could not play. That hid the stalled chess turn behind a passing loop;
+  `camera-check` caught it instead. Do not trust a tool's own counter.
+- The queen is boxed by her own pawn line at spawn, so her three actions only matter after the line
+  opens. That is correct chess, but it means the power is invisible in the first turn of a stage.

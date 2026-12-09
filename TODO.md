@@ -178,6 +178,22 @@
       must show fewer tiles per screen: that is a taste call (zoom vs fog).
 - [ ] Are 20 rows too long to walk? The black army marches south, so the fight starts mid-field
 
+## Owner pass 7: reach, pawn splash and three-action lords (done 2026-12-09)
+
+- [x] Field reach back up: rook and queen 5 tiles, bishop 4 (was 3 / 2 / 3)
+- [x] A pawn that acts hits every enemy in the eight squares around it
+- [x] A queen or a king acts three times in one turn on the field; its actions are its own
+- [x] The HUD shows the selected lord's three actions; a spent lord shows no moves
+- [x] The chess board keeps one action a turn for every piece (caught by `camera-check`)
+- [x] `simcheck` guards the reach, the pawn splash, the three actions and the chess turn
+
+## Next (owner playtest)
+
+- [ ] Are 5-tile rooks and queens too strong now, with three queen actions on top?
+- [ ] A pawn hitting all eight neighbours: does it hold the line, or is it now too good?
+- [ ] Does the three-action queen or king feel like the power it was meant to be?
+- [ ] The defend / prepare-attack stance is still the v1.2 answer to a piece standing in the open
+
 ## Still open
 
 - [ ] Board to field is a scene cut inside the glitch, not a pan. If it ever reads as a jump, add a fade.

@@ -94,14 +94,77 @@ for (const [i, def] of STAGES.entries()) {
   foe.y = 5;
   foe.hp = 99;
   foe.maxHp = 99;
-  check('field rook reach is capped at 3', w.queryMoves(rook.id).every((o) => o.path.length <= 3), `max ${Math.max(0, ...w.queryMoves(rook.id).map((o) => o.path.length))}`);
-  check('field bishop reach is capped at 2', w.queryMoves(bishop.id).every((o) => o.path.length <= 2), `max ${Math.max(0, ...w.queryMoves(bishop.id).map((o) => o.path.length))}`);
+  check('field rook reaches 5 tiles', w.queryMoves(rook.id).every((o) => o.path.length <= 5), `max ${Math.max(0, ...w.queryMoves(rook.id).map((o) => o.path.length))}`);
+  check('field bishop reaches 4 tiles', w.queryMoves(bishop.id).every((o) => o.path.length <= 4), `max ${Math.max(0, ...w.queryMoves(bishop.id).map((o) => o.path.length))}`);
   const strike = w.queryMoves(rook.id).find((o) => o.attackOnly && o.to.x === 4 && o.to.y === 5);
   if (strike) w.applyAction({ type: 'move', unitId: rook.id, to: strike.to });
   const target = w.state.units.find((u) => u.id === foe.id)!;
   check('a rook knocks the survivor two tiles back', !!strike && target.x === 4 && target.y === 7, `${target.x},${target.y}`);
   const me = w.state.units.find((u) => u.id === rook.id)!;
   check('the attacker stays put on a strike', me.x === 4 && me.y === 4, `${me.x},${me.y}`);
+}
+
+// 2h. A pawn that acts strikes every enemy in the eight squares around it.
+{
+  const w = new World(1);
+  w.state.actions = 9;
+  const pawn = w.state.units.find((u) => u.kind === 'pawn' && u.side === 'white')!;
+  pawn.x = 4;
+  pawn.y = 8;
+  const foes = w.state.units.filter((u) => u.kind === 'pawn' && u.side === 'black');
+  foes[0].x = 4;
+  foes[0].y = 8;
+  foes[0].hp = 3;
+  foes[0].maxHp = 3;
+  foes[1].x = 3;
+  foes[1].y = 7;
+  foes[1].hp = 3;
+  foes[1].maxHp = 3;
+  const hpA = foes[0].hp;
+  const hpB = foes[1].hp;
+  const step = w.queryMoves(pawn.id).find((o) => o.targetKind === 'empty' && o.to.x === 3 && o.to.y === 8);
+  const res = step ? w.applyAction({ type: 'move', unitId: pawn.id, to: step.to }) : null;
+  check('a pawn strikes every enemy beside it', !!res?.ok && foes[0].hp < hpA && foes[1].hp < hpB, `${foes[0].hp}/${foes[1].hp}`);
+}
+
+// 2i. A queen and a king act three times in one turn, then wait for the next turn.
+{
+  const w = new World(1);
+  w.state.actions = 9;
+  const q = w.state.units.find((u) => u.kind === 'queen' && u.side === 'white')!;
+  q.x = 4;
+  q.y = 12;
+  let acted = 0;
+  for (let i = 0; i < 4; i++) {
+    const opt = w.queryMoves(q.id).find((o) => o.targetKind === 'empty');
+    if (opt && w.applyAction({ type: 'move', unitId: q.id, to: opt.to }).ok) acted++;
+  }
+  check('the queen acts three times in a turn', acted === 3, `${acted} actions`);
+  check('the queen is spent after three', w.actionsLeft(q.id) === 0);
+  w.endTurn();
+  w.state.turn = 'white';
+  w.state.actions = 9;
+  check('a new turn refills the queen', w.actionsLeft(q.id) === 3);
+  const k = w.state.units.find((u) => u.kind === 'king' && u.side === 'white')!;
+  k.x = 6;
+  k.y = 12;
+  let marches = 0;
+  for (let i = 0; i < 4; i++) {
+    const opt = w.queryMoves(k.id).find((o) => o.targetKind === 'empty');
+    if (opt && w.applyAction({ type: 'move', unitId: k.id, to: opt.to }).ok) marches++;
+  }
+  check('the king acts three times in a turn', marches === 3, `${marches} actions`);
+}
+
+// 2j. The chess board keeps one action a turn, even for the queen.
+{
+  const w = new World(0);
+  const q = w.state.units.find((u) => u.kind === 'queen' && u.side === 'white')!;
+  const pawn = w.state.units.find((u) => u.kind === 'pawn' && u.side === 'white' && u.x === q.x)!;
+  pawn.y = 4;
+  const opt = w.queryMoves(q.id).find((o) => o.targetKind === 'empty');
+  const res = opt ? w.applyAction({ type: 'move', unitId: q.id, to: opt.to }) : null;
+  check('a chess queen spends the turn', !!res?.ok && w.state.turn === 'black', `${w.state.turn} actions ${w.state.actions}`);
 }
 
 // 2e. Every stage starts with the full chess complement: a pawn line and a back rank.

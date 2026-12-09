@@ -1,4 +1,4 @@
-import { BISHOP_DIRS, KING_DIRS, KNIGHT_STEPS, KNOCKBACK, PIECES, ROOK_DIRS, SLIDE_RANGE } from './pieces';
+import { BISHOP_DIRS, KING_DIRS, KNIGHT_STEPS, KNOCKBACK, LORD_ACTIONS, PIECES, ROOK_DIRS, SLIDE_RANGE } from './pieces';
 import { extraActions, hasLevy, relicStats, wardActive } from './relics';
 import { rng } from './rng';
 import { STAGES, terrainFor, type StageDef } from './stages';
@@ -38,6 +38,7 @@ export class World {
       units: [],
       turn: 'white',
       actions: def.mode === 'chess' ? 1 : def.actions,
+      lordUsed: {},
       turnNo: 1,
       playerMoves: 0,
       relics,
@@ -98,6 +99,16 @@ export class World {
   actionsFor(side: Side): number {
     if (this.state.mode === 'chess') return 1;
     return Math.max(1, this.def.actions + (side === 'white' ? extraActions(this.state) : 0));
+  }
+
+  /** How many more actions this piece may take this turn. On the field a queen or king gets three. */
+  actionsLeft(id: number): number {
+    const u = this.unit(id);
+    if (!u) return 0;
+    if (u.kind !== 'queen' && u.kind !== 'king') return 1;
+    // The chess board keeps real chess: one action a turn for every piece.
+    if (this.state.mode !== 'kingdoms') return 1;
+    return Math.max(0, LORD_ACTIONS - (this.state.lordUsed[id] ?? 0));
   }
 
   private addLevy(): void {
@@ -267,6 +278,7 @@ export class World {
     if (st.status !== 'playing') return { ok: false, events };
     const u = this.unit(intent.unitId);
     if (!u || !u.alive || u.side !== st.turn) return { ok: false, events };
+    if (this.actionsLeft(u.id) <= 0) return { ok: false, events };
     const opt = this.queryMoves(u.id).find((o) => o.to.x === intent.to.x && o.to.y === intent.to.y);
     if (!opt) {
       if (DEBUG) console.log('[KC:PATH] rejected', intent.unitId, intent.to);
@@ -364,8 +376,28 @@ export class World {
       this.pushLog(`${PIECES[u.kind].glyph}${square(from.x, from.y, st.h)}-${square(u.x, u.y, st.h)}`);
     }
 
+    // A foot soldier strikes every enemy beside it when it acts, so a pawn is never free food.
+    if (st.mode === 'kingdoms' && u.kind === 'pawn' && u.alive) {
+      for (const [dx, dy] of KING_DIRS) {
+        const foe = this.occupied(u.x + dx, u.y + dy);
+        if (!foe || foe.side === u.side || foe.id === target?.id) continue;
+        const splash = u.atk;
+        const dead = foe.hp <= splash;
+        foe.hp = Math.max(0, foe.hp - splash);
+        events.push({ t: 'hit', unitId: u.id, targetId: foe.id, amount: splash, at: { x: foe.x, y: foe.y }, killed: dead });
+        if (dead) {
+          foe.alive = false;
+          foe.hp = 0;
+          events.push({ t: 'death', unitId: foe.id, kind: foe.kind, side: foe.side, at: { x: foe.x, y: foe.y } });
+        }
+      }
+    }
+
     if (st.turn === 'white') st.playerMoves++;
-    st.actions--;
+    // On the field the queen and the king spend their own three-action budget; everyone else
+    // spends the turn's action. The chess board spends one action for every piece.
+    if (st.mode === 'kingdoms' && (u.kind === 'queen' || u.kind === 'king')) st.lordUsed[u.id] = (st.lordUsed[u.id] ?? 0) + 1;
+    else st.actions--;
 
     this.checkStatus(events);
     if (st.actions <= 0 && st.status === 'playing') this.endTurn(events);
@@ -424,6 +456,7 @@ export class World {
     // A few honest chess moves first; then the board stops pretending.
     if (st.mode === 'chess' && st.playerMoves >= (this.def.revealAfter ?? 4)) this.enterKingdoms(events);
     st.turn = st.turn === 'white' ? 'black' : 'white';
+    st.lordUsed = {};
     st.turnNo++;
     st.actions = this.actionsFor(st.turn);
     st.check = this.kingAttacked(st.turn) ? st.turn : null;

@@ -36,6 +36,8 @@ npm run playtest  # headless Chrome screenshots into .tmp/
 - Touch: tap a unit, tap a target square to see what it hits, tap it again to move. A tap near a piece
   or a target still counts, so a finger does not need to be exact.
 - A piece may also strike an enemy in one of the eight squares beside it and stay where it stands.
+- A pawn that acts hits every enemy around it, so pawns hold a line instead of feeding one.
+- A queen or a king acts three times in one turn (move or strike); the HUD shows its three actions.
 - Tap ground a piece cannot walk on and the game names the blocker (tree, rock, water).
 - Drag the field to look around, and pinch with two fingers to zoom in or out.
 - `Enter` ends your turn, `Escape` clears the selection.

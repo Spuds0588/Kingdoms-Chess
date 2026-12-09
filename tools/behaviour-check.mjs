@@ -185,9 +185,9 @@ back = await page.evaluate((id) => {
   return { alive: u.alive, x: u.x, y: u.y };
 }, staged.id);
 
-check('the HUD says A PAWN RETURNS', note && note.on && note.text === 'A PAWN RETURNS', note ? `"${note.text}" on=${note.on}` : 'no note');
-check('the pawn grows in rather than blinking in', typeof ageA === 'number' && ageA < 400, `age ${ageA}`);
-check('the grow-in settles', ageB === undefined, `age ${ageB}`);
+check('the HUD says REINFORCEMENTS ARRIVING', note && note.on && note.text === 'REINFORCEMENTS ARRIVING', note ? `"${note.text}" on=${note.on}` : 'no note');
+check('the pawn rises in rather than blinking in', typeof ageA === 'number' && ageA < 400, `age ${ageA}`);
+check('the rise settles', ageB === undefined, `age ${ageB}`);
 check('the pawn is back on the board', !!back && back.alive, back ? `${back.x},${back.y}` : 'missing');
 
 await page.evaluate(() => window.__kc.hold(false));

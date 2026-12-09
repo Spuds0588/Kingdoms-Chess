@@ -678,30 +678,29 @@ export class World {
     }
   }
 
-  /** A fallen pawn returns beside the King every few turns. */
+  /**
+   * A fallen pawn walks back on with the reinforcements: it comes up from the near edge of the
+   * field, on the closest free square behind the army, never under another piece.
+   */
   private revivePawn(events: SimEvent[]): void {
     const st = this.state;
     const p = st.units.find((u) => u.side === 'white' && u.kind === 'pawn' && !u.alive);
-    const king = this.king('white');
-    if (!p || !king) return;
-    for (const [dx, dy] of KING_DIRS) {
-      const x = king.x + dx;
-      const y = king.y + dy;
-      if (this.tile(x, y) && this.isWalkable(x, y) && !this.occupied(x, y)) {
-        p.alive = true;
-        p.x = x;
-        p.y = y;
-        p.hp = p.maxHp;
-        events.push({ t: 'spawn', unitId: p.id, at: { x, y } });
-        return;
-      }
-    }
+    if (!p) return;
+    const spot = this.freeSpot();
+    if (!spot) return;
+    p.alive = true;
+    p.x = spot.x;
+    p.y = spot.y;
+    p.hp = p.maxHp;
+    events.push({ t: 'spawn', unitId: p.id, at: spot });
   }
 
   endTurn(events: SimEvent[] = []): SimEvent[] {
     const st = this.state;
     if (st.status !== 'playing') return events;
-    if (st.mode === 'kingdoms' && st.turn === 'white' && st.turnNo % 3 === 0) this.revivePawn(events);
+    // Reinforcements are a field rule from the second board on: the first board stays the fight it
+    // opened with, and nothing arrives before the first relic.
+    if (st.mode === 'kingdoms' && st.stage > 0 && st.turn === 'white' && st.turnNo % 3 === 0) this.revivePawn(events);
     // Spawns and knockbacks are done: no square may hold two pieces before the next turn starts.
     this.separate(events);
     // A few honest chess moves first; then the board stops pretending.

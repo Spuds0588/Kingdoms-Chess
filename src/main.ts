@@ -352,7 +352,7 @@ async function afterEvents(events: { t: string }[]): Promise<void> {
     sfx.play('hit', 0.4);
     if (settings.vibrate) navigator.vibrate?.(18);
   }
-  if (events.some((e) => e.t === 'spawn')) noteTurn('A PAWN RETURNS');
+  if (events.some((e) => e.t === 'spawn')) noteTurn('REINFORCEMENTS ARRIVING', 2000);
   if (events.some((e) => e.t === 'reveal')) await runReveal();
   if (world.state.status === 'won') {
     endStage('won');

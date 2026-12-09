@@ -715,5 +715,30 @@ for (const [i] of STAGES.entries()) {
   check('80 AI actions leave no two pieces on one square', stacks === 0, `${stacks} stacks`);
 }
 
+// 12. Reinforcements start on the second board, and they come in from the near edge.
+{
+  const w = new World(0);
+  w.state.mode = 'kingdoms';
+  const pawn = w.state.units.find((u) => u.side === 'white' && u.kind === 'pawn')!;
+  pawn.alive = false;
+  let spawns = 0;
+  for (let i = 1; i <= 12; i++) {
+    w.state.turn = 'white';
+    w.state.turnNo = 3 * i;
+    spawns += w.endTurn().filter((e) => e.t === 'spawn').length;
+  }
+  check('the first board brings no reinforcements', spawns === 0, `${spawns} spawns`);
+}
+{
+  const w = new World(1);
+  const pawn = w.state.units.find((u) => u.side === 'white' && u.kind === 'pawn')!;
+  pawn.alive = false;
+  w.state.turn = 'white';
+  w.state.turnNo = 3;
+  const spawn = w.endTurn().find((e) => e.t === 'spawn');
+  const at = spawn && 'at' in spawn ? spawn.at : null;
+  check('a later board sends a pawn on from the back rows', !!at && at.y >= w.state.h - 3, at ? `${at.x},${at.y}` : 'no spawn');
+}
+
 console.log(failed === 0 ? '\nSIM OK' : `\n${failed} FAILED`);
 process.exit(failed === 0 ? 0 : 1);

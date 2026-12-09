@@ -954,3 +954,34 @@ Learned:
   `destination-in` with the same frame.
 - A map can look good and be impossible. Water is a wall, so every island needs a road the infantry
   can use; a check for that is cheaper than a playtest.
+
+## 2026-12-09 — Owner pass 25: reinforcements walk on from the back
+
+Goal: the owner saw a new pawn grow in place and read it as a glitch. They want new pieces to come up
+from the bottom of the field on an empty square, they did not expect a pawn back on the first board,
+and they want a short message when reinforcements arrive.
+
+Changes:
+- `drawUnit` no longer grows a spawning piece. It starts one tile low and rises into its square over
+  520 ms, fading in over the first 160 ms, clipped at the bottom edge of the field, so it comes up
+  out of the ground.
+- `revivePawn` puts the pawn on the closest free square behind the army (`freeSpot()`), not beside
+  the King: it walks on from the near edge.
+- Reinforcements are a rule from the second board on: `endTurn` checks `st.stage > 0` before calling
+  `revivePawn`, so the first board is the fight it opened with and nothing arrives before the first
+  relic.
+- The note for a spawn is now "REINFORCEMENTS ARRIVING" for 2 s instead of "A PAWN RETURNS".
+- `sim-check` gained "the first board brings no reinforcements" and "a later board sends a pawn on
+  from the back rows"; `behaviour-check` looks for the new note and the rise.
+- Service worker cache is `kc-v19`.
+
+Checks:
+`tsc`, build, `simcheck` SIM OK, `behaviourcheck` BEHAVIOUR OK, `overlap-check` LAYOUT OK,
+`edge-check` 11/11, `camera-check` CAMERA OK, 0 console errors. Frames read back from the spawn
+check: the note "REINFORCEMENTS ARRIVING", then the pawn with only its head above the field's bottom
+edge, then the same pawn standing on its square one turn later.
+
+Learned:
+- A scale-up "pop" reads as a bug. A piece is a piece: it should walk on, not grow.
+- A spawn animation that goes below the board needs a clip at the board edge, or the piece stands on
+  the sky.

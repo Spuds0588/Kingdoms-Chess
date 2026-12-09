@@ -88,6 +88,8 @@ export class Renderer {
   private rowDy = 0;
   /** Enemy courts that are not black: the white art, tinted once per kingdom and kept. */
   private tints = new Map<string, HTMLCanvasElement>();
+  /** The bottom edge of the field in screen px: a piece rising in is clipped there, from the ground. */
+  private boardBottomY = 0;
   /** Ground the army has opened: fog never returns to it. */
   private explored = new Set<string>();
   private puffs: { x: number; y: number; t: number }[] = [];
@@ -652,6 +654,7 @@ export class Renderer {
     void by;
     void bw;
     void bh;
+    this.boardBottomY = this.sy(h);
 
     // Ground that stays goes down first. The rows the board grew go on top, held back by `rowDy`
     // while they wait, so they can lift away from your army as the rows open.
@@ -1087,18 +1090,26 @@ export class Renderer {
     const p = a ? this.animPoint(a) : this.pos.get(u.id) ?? { x: u.x, y: u.y };
     if (!a) this.pos.set(u.id, { x: u.x, y: u.y });
     const cx = this.sx(p.x + 0.5);
-    const foot = this.sy(p.y + 1) - this.cell * 0.06 + dy;
-    const bob = a ? 0 : Math.sin(now * 0.004 + u.id * 1.7) * this.cell * 0.014;
-    // A returned pawn grows into place, so a piece that was not there is never a surprise.
+    // A piece that walks on with the reinforcements rises up from the square below its own, so it
+    // is never a sprite that blinks into place.
     const sp = this.spawns.get(u.id);
-    const grow = sp === undefined ? 1 : 0.35 + 0.65 * Math.min(1, sp / 420);
-    const size = this.cell * 1.05 * grow;
-    ctx.globalAlpha = sp === undefined ? 1 : Math.min(1, 0.25 + sp / 200);
+    const rise = sp === undefined ? 0 : (1 - Math.min(1, sp / 520)) * this.cell;
+    const foot = this.sy(p.y + 1) - this.cell * 0.06 + dy + rise;
+    const bob = a ? 0 : Math.sin(now * 0.004 + u.id * 1.7) * this.cell * 0.014;
+    const size = this.cell * 1.05;
+    ctx.globalAlpha = sp === undefined ? 1 : Math.min(1, 0.2 + sp / 160);
 
     // Every fighter on every board is still a chess piece. Only the colour of the court changes.
     const sprite = this.art(u.kind, u.side, color);
     const art = PIECE_ART[u.kind];
     const lift = a ? Math.abs(Math.sin(a.t * 0.02)) * this.cell * 0.12 : 0;
+    // A piece on its way in is clipped at the bottom of the field, so it comes up out of the ground.
+    if (sp !== undefined) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, this.w, this.boardBottomY);
+      ctx.clip();
+    }
     if (sprite) {
       const wDraw = (size * art.w) / art.h;
       ctx.drawImage(sprite.img, sprite.x + art.x, art.y, art.w, art.h, cx - wDraw / 2, foot - size - lift + bob, wDraw, size);
@@ -1106,6 +1117,7 @@ export class Renderer {
       ctx.fillStyle = u.side === 'white' ? '#e8e0cd' : '#a9332c';
       ctx.fillRect(cx - size / 3, foot - size, size * 0.66, size);
     }
+    if (sp !== undefined) ctx.restore();
 
     // On guard: a pale box and a shield, so a braced piece reads as a wall at a glance.
     if (u.guard) {

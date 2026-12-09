@@ -77,22 +77,45 @@ export const BOARD = { x: 32, y: 32, w: 384, h: 320, cellW: 48, cellH: 40 };
 export const chessKey = (kind: PieceKind): AssetKey => `chess_${kind}` as AssetKey;
 export const chessFile = (kind: PieceKind): string => `${BASE}${FILES[chessKey(kind)]}`;
 
-/** 16 px floor cells from TilesetFloor. Two greens and the dirt track that runs north. */
-export const FLOOR_ART: Record<'meadow' | 'trampled' | 'throne', { grass: [number, number][]; dirt: [number, number][]; stone: [number, number][] }> = {
+/**
+ * 16 px floor cells from TilesetFloor, as [column, row] on the 16 px grid. Each floor names the
+ * ground, the track over it, the dressed stone, and the water that runs through it.
+ */
+export type FloorSet = { grass: [number, number][]; dirt: [number, number][]; stone: [number, number][]; water: [number, number][] };
+const WATER: [number, number][] = [[0, 22], [1, 22], [4, 22], [5, 22], [8, 22], [9, 22]];
+
+export const FLOOR_ART: Record<'meadow' | 'trampled' | 'throne' | 'island' | 'ship', FloorSet> = {
   meadow: {
     grass: [[0, 12], [1, 12], [2, 12], [3, 12], [4, 12]],
     dirt: [[1, 9], [3, 9], [5, 10], [7, 10]],
     stone: [[1, 23], [3, 23], [5, 24], [7, 23]],
+    water: WATER,
   },
   trampled: {
     grass: [[11, 12], [12, 12], [13, 12], [14, 12], [15, 12]],
     dirt: [[12, 23], [14, 23], [16, 23], [18, 23]],
     stone: [[1, 23], [3, 23], [5, 24], [7, 23]],
+    water: WATER,
   },
   throne: {
     grass: [[1, 23], [3, 23], [5, 24], [7, 23]],
     dirt: [[12, 23], [14, 23], [16, 23], [18, 23]],
     stone: [[1, 23], [3, 23], [5, 24], [7, 23]],
+    water: WATER,
+  },
+  // The salt kingdom: beach grass, a sandy track, pale stone piers and cold sea.
+  island: {
+    grass: [[1, 12], [2, 12], [3, 12], [4, 12], [0, 12]],
+    dirt: [[1, 9], [2, 9], [3, 9], [5, 10]],
+    stone: [[1, 23], [2, 23], [3, 23], [5, 24]],
+    water: WATER,
+  },
+  // The iron fleet: brown decks, plank walks, pale stone and the same sea.
+  ship: {
+    grass: [[12, 8], [1, 8], [11, 11], [0, 11], [1, 11]],
+    dirt: [[14, 11], [12, 11], [12, 8], [1, 8]],
+    stone: [[1, 23], [3, 23], [5, 24], [7, 23]],
+    water: WATER,
   },
 };
 

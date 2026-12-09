@@ -68,7 +68,7 @@ function showScreen(name: (typeof SCREENS)[number] | null): void {
 }
 
 /** One song per stage: the chess board keeps the old menu loop until the reveal. */
-const stageTrack = (): Track => `stage${stageIndex + 1}` as Track;
+const stageTrack = (): Track => `stage${(stageIndex % 4) + 1}` as Track;
 
 function fillMusicCredit(): void {
   const line = (id: string, t: Track): void => {
@@ -234,13 +234,16 @@ function showRelicChoice(): void {
 
 // ---------- the campaign map ----------
 
-/** Where each board sits on the map: a line of circles the player picks from. */
-const MAP_NODES = [
-  { x: 16, y: 76 },
-  { x: 40, y: 54 },
-  { x: 64, y: 70 },
-  { x: 86, y: 36 },
-];
+/**
+ * Where each board sits on the map: a line of circles the player picks from. The line runs up the
+ * map in rows of three and snakes left and right, so a longer campaign still reads as one road.
+ */
+const MAP_NODES = STAGES.map((_, i) => {
+  const row = Math.floor(i / 3);
+  const col = i % 3;
+  const even = row % 2 === 0;
+  return { x: even ? 24 + col * 26 : 76 - col * 26, y: 84 - row * 21 };
+});
 
 /** The campaign map: lines and circles. Pick the next board and the fight starts there. */
 function showMap(): void {

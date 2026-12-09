@@ -917,3 +917,40 @@ Learned:
   size change first. The placement lands a few frames after that cut, not on it.
 - A check that forbids every camera jump cannot describe a fade that hides a framing change. State
   the rule instead: placed once, then still.
+
+## 2026-12-09 — Owner pass 24: three kingdoms, and courts in their own colour
+
+Goal: the owner asked for enemy pieces to be painted per kingdom, with the first four boards kept as
+they are, then four island boards joined by bridges and four ship boards joined by gangplanks. They
+suggested a colour shift on the white sprites, and allowed new pixel assets if the style matched.
+
+Changes:
+- `StageDef.kingdom` names a court and gives it a colour. `Renderer.art()` builds the coloured frame
+  from the white art once per kind and colour: multiply the white frame by the colour, then restore
+  the alpha with `destination-in`. The shading of the sprite survives, no new art is needed, and the
+  result is cached. The minimap dot and the death fade use the same colour.
+- The first four boards have no `kingdom`, so they keep the black court exactly as before.
+- Eight new boards: THE SALT SHORE, THE TWIN ISLETS, THE LIGHTHOUSE, THE BROKEN BRIDGE (islands), and
+  THE DROWNED FLEET, THE GANGPLANK, THE CATAPULT DECK, THE ADMIRAL'S FLAGSHIP (ships). Each names its
+  court and colour: kelp green, rust red, indigo, gold, steel blue, plum, teal, blood.
+- Two new floors, `island` and `ship`. Both add water cells from `TilesetFloor` (16 px cells, row 22)
+  and draw sea in `drawTile`; the ship deck uses the pure brown plank cells so no grass grows on it.
+- `World` is untouched: water already blocks, so islands and hulls need no new rule.
+- The campaign map builds its nodes from `STAGES`, so it now shows twelve boards in a snaking line.
+- One song covers a kingdom: `stageTrack()` cycles the four tracks.
+- `sim-check` gained "every stage has a road from your king to theirs" after the first draft cut two
+  maps in half, and the AI needed the map to be walkable to finish.
+- Service worker cache is `kc-v18`.
+
+Checks:
+`tsc`, build, `simcheck` SIM OK (12 stages walkable to their king and all 12 resolve under AI vs AI),
+`behaviourcheck` BEHAVIOUR OK, `overlap-check` LAYOUT OK, `edge-check` 11/11, `camera-check` CAMERA OK,
+0 console errors. Frames read back: stage 5 with the kelp-green king on beach grass, stage 9 with the
+steel-blue king on brown planks, stage 12 with the blood court on the flagship deck, and the campaign
+map with twelve nodes.
+
+Learned:
+- A tint must keep the alpha or the sprite gains a coloured box. Multiply the white frame, then
+  `destination-in` with the same frame.
+- A map can look good and be impossible. Water is a wall, so every island needs a road the infantry
+  can use; a check for that is cheaper than a playtest.

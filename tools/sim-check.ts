@@ -21,6 +21,27 @@ for (const [i, def] of STAGES.entries()) {
   check(`stage ${i + 1} has both kings`, !!w.king('white') && !!w.king('black'));
 }
 
+// 1b. A stage you cannot walk across is not a stage: your king must have a road to theirs.
+for (const [i] of STAGES.entries()) {
+  const w = new World(i);
+  const a = w.king('white');
+  const b = w.king('black');
+  const seen = new Set<string>();
+  const open: { x: number; y: number }[] = a ? [{ x: a.x, y: a.y }] : [];
+  while (open.length) {
+    const c = open.pop()!;
+    const k = `${c.x},${c.y}`;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = c.x + dx;
+      const ny = c.y + dy;
+      if (w.isWalkable(nx, ny) && !seen.has(`${nx},${ny}`)) open.push({ x: nx, y: ny });
+    }
+  }
+  check(`stage ${i + 1} has a road to the enemy king`, !!b && seen.has(`${b.x},${b.y}`));
+}
+
 // 2. Path-checked moves: knight walks its L, pawn does not teleport.
 {
   const w = new World(1);

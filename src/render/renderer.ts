@@ -86,6 +86,8 @@ export class Renderer {
   private holdY = 0;
   /** Screen pixels the pieces above your army are held back by during the row insert. */
   private rowDy = 0;
+  /** Enemy courts that are not black: the white art, tinted once per kingdom and kept. */
+  private tints = new Map<string, HTMLCanvasElement>();
   /** Ground the army has opened: fog never returns to it. */
   private explored = new Set<string>();
   private puffs: { x: number; y: number; t: number }[] = [];
@@ -575,8 +577,37 @@ export class Renderer {
 
     for (const u of world.state.units) {
       if (!u.alive) continue;
-      this.drawChessPiece(u, u.id === view.selected, now);
+      this.drawChessPiece(u, u.id === view.selected, now, world.def.kingdom?.color);
     }
+  }
+
+  /**
+   * The sprite for a piece. White is the white frame, black is the black frame, and a court with its
+   * own colour is the white frame multiplied by that colour, alpha kept.
+   */
+  private art(kind: PieceKind, side: Side, color?: string): { img: CanvasImageSource; x: number } | null {
+    const img = IMG[chessKey(kind)];
+    if (!img) return null;
+    if (side === 'white' || !color) return { img, x: side === 'white' ? 0 : 48 };
+    const k = `${kind}|${color}`;
+    let c = this.tints.get(k);
+    if (!c) {
+      c = document.createElement('canvas');
+      c.width = 48;
+      c.height = img.height;
+      const g = c.getContext('2d');
+      if (!g) return { img, x: 48 };
+      g.imageSmoothingEnabled = false;
+      g.drawImage(img, 0, 0, 48, img.height, 0, 0, 48, img.height);
+      g.globalCompositeOperation = 'multiply';
+      g.fillStyle = color;
+      g.fillRect(0, 0, 48, img.height);
+      g.globalCompositeOperation = 'destination-in';
+      g.drawImage(img, 0, 0, 48, img.height, 0, 0, 48, img.height);
+      g.globalCompositeOperation = 'source-over';
+      this.tints.set(k, c);
+    }
+    return { img: c, x: 0 };
   }
 
   /** Every mark, ring and badge in the game is a sprite from the packs. */
@@ -593,17 +624,17 @@ export class Renderer {
   }
 
   /** Draws the measured art box, centred on the square and standing on its bottom edge. */
-  private drawChessPiece(u: Unit, selected: boolean, now: number): void {
+  private drawChessPiece(u: Unit, selected: boolean, now: number, color?: string): void {
     const ctx = this.ctx;
-    const img = IMG[chessKey(u.kind)];
-    if (!img) return;
+    const sprite = this.art(u.kind, u.side, color);
+    if (!sprite) return;
     const art = PIECE_ART[u.kind];
     const lift = selected ? Math.sin(now * 0.006) * 3 + 5 : 0;
     const h = this.cellH * (selected ? 1.26 : 1.16);
     const w = (h * art.w) / art.h;
     const cx = this.sx(u.x + 0.5);
     const by = this.sy(u.y + 1) - this.cellH * 0.03 - lift;
-    ctx.drawImage(img, (u.side === 'white' ? 0 : 48) + art.x, art.y, art.w, art.h, cx - w / 2, by - h, w, h);
+    ctx.drawImage(sprite.img, sprite.x + art.x, art.y, art.w, art.h, cx - w / 2, by - h, w, h);
   }
 
   // ---------- the kingdoms ----------
@@ -667,9 +698,10 @@ export class Renderer {
     const hidden = (u: Unit): boolean => fogged && u.side !== 'white' && !this.explored.has(key(u.x, u.y));
     const units = world.state.units.filter((u) => u.alive && !hidden(u)).sort((a, b) => this.drawPos(a).y - this.drawPos(b).y);
     // The row insert: the pieces on the new rows ride their ground back, then up into place.
+    const court = world.def.kingdom?.color;
     for (const u of units) {
       const looked = u.id === view.selected || (!!view.hover && view.hover.x === u.x && view.hover.y === u.y);
-      this.drawUnit(u, now, looked, u.y < ins ? rowDy : 0);
+      this.drawUnit(u, now, looked, u.y < ins ? rowDy : 0, court);
     }
 
     this.drawThreats(world, view, fogged ? this.explored : null, now);
@@ -681,11 +713,11 @@ export class Renderer {
       const ctx2 = this.ctx;
       const a = 1 - g.t / 620;
       ctx2.globalAlpha = Math.max(0, a);
-      const img = IMG[chessKey(g.kind)];
+      const sprite = this.art(g.kind, g.side, court);
       const art = PIECE_ART[g.kind];
       const hgt = this.cell * 1.05;
       const wid = (hgt * art.w) / art.h;
-      if (img) ctx2.drawImage(img, (g.side === 'white' ? 0 : 48) + art.x, art.y, art.w, art.h, this.sx(g.x + 0.5) - wid / 2, this.sy(g.y + 1) - hgt, wid, hgt);
+      if (sprite) ctx2.drawImage(sprite.img, sprite.x + art.x, art.y, art.w, art.h, this.sx(g.x + 0.5) - wid / 2, this.sy(g.y + 1) - hgt, wid, hgt);
       else ctx2.fillRect(this.sx(g.x + 0.5) - wid / 2, this.sy(g.y + 1) - hgt, wid, hgt);
       ctx2.globalAlpha = 1;
     }
@@ -783,7 +815,7 @@ export class Renderer {
       if (!u.alive) continue;
       const seen = u.side === 'white' || open(u.x, u.y);
       if (!seen) continue;
-      ctx.fillStyle = u.side === 'white' ? '#f2e6c8' : '#d4564a';
+      ctx.fillStyle = u.side === 'white' ? '#f2e6c8' : world.def.kingdom?.color ?? '#d4564a';
       ctx.fillRect(x0 + u.x * tile + 1, y0 + u.y * tile + 1, tile - 2, tile - 2);
     }
     // Where the screen is looking, clipped to the map.
@@ -830,6 +862,16 @@ export class Renderer {
 
     const s = t.seed;
     const set = FLOOR_ART[world.def.floor ?? 'meadow'];
+    // Sea: the water cells of the floor sheet. Water never carries a piece, so it is drawn flat.
+    if (t.terrain === 'water') {
+      const [wc, wr] = set.water[s % set.water.length];
+      if (IMG.floorTiles) ctx.drawImage(IMG.floorTiles, wc * 16, wr * 16, 16, 16, px, py, c, c);
+      else {
+        ctx.fillStyle = world.def.ground;
+        ctx.fillRect(px, py, c, c);
+      }
+      return;
+    }
     const stone = (t.terrain === 'stone' || (t.terrain === 'grass' && world.def.floor === 'throne')) && IMG.floorStone;
     const carpet = t.terrain === 'dirt' && world.def.floor === 'throne' && IMG.floorCarpet;
     if (stone || carpet) {
@@ -1039,7 +1081,7 @@ export class Renderer {
     return { x: from.x + (to.x - from.x) * f, y: from.y + (to.y - from.y) * f };
   }
 
-  private drawUnit(u: Unit, now: number, showHp: boolean, dy = 0): void {
+  private drawUnit(u: Unit, now: number, showHp: boolean, dy = 0, color?: string): void {
     const ctx = this.ctx;
     const a = this.anim.get(u.id);
     const p = a ? this.animPoint(a) : this.pos.get(u.id) ?? { x: u.x, y: u.y };
@@ -1053,13 +1095,13 @@ export class Renderer {
     const size = this.cell * 1.05 * grow;
     ctx.globalAlpha = sp === undefined ? 1 : Math.min(1, 0.25 + sp / 200);
 
-    // Every fighter on every board is still a chess piece. The art never changes; the HP does.
-    const img = IMG[chessKey(u.kind)];
+    // Every fighter on every board is still a chess piece. Only the colour of the court changes.
+    const sprite = this.art(u.kind, u.side, color);
     const art = PIECE_ART[u.kind];
     const lift = a ? Math.abs(Math.sin(a.t * 0.02)) * this.cell * 0.12 : 0;
-    if (img) {
+    if (sprite) {
       const wDraw = (size * art.w) / art.h;
-      ctx.drawImage(img, (u.side === 'white' ? 0 : 48) + art.x, art.y, art.w, art.h, cx - wDraw / 2, foot - size - lift + bob, wDraw, size);
+      ctx.drawImage(sprite.img, sprite.x + art.x, art.y, art.w, art.h, cx - wDraw / 2, foot - size - lift + bob, wDraw, size);
     } else {
       ctx.fillStyle = u.side === 'white' ? '#e8e0cd' : '#a9332c';
       ctx.fillRect(cx - size / 3, foot - size, size * 0.66, size);

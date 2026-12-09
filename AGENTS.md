@@ -108,6 +108,8 @@ This is a low-memory development machine. Every task leaves the machine idle:
   checks (at most 45% of tiles seen).
 - **The minimap is on top.** It draws last, over the pieces, the fog and the markers, so it reads the
   same wherever the army stands.
+- **No ring under a piece.** No ring, glow or aura sits under a piece, idle or selected. Selection is a
+  box on the tile. The owner read the animated magic circles as noise, so the field stays quiet.
 - **Say nothing.** No cards, captions or toasts during play. The switch from chess to the field is a
   glitch with no explanation. Only the end screens, the relic choice and the stage intro cards speak;
   the stage 3 card is where the guard stance is taught.

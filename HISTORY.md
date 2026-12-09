@@ -415,6 +415,21 @@ Learned:
 - The queen is boxed by her own pawn line at spawn, so her three actions only matter after the line
   opens. That is correct chess, but it means the power is invisible in the first turn of a stage.
 
+### 2026-12-09 — The unit rings are gone
+
+Goal: the owner said the circle animation under every piece is annoying and adds nothing.
+
+- **Removed.** `drawUnit` no longer draws the `circle` sprite under a unit. The rings were the magic
+  circle sheet, 0.6 alpha when idle and 0.95 when selected, animated over 4 frames. On the chess board
+  they ran under all 32 pieces, which is most of the clutter the owner saw.
+- **Selection survives.** The selected tile still gets its gold box from `drawHints`, so the player can
+  still see the pick. `view` dropped out of `drawUnit`'s signature because nothing in it needed the view.
+- **Move markers stay.** `circleOrange` on a previewed target is a different sprite on a different
+  square, and it answers a question the player asked. Only the idle ring went.
+
+Learned: the ring was drawn before the early return for a full-health piece, so it was on screen for
+most units on every board. A decoration under the art costs the most frames and reads as noise.
+
 ### 2026-12-09 — Guard moves to its own button (owner feedback)
 
 Goal: the owner played it and said the second tap on a piece fires by accident. The stance needs a button

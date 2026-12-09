@@ -21,7 +21,7 @@ them: `public/fonts/press-start-2p-OFL.txt` and `public/fonts/silkscreen-OFL.txt
 - Props: `TilesetNature.png` (trees, rocks, bushes), `Backgrounds/Animated/Flag/FlagRed16x16.png` (banners).
 - Hazard: `Backgrounds/Tilesets/TilesetHole.png`, spike cells on a 6×1 strip.
 - Marks: `Items/Object/Skull.png` (a killing blow), `Items/Action/Hit.png` (a hit), `Items/Symbol/Downgrade.png` (an enemy that can answer).
-- Effects: `FX/Magic/Circle/SpriteSheetWhite.png` and `SpriteSheetOrange.png` (unit rings, move markers, the enemy telegraph).
+- Effects: `FX/Magic/Circle/SpriteSheetWhite.png` and `SpriteSheetOrange.png` (move markers, the enemy telegraph).
 - Menu art: `Ui/Theme/Theme Wood/` nine-slice panel, buttons and inventory cell.
 - Runtime music: "Story (Short)" and "Tension". Runtime SFX: hit, move, coin, power-up, accept,
   explosion, alert and slash cues.

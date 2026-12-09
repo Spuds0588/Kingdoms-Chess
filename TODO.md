@@ -193,6 +193,15 @@
 - [ ] Does the three-action queen or king feel like the power it was meant to be?
 - [ ] The defend / prepare-attack stance is still the v1.2 answer to a piece standing in the open
 
+## Owner pass 10: no rings under pieces (done 2026-12-09)
+
+- [x] The animated magic circle under every piece is gone, on both boards
+- [x] Selection stays readable through the gold box on the selected tile
+- [x] `AGENTS.md` rules out rings, glows and auras under a piece
+- [x] `tsc`, build, `simcheck`, `edge-check`, `overlap-check`, `camera-check` and `playtest` pass
+- [ ] Owner: was the missing guard a stage-1/2 run? Guard shows from stage 3 only. Say if it should
+      open at stage 2 so the first field has it.
+
 ## Owner pass 9: guard is a button (done 2026-12-09)
 
 - [x] GUARD button beside END TURN; the second tap on a piece no longer braces it

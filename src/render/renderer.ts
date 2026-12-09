@@ -505,7 +505,7 @@ export class Renderer {
 
     const hidden = (u: Unit): boolean => fogged && u.side !== 'white' && !this.explored.has(key(u.x, u.y));
     const units = world.state.units.filter((u) => u.alive && !hidden(u)).sort((a, b) => this.drawPos(a).y - this.drawPos(b).y);
-    for (const u of units) this.drawUnit(u, view, now);
+    for (const u of units) this.drawUnit(u, now);
 
     this.drawThreats(world, view, fogged ? this.explored : null, now);
 
@@ -818,7 +818,7 @@ export class Renderer {
     return { x: from.x + (to.x - from.x) * f, y: from.y + (to.y - from.y) * f };
   }
 
-  private drawUnit(u: Unit, view: ViewState, now: number): void {
+  private drawUnit(u: Unit, now: number): void {
     const ctx = this.ctx;
     const a = this.anim.get(u.id);
     const p = a ? this.animPoint(a) : this.pos.get(u.id) ?? { x: u.x, y: u.y };
@@ -827,11 +827,6 @@ export class Renderer {
     const foot = this.sy(p.y + 1) - this.cell * 0.06;
     const bob = a ? 0 : Math.sin(now * 0.004 + u.id * 1.7) * this.cell * 0.014;
     const size = this.cell * 1.05;
-    const selected = view.selected === u.id;
-
-    // The unit ring is the magic-circle sprite; the marker cells are the theme slot sprite.
-    const ring = selected ? 0.95 : 0.6;
-    this.drawSprite('circle', cx, foot - this.cell * 0.06, this.cell * 0.86, ring * 0.55, Math.floor(now / 130) % 4, 4);
 
     // Every fighter on every board is still a chess piece. The art never changes; the HP does.
     const img = IMG[chessKey(u.kind)];

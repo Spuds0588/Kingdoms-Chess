@@ -137,6 +137,7 @@
 ## Owner pass 5: field rules and touch (done 2026-12-09)
 
 - [x] Fog leaves stage 1 and arrives in stage 2; explored ground keeps enemies visible (they used to vanish)
+- [x] Sight is a 6-tile square around each piece (it was 3)
 - [x] Stages 2-4 start with the full army: eight pawns in a line plus a full back rank
 - [x] Rook and queen reach 3 tiles, bishop 2; the chess board keeps the real, unlimited line
 - [x] Any piece can strike an enemy in the eight squares beside it, without moving
@@ -150,7 +151,8 @@
 
 - [ ] Is the 2-tile knockback too much? Watch one rook trade
 - [ ] Is the bishop's 2-tile reach too short to feel useful in stage 2?
-- [ ] Stage 2 fog with a full army: does a 3-tile sight still read as scouting?
+- [ ] Stage 2 fog with a full army: a 6-tile sight now shows almost the whole map. Is that enough
+      fog to matter?
 - [ ] Tap an edge piece after dragging: does it come out from under the minimap?
 
 ## v1.2 candidates

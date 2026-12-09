@@ -498,10 +498,10 @@ export class World {
     log('field grown', st.w, 'x', st.h, 'rows added', added);
   }
 
-  /** Squares the white army can see: a 3-tile square around each piece, clipped to the board. */
+  /** Squares the white army can see: a 6-tile square around each piece, clipped to the board. */
   visible(): Set<string> {
     const seen = new Set<string>();
-    const R = 3;
+    const R = 6;
     for (const u of this.state.units) {
       if (!u.alive || u.side !== 'white') continue;
       for (let dy = -R; dy <= R; dy++) {

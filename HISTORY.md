@@ -327,3 +327,17 @@ Learned:
   widths, with gaps between columns. Use `__kc.auto(4)` for screenshots of the real reveal.
 
 Next: owner plays stage 1 and 2 on the phone, and judges the fog, the knockback and the touch aim.
+
+### 2026-12-09 — Sight reaches six tiles
+
+Goal: the owner asked for a much wider sight, at least six tiles.
+
+- `World.visible()` raises its radius from 3 to 6. `tools/sim-check.ts` was reading the overgrown 8x8
+  board to prove that fog hides the far court; with six tiles everything on that board is seen, so it
+  now reads stage 2, where the pawn line sees six tiles and the black king on the top row does not.
+
+Checks: `tsc`, `npm run build`, `npm run simcheck` (SIM OK, including "sight reaches six tiles" and
+"sight stops past six tiles").
+
+Learned: on a 9-row map a 6-tile sight opens most of the field. The fog now reads as a thin veil over
+the black court, not as a wall. If stage 2 needs real scouting, widen the map, not the fog.

@@ -218,20 +218,16 @@ for (const [i] of STAGES.entries()) {
   check('boots add an action', w.actionsFor('white') === STAGES[2].actions + 1);
 }
 
-// 7. Fog only shows what the white army can see.
+// 7. Fog only shows what the white army can see: six tiles from every piece.
 {
-  const w = new World(0);
-  for (let i = 0; i < 4; i++) {
-    w.state.turn = 'white';
-    w.state.actions = 1;
-    const b = w.state.units.find((u) => u.kind === 'bishop' && u.side === 'white')!;
-    const opt = w.queryMoves(b.id).find((o) => o.targetKind === 'empty');
-    if (opt) w.applyAction({ type: 'move', unitId: b.id, to: opt.to });
-  }
+  const w = new World(1);
   const seen = w.visible();
   const king = w.state.units.find((u) => u.side === 'black' && u.kind === 'king')!;
-  check('fog hides the far court', !seen.has(`${king.x},${king.y}`));
+  check('fog hides the far court', !seen.has(`${king.x},${king.y}`), `${king.x},${king.y}`);
   check('fog shows the army', seen.has(`${w.king('white')!.x},${w.king('white')!.y}`));
+  const pawn = w.state.units.find((u) => u.side === 'white' && u.kind === 'pawn')!;
+  check('sight reaches six tiles', seen.has(`${pawn.x},${pawn.y - 6}`), `${pawn.x},${pawn.y - 6}`);
+  check('sight stops past six tiles', !seen.has(`${pawn.x},${pawn.y - 7}`), `${pawn.x},${pawn.y - 7}`);
 }
 
 // 7b. King HP is the only win condition.

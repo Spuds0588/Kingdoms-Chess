@@ -87,7 +87,7 @@ This is a low-memory development machine. Every task leaves the machine idle:
   King every third turn. Do not add attrition without the owner's word.
 - **Fog is cloud and it never returns.** Fog starts in stage 2, never on the first field. Explored
   ground stays explored for the whole stage, and an enemy that walks back over explored ground stays
-  visible; sight is a 3-tile square around each white piece. Only a new stage re-fogs the map. Fog is
+  visible; sight is a 6-tile square around each white piece. Only a new stage re-fogs the map. Fog is
   built from cloud sprites, never from flat black squares.
 - **The minimap is on top.** It draws last, over the pieces, the fog and the markers, so it reads the
   same wherever the army stands.

@@ -462,7 +462,7 @@ function updateHud(): void {
   // No turn label in the corner: the "YOUR TURN" note says it.
 
   // One count at the bottom: the actions left this turn. A picked piece has no count of its own,
-  // because a player can see what it does by trying it.
+  // because a player can see what it does by trying it. The same place says when black is moving.
   const fill = (id: string, n: number): void => {
     const wrap = $(id);
     wrap.innerHTML = '';
@@ -472,7 +472,11 @@ function updateHud(): void {
       wrap.appendChild(d);
     }
   };
-  fill('hud-pips', st.turn === 'white' ? Math.max(0, st.actions) : 0);
+  const waiting = phase === 'battle' && st.turn === 'black';
+  $('hud-steps-label').textContent = waiting ? 'ENEMY TURN' : 'ACTIONS';
+  $('hud-steps').classList.toggle('waiting', waiting);
+  $('hud-pips').hidden = waiting;
+  fill('hud-pips', waiting ? 0 : Math.max(0, st.actions));
 
   // The relics the army owns, as piece icons along the bottom, so a power-up is never a mystery.
   const row = $('hud-relics');

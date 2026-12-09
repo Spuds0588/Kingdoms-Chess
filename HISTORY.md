@@ -851,3 +851,31 @@ Learned:
   past the animation. Fire it without awaiting, then poll `state().mode`.
 - The field layer is drawn after the chess snapshot, so the snapshot must be blitted after the field
   to sit on top of it.
+
+## 2026-12-09 — Owner pass 22: the bottom bar in pixel type
+
+Goal: the owner asked for the action label and the action circles to use the game's pixel art and to
+be bigger, for the same place to say when the enemy is moving, and for the relic icons they pick
+between stages to show there.
+
+Changes:
+- The label is `Press Start 2P`, the same pixel font as the menus, at 13 px (11 px on a phone).
+- The circles are the pack's ring sprite (`sprites/fx/circle.png`, frame 1 of four 32 px frames) at
+  30 px, so they are blocky and crisp. The CSS keeps one frame with `background-size: 120px 30px`
+  and `background-position: -30px 0`.
+- The box is wider and taller (`min-width: 210px`, 12/18 padding, 10 px gap) to use the strip.
+- While black moves, the label reads ENEMY TURN, the circles hide, and the label breathes
+  (`waiting` class, `waitPulse` keyframes).
+- The relic icons in the same box are 34 px (28 px on a phone) instead of 26 px, and sit on the left.
+- Service worker cache is `kc-v16`.
+
+Checks:
+`tsc`, build, `simcheck` SIM OK, `behaviourcheck` BEHAVIOUR OK, `overlap-check` LAYOUT OK,
+`edge-check` 11/11, 0 console errors. Frames read back at 760x900 and 390x844 with three relics:
+steps 14..263, GUARD 316..526, END TURN 536..746 (phone: steps 14..219, GUARD 284..376,
+END TURN 253..376), no overlap, three ring pips, three relic icons, and the same box reading
+ENEMY TURN with no pips on black's turn.
+
+Learned:
+- `circle.png` is four 32 px frames of one pulse ring, not one 16 px circle. Squeezed to one box it
+  reads as a scribble; one frame at an integer scale reads as a clean ring.

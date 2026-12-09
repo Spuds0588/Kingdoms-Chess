@@ -64,6 +64,11 @@ This is a low-memory development machine. Every task leaves the machine idle:
   the turn line and the pips show that piece's own three actions, so the power is visible.
 - **The title is one button.** KINGDOMS CHESS, NEW GAME, CONTINUE when a save exists, and one CREDITS
   link. No menu bar, no tagline block, no version footer. More words did not make the joke land.
+- **Guard is a stance, set once.** From stage 3, a second tap on the selected piece braces it for one
+  action (a queen or king spends one of its three). A braced piece strikes the first enemy that steps
+  into its eight squares, once per turn, for its own attack and with no knockback. Moving or striking
+  drops the stance. A pale blue box and a small mark show a guarded piece. `simcheck` guards the rules:
+  the step-in hit, one hit a turn, no hit for an enemy already beside it, and a move that drops it.
 - **Touch is the first-class second control.** A tap selects; a tap on a target square only previews
   what it hits (there is no hover); the next tap on the same square plays the move. Never require hover
   for information a player needs before a move. A touch tap may land within 0.7 of a tile of its target:
@@ -72,8 +77,8 @@ This is a low-memory development machine. Every task leaves the machine idle:
   a hidden rule. Layout must fit 390x844 portrait and 844x390 landscape, and HUD edges use
   `env(safe-area-inset-*)` for notches and home bars.
 - **One new idea per stage.** Stage 1: the field, HP and a second action, with no fog: the first field
-  teaches movement. Stage 2: fog of war and obstacles. Stage 3: hazards. Stage 4: the 32 HP boss King.
-  Nothing else joins the rules without a design note.
+  teaches movement. Stage 2: fog of war and obstacles. Stage 3: hazards and the guard stance. Stage 4:
+  the 32 HP boss King. Nothing else joins the rules without a design note.
 - **The field has its own rules.** A pawn walks and strikes in all eight directions, and when it acts
   it also hits every enemy in the eight squares around it: a pawn is a threat, not free food. A knight
   walks a true L of three tiles and tramples every enemy on the road; it takes the L road that holds
@@ -102,7 +107,8 @@ This is a low-memory development machine. Every task leaves the machine idle:
 - **The minimap is on top.** It draws last, over the pieces, the fog and the markers, so it reads the
   same wherever the army stands.
 - **Say nothing.** No cards, captions or toasts during play. The switch from chess to the field is a
-  glitch with no explanation. Only the end screens and the relic choice speak.
+  glitch with no explanation. Only the end screens, the relic choice and the stage intro cards speak;
+  the stage 3 card is where the guard stance is taught.
 
 ## Type
 

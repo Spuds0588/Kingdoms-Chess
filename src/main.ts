@@ -540,6 +540,18 @@ async function click(px: number, py: number, touch = false): Promise<void> {
   // A tall piece leans into the tile above, so read the sprite first, then the tile.
   const u = renderer.unitAtPoint(px, py, world) ?? world.occupied(c.x, c.y) ?? (touch ? nearbyUnit() : undefined);
   if (u && u.side === 'white') {
+    // A second tap on the selected piece braces it. Guard is taught in stage 3.
+    if (view.selected === u.id && world.canGuard(u.id)) {
+      const res = world.applyAction({ type: 'guard', unitId: u.id, to: { x: u.x, y: u.y } });
+      if (res.ok) {
+        sfx.play('powerup', 0.3);
+        view.moves = [];
+        clearPreview();
+        updateHud();
+        void afterEvents(res.events);
+      }
+      return;
+    }
     // Tapping a selected unit again keeps it selected; tapping empty ground puts it down.
     sfx.play('menu', 0.25);
     selectUnit(u.id);

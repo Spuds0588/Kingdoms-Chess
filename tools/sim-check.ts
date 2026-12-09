@@ -167,6 +167,61 @@ for (const [i, def] of STAGES.entries()) {
   check('a chess queen spends the turn', !!res?.ok && w.state.turn === 'black', `${w.state.turn} actions ${w.state.actions}`);
 }
 
+// 2k. Guard: a braced piece strikes the first enemy that steps into its eight squares.
+{
+  const w = new World(2);
+  w.state.actions = 9;
+  const g = w.state.units.find((u) => u.kind === 'bishop' && u.side === 'white')!;
+  g.x = 5;
+  g.y = 12;
+  check('stage 3 offers guard', w.canGuard(g.id));
+  const set = w.applyAction({ type: 'guard', unitId: g.id, to: { x: 5, y: 12 } });
+  check('a piece can be set on guard', set.ok && !!w.unit(g.id)!.guard);
+  check('stage 2 refuses guard', !new World(1).applyAction({ type: 'guard', unitId: 1, to: { x: 1, y: 19 } }).ok);
+
+  const foes = w.state.units.filter((u) => u.kind === 'pawn' && u.side === 'black');
+  foes[0].x = 5;
+  foes[0].y = 14;
+  foes[0].hp = 3;
+  foes[0].maxHp = 3;
+  w.state.turn = 'black';
+  w.state.actions = 2;
+  const res = w.applyAction({ type: 'move', unitId: foes[0].id, to: { x: 5, y: 13 } });
+  check('a guard strikes the first enemy that steps in', res.ok && w.unit(foes[0].id)!.hp === 1, `hp ${w.unit(foes[0].id)!.hp}`);
+
+  foes[1].x = 4;
+  foes[1].y = 14;
+  foes[1].hp = 3;
+  foes[1].maxHp = 3;
+  const res2 = w.applyAction({ type: 'move', unitId: foes[1].id, to: { x: 4, y: 13 } });
+  check('a guard strikes once a turn', res2.ok && w.unit(foes[1].id)!.hp === 3, `hp ${w.unit(foes[1].id)!.hp}`);
+}
+
+// 2l. An enemy already beside the guard is not a step in, and moving drops the stance.
+{
+  const w = new World(2);
+  w.state.actions = 9;
+  const g = w.state.units.find((u) => u.kind === 'rook' && u.side === 'white')!;
+  g.x = 5;
+  g.y = 12;
+  w.applyAction({ type: 'guard', unitId: g.id, to: { x: 5, y: 12 } });
+  const foe = w.state.units.find((u) => u.kind === 'pawn' && u.side === 'black')!;
+  foe.x = 5;
+  foe.y = 13;
+  foe.hp = 3;
+  foe.maxHp = 3;
+  w.state.turn = 'black';
+  w.state.actions = 2;
+  w.applyAction({ type: 'move', unitId: foe.id, to: { x: 4, y: 13 } });
+  check('a guard does not strike an enemy already beside it', w.unit(foe.id)!.hp === 3, `hp ${w.unit(foe.id)!.hp}`);
+
+  w.state.turn = 'white';
+  w.state.actions = 9;
+  const step = w.queryMoves(g.id).find((o) => o.targetKind === 'empty');
+  w.applyAction({ type: 'move', unitId: g.id, to: step!.to });
+  check('a move drops the guard', !w.unit(g.id)!.guard);
+}
+
 // 2e. Every stage starts with the full chess complement: a pawn line and a back rank.
 for (const [i] of STAGES.entries()) {
   const w = new World(i);

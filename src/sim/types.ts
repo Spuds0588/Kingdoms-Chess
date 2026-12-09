@@ -23,6 +23,10 @@ export interface Unit {
   alive: boolean;
   /** Cleared on first move; gates the pawn double step. */
   fresh: boolean;
+  /** On guard: strikes the first enemy that steps into its eight squares. */
+  guard?: boolean;
+  /** A guard strikes once per turn. Reset when the turn changes. */
+  guardSpent?: boolean;
 }
 
 export interface Tile {
@@ -80,7 +84,8 @@ export interface GameState {
 }
 
 export interface ActionIntent {
-  type: 'move';
+  /** 'guard' braces the piece instead of moving; `to` is then its own tile. */
+  type: 'move' | 'guard';
   unitId: number;
   to: Coord;
 }

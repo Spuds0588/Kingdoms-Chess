@@ -845,6 +845,14 @@ export class Renderer {
       ctx.fillRect(cx - size / 3, foot - size, size * 0.66, size);
     }
 
+    // On guard: a pale box and a steady hit mark, so a braced piece reads at a glance.
+    if (u.guard) {
+      ctx.strokeStyle = 'rgba(150,205,255,0.9)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(this.sx(u.x) + 1.5, this.sy(u.y) + 1.5, this.cell - 3, this.cell - 3);
+      this.drawSprite('markHit', cx, foot - size - this.cell * 0.12, this.cell * 0.34, 0.9);
+    }
+
     // A full-health piece carries no bar, so the field stays readable.
     if (u.hp >= u.maxHp) return;
     ctx.globalAlpha = 0.45 + 0.55 * (u.hp / u.maxHp);

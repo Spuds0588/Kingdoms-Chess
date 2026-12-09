@@ -101,6 +101,12 @@ export class World {
     return Math.max(1, this.def.actions + (side === 'white' ? extraActions(this.state) : 0));
   }
 
+  /** The guard stance is a later-stage lesson, and it only exists on the field. */
+  canGuard(id: number): boolean {
+    const u = this.unit(id);
+    return !!u && u.alive && !u.guard && !!this.def.guard && this.state.mode === 'kingdoms' && this.actionsLeft(id) > 0;
+  }
+
   /** How many more actions this piece may take this turn. On the field a queen or king gets three. */
   actionsLeft(id: number): number {
     const u = this.unit(id);
@@ -279,6 +285,18 @@ export class World {
     const u = this.unit(intent.unitId);
     if (!u || !u.alive || u.side !== st.turn) return { ok: false, events };
     if (this.actionsLeft(u.id) <= 0) return { ok: false, events };
+
+    // Brace instead of walking: the stance costs the action and holds until the piece acts.
+    if (intent.type === 'guard') {
+      if (!this.canGuard(u.id)) return { ok: false, events };
+      u.guard = true;
+      u.guardSpent = false;
+      this.spend(u);
+      log('guard', u.kind, 'at', u.x, u.y);
+      if (st.actions <= 0 && st.status === 'playing') this.endTurn(events);
+      return { ok: true, events };
+    }
+
     const opt = this.queryMoves(u.id).find((o) => o.to.x === intent.to.x && o.to.y === intent.to.y);
     if (!opt) {
       if (DEBUG) console.log('[KC:PATH] rejected', intent.unitId, intent.to);
@@ -287,6 +305,8 @@ export class World {
     const target = opt.targetKind === 'enemy' ? this.occupied(opt.to.x, opt.to.y) : undefined;
     const from = { x: u.x, y: u.y };
     u.fresh = false;
+    // A piece that acts drops its guard: the stance is for standing still.
+    u.guard = false;
 
     // Rooks and bishops sweep through, knights ride over: every enemy on the way takes the hit.
     for (const id of opt.hits ?? []) {
@@ -394,15 +414,42 @@ export class World {
     }
 
     if (st.turn === 'white') st.playerMoves++;
-    // On the field the queen and the king spend their own three-action budget; everyone else
-    // spends the turn's action. The chess board spends one action for every piece.
-    if (st.mode === 'kingdoms' && (u.kind === 'queen' || u.kind === 'king')) st.lordUsed[u.id] = (st.lordUsed[u.id] ?? 0) + 1;
-    else st.actions--;
+    this.spend(u);
+    this.guardStrike(u, from, events);
 
     this.checkStatus(events);
     if (st.actions <= 0 && st.status === 'playing') this.endTurn(events);
     log('action', intent.type, u.kind, '->', intent.to, 'actions', st.actions);
     return { ok: true, events };
+  }
+
+  /** One action spent: a queen or king uses its own budget, everyone else the turn's. */
+  private spend(u: Unit): void {
+    const st = this.state;
+    if (st.mode === 'kingdoms' && (u.kind === 'queen' || u.kind === 'king')) st.lordUsed[u.id] = (st.lordUsed[u.id] ?? 0) + 1;
+    else st.actions--;
+  }
+
+  /** A piece on guard strikes the first enemy that steps into its eight squares, once a turn. */
+  private guardStrike(mover: Unit, from: Coord, events: SimEvent[]): void {
+    const st = this.state;
+    if (st.status !== 'playing' || !mover.alive) return;
+    const near = (g: Unit, x: number, y: number): boolean => Math.max(Math.abs(g.x - x), Math.abs(g.y - y)) === 1;
+    for (const g of st.units) {
+      if (!g.alive || !g.guard || g.guardSpent || g.side === mover.side) continue;
+      // Only a move that brings the enemy into reach counts; standing beside a guard already is not a step in.
+      if (!near(g, mover.x, mover.y) || near(g, from.x, from.y)) continue;
+      g.guardSpent = true;
+      const dmg = g.atk;
+      const killed = mover.hp <= dmg;
+      mover.hp = Math.max(0, mover.hp - dmg);
+      events.push({ t: 'hit', unitId: g.id, targetId: mover.id, amount: dmg, at: { x: mover.x, y: mover.y }, killed });
+      if (!killed) continue;
+      mover.alive = false;
+      mover.hp = 0;
+      events.push({ t: 'death', unitId: mover.id, kind: mover.kind, side: mover.side, at: { x: mover.x, y: mover.y } });
+      break;
+    }
   }
 
   /** Every dead white piece walks back on to the near rows. */
@@ -457,6 +504,7 @@ export class World {
     if (st.mode === 'chess' && st.playerMoves >= (this.def.revealAfter ?? 4)) this.enterKingdoms(events);
     st.turn = st.turn === 'white' ? 'black' : 'white';
     st.lordUsed = {};
+    for (const u of st.units) u.guardSpent = false;
     st.turnNo++;
     st.actions = this.actionsFor(st.turn);
     st.check = this.kingAttacked(st.turn) ? st.turn : null;

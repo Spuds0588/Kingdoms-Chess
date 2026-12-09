@@ -414,3 +414,37 @@ Learned:
   `camera-check` caught it instead. Do not trust a tool's own counter.
 - The queen is boxed by her own pawn line at spawn, so her three actions only matter after the line
   opens. That is correct chess, but it means the power is invisible in the first turn of a stage.
+
+### 2026-12-09 — The guard stance, taught in stage 3
+
+Goal: the owner asked for the defend / prepare-attack stance now, taught in a later stage.
+
+- **Setting it.** A second tap (or click) on the selected piece braces it and spends one action. A
+  queen or king spends one of its three. `World.canGuard` allows it only on the field, only from the
+  stage that teaches it (`def.guard`, stages 3 and 4), and not while the piece already guards. The
+  intent is `{ type: 'guard' }`, so no new UI: the stage 3 intro card carries the one teaching line.
+- **The strike.** `World.guardStrike` runs after every action. A braced piece hits the first enemy
+  whose move brings it into the eight surrounding squares, for the guard's own attack, no knockback,
+  once per turn (`guardSpent`, reset in `endTurn`). An enemy that was already beside the guard is not a
+  step in, so an adjacent attacker is not punished twice. The hit emits a normal hit and death event,
+  so floats, sound and the kill-the-King win already work.
+- **Dropping it.** Anything the braced piece does (a move or a strike) clears `guard`. A guard that
+  reacts keeps its stance, so it is a standing order, not a one-shot.
+- **Readability.** A guarded piece draws a pale blue box on its tile and a small steady hit mark. The
+  threat display already covers guards, because a guard can strike the eight squares around it.
+- **Teaching.** Stage 3's intro line is now "Tap a piece twice to set it on guard. It strikes the first
+  enemy that steps beside it." Stage 2 refuses the stance, stage 1 has no field.
+
+Checks: `tsc`, `npm run build`, `npm run simcheck` (SIM OK, with six new guard assertions),
+`node tools/autoplay.mjs` wins all four stages with 0 console errors, `npm run playtest` 0 errors,
+`edge-check` 8/8 with 0 console errors, `overlap-check` LAYOUT OK, `camera-check` CAMERA OK. Read
+screenshots of the stage 3 intro card and a phone field with the King braced (blue box and mark).
+
+Learned:
+- A guard is a reaction inside `applyAction`, so it needs the mover's *previous* tile to tell a step in
+  from an enemy that already stood there. Storing `from` before the move made that one comparison.
+- The guard action goes through `spend()`, so the lord budget and the turn's actions stay consistent;
+  a braced king shows two actions left, not the side's actions, because the HUD follows the selected
+  lord.
+- Guard is the first rule that reacts on the other side's turn. `endTurn` is the natural place to
+  reset its once-a-turn flag, next to `lordUsed`.

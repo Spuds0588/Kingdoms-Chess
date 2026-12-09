@@ -38,6 +38,8 @@ npm run playtest  # headless Chrome screenshots into .tmp/
 - A piece may also strike an enemy in one of the eight squares beside it and stay where it stands.
 - A pawn that acts hits every enemy around it, so pawns hold a line instead of feeding one.
 - A queen or a king acts three times in one turn (move or strike); the HUD shows its three actions.
+- From stage 3, tap the selected piece again to set it on guard. It strikes the first enemy that steps
+  beside it, once a turn, and moving drops the guard.
 - Tap ground a piece cannot walk on and the game names the blocker (tree, rock, water).
 - Drag the field to look around, and pinch with two fingers to zoom in or out.
 - `Enter` ends your turn, `Escape` clears the selection.

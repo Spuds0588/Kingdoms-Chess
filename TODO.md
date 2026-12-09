@@ -157,8 +157,7 @@
 
 ## v1.2 candidates
 
-- [ ] Defend / prepare-attack stance: a piece strikes the first enemy that enters its eight squares,
-      instead of waiting for its turn. A defensive choice for the player, likely taught in stage 3.
+- [x] Defend / prepare-attack stance: shipped as guard in owner pass 8 (stage 3 and on)
 
 ## Owner pass 6: map length for a 6-tile sight (done 2026-12-09)
 
@@ -193,6 +192,21 @@
 - [ ] A pawn hitting all eight neighbours: does it hold the line, or is it now too good?
 - [ ] Does the three-action queen or king feel like the power it was meant to be?
 - [ ] The defend / prepare-attack stance is still the v1.2 answer to a piece standing in the open
+
+## Owner pass 8: the guard stance (done 2026-12-09)
+
+- [x] A piece can brace (guard) for one action by tapping it a second time
+- [x] A braced piece strikes the first enemy that steps into its eight squares, once per turn
+- [x] The hit uses the guard's own attack, no knockback, and can kill or win the stage
+- [x] Moving or striking drops the stance; acting does not refund the spent action
+- [x] Guard unlocks in stage 3 and stays for the throne; stage 3's intro card teaches it
+- [x] A guarded piece shows a pale blue box and a mark; `simcheck` covers the five guard rules
+
+## Next (owner playtest)
+
+- [ ] Does the second tap on a selected piece feel safe on a phone, or does it fire by accident?
+- [ ] Is one guard hit a turn the right strength around the king?
+- [ ] Are two new ideas in stage 3 (hazards and guard) too much for one stage?
 
 ## Still open
 

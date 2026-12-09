@@ -1062,3 +1062,37 @@ one crack: the checkerboard in 16 px blocks at the peak, and the field in 8 px b
 Learned:
 - A held tab does not animate: a check that times an animation must bring its own tab to the front.
 - A set of seen values loses the order; the trace has to be a list to prove a picture comes back.
+
+## 2026-12-09 — Owner pass 29: the battle HUD on a phone
+
+Goal: the owner sent a phone screenshot of the field with the HUD broken: the minimap sat at the top
+left over the action bar and the turn note, and the field stopped short of the bottom of the screen.
+
+Causes:
+- The canvas measured `visualViewport`, the HUD measures the layout viewport. On a phone with its
+  toolbar showing, those differ, so the canvas ended above the screen and the HUD bar landed on dead
+  space.
+- The minimap moved to the top left on anything under 640 px wide, from when the bottom bar wrapped
+  into two rows. It no longer wraps, so the map only covered the field's top edge and the note.
+
+Changes:
+- `resize()` measures the canvas box (`clientWidth/clientHeight`) instead of the window, so the field
+  and the HUD always cover the same area.
+- The minimap sits bottom left on a wide screen, over the clear strip. On a narrow screen it sits under
+  the menu button at the top right, away from the army at the bottom and the centred turn note.
+- `.hud` keeps `height: 100%`, so an old `height: auto` can never collapse the box and lift the bottom
+  bar to the top.
+- `overlap-check` runs its phone viewports with `isMobile` and `hasTouch`, adds a 390x700 phone, and
+  counts the turn note as a box that must not be covered.
+- Service worker cache is `kc-v23`.
+
+Checks:
+`tsc`, build, `simcheck` SIM OK, `behaviourcheck` BEHAVIOUR OK, `overlap-check` LAYOUT OK at 1280x720,
+390x844, 390x700 and 844x390, `edge-check` 11/11, `camera-check` CAMERA OK, 0 console errors. Read back
+the field at 390x780 and 360x640: the map at the top right under the menu, the note in the middle, the
+action bar bottom left and the buttons bottom right, with nothing on top of anything.
+
+Learned:
+- Two layers that measure the screen differently (canvas from the visual viewport, HUD from the layout
+  viewport) drift apart on a phone. Measure one box and share it.
+- A layout rule written for the old two-row bottom bar outlives it and hides in plain sight.

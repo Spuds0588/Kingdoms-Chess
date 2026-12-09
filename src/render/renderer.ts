@@ -120,14 +120,12 @@ export class Renderer {
 
   resize(): void {
     this.dpr = Math.min(2, window.devicePixelRatio || 1);
-    // A phone's toolbars shrink the visible area; the visual viewport is what the player sees.
-    const vv = window.visualViewport;
-    this.w = Math.round(vv?.width || window.innerWidth);
-    this.h = Math.round(vv?.height || window.innerHeight);
+    // Measure the canvas box, not the window: the canvas fills the screen with CSS, so its box is
+    // exactly the area the HUD sits over. A measuring mistake here leaves a dead strip on a phone.
+    this.w = this.canvas.clientWidth || Math.round(window.innerWidth);
+    this.h = this.canvas.clientHeight || Math.round(window.innerHeight);
     this.canvas.width = Math.floor(this.w * this.dpr);
     this.canvas.height = Math.floor(this.h * this.dpr);
-    this.canvas.style.width = `${this.w}px`;
-    this.canvas.style.height = `${this.h}px`;
     console.log('[KC:RENDER] canvas', this.w, this.h, 'dpr', this.dpr);
   }
 
@@ -820,10 +818,11 @@ export class Renderer {
     const tile = clamp(Math.round(110 / Math.max(w, h)), 7, 12);
     const bw = w * tile;
     const bh = h * tile;
-    const x0 = 14;
-    // A small screen wraps the bottom bar into two rows, so the map goes to the top left instead.
-    const small = this.w < 640 || this.h < 700;
-    const y0 = small ? 10 : this.h - this.band - 10 - bh;
+    // A wide screen has room for the map at the bottom left, over the clear strip. A narrow one does
+    // not, and the bottom of the field is where your army stands: it goes under the menu instead.
+    const narrow = this.w < 700;
+    const x0 = narrow ? this.w - 14 - bw : 14;
+    const y0 = narrow ? 78 : this.h - this.band - 32 - bh;
     this.mini = { x: x0 - 5, y: y0 - 5, w: bw + 10, h: bh + 10 };
     ctx.save();
     ctx.fillStyle = 'rgba(8,9,14,0.62)';

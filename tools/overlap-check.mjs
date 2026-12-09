@@ -8,8 +8,9 @@ const BASE = `http://127.0.0.1:${PORT}/`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const VIEWPORTS = [
   { name: 'wide 1280x720', width: 1280, height: 720 },
-  { name: 'phone portrait 390x844', width: 390, height: 844 },
-  { name: 'phone landscape 844x390', width: 844, height: 390 },
+  { name: 'phone portrait 390x844', width: 390, height: 844, isMobile: true, hasTouch: true },
+  { name: 'phone portrait 390x700', width: 390, height: 700, isMobile: true, hasTouch: true },
+  { name: 'phone landscape 844x390', width: 844, height: 390, isMobile: true, hasTouch: true },
 ];
 
 let failures = 0;
@@ -79,6 +80,7 @@ const boxes = () =>
     };
     add('tools', document.querySelector('.hud-tools'));
     add('steps', document.querySelector('.hud-steps'));
+    add('note', document.getElementById('turn-note'));
     add('end-turn', document.getElementById('hud-end'));
     add('toast', document.getElementById('toast'));
     const m = window.__kc.minimapRect();
@@ -89,7 +91,7 @@ const boxes = () =>
 const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 for (const vp of VIEWPORTS) {
-  await page.setViewport({ width: vp.width, height: vp.height });
+  await page.setViewport({ width: vp.width, height: vp.height, isMobile: !!vp.isMobile, hasTouch: !!vp.hasTouch });
   await page.goto(`${BASE}?qa=1&stage=2&begin=1&fast=1`, { waitUntil: 'networkidle2' });
   await waitForKc();
   await sleep(700);

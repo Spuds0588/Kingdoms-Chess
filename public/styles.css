@@ -689,7 +689,8 @@ body.boring .toast {
   position: fixed;
   inset: 0;
   width: auto;
-  height: auto;
+  /* Full height even if an older rule leaves `height: auto`: the bottom bar must never land on top. */
+  height: 100%;
   display: none;
   flex-direction: row;
   gap: 0;

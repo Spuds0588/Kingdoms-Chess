@@ -81,6 +81,9 @@ const main = async () => {
     await page.evaluate(() => window.__kc.win());
     await sleep(500);
     await shot(page, '09-relic');
+    await page.evaluate(() => document.querySelectorAll('.relic-card')[0].click());
+    await sleep(600);
+    await shot(page, '09b-map');
 
     await go('&stage=2&begin=1');
     await page.evaluate(() => window.__kc.lose());

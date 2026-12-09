@@ -1,6 +1,6 @@
 import { PIECES } from './pieces';
 import { rng } from './rng';
-import { key, type ActionIntent, type Side } from './types';
+import { key, type ActionIntent, type Side, type Unit } from './types';
 import type { World } from './world';
 
 /**
@@ -19,6 +19,17 @@ export function chooseAction(world: World): ActionIntent | null {
   let bestScore = -Infinity;
   // A lone king must hunt, or two kings circle each other until the sun burns out.
   const lone = st.units.filter((u) => u.alive && u.side === side).length === 1;
+  const soldiers = st.units.filter((v) => v.alive && v.side === side && v.kind !== 'queen' && v.kind !== 'king');
+  // The court is not brave. A queen or king that runs ahead of its own line is a gift, and the
+  // enemy clears the field with it, so lords stay behind the soldiers and off any square the foe
+  // can hit.
+  const timid = (u: Unit, x: number, y: number): number => {
+    if (lone || (u.kind !== 'queen' && u.kind !== 'king')) return 0;
+    let near = Infinity;
+    for (const s of soldiers) near = Math.min(near, Math.hypot(s.x - x, s.y - y));
+    const behind = near > 3 ? (near - 3) * 6 : 0;
+    return behind + (threat.has(key(x, y)) ? (u.kind === 'king' ? 80 : 50) : 0);
+  };
 
   for (const u of st.units) {
     if (!u.alive || u.side !== side) continue;
@@ -36,9 +47,9 @@ export function chooseAction(world: World): ActionIntent | null {
         if (threat.has(key(o.to.x, o.to.y)) && target.kind !== 'king') score -= 8;
       } else {
         const after = st.mode === 'kingdoms' ? Math.hypot(o.to.x - king.x, o.to.y - king.y) : Math.hypot(o.to.x - st.w / 2, o.to.y - 3.5);
-        score += (before - after) * (lone ? 18 : 10);
+        const pull = lone ? 18 : u.kind === 'queen' || u.kind === 'king' ? 3 : 10;
+        score += (before - after) * pull;
         if (threat.has(key(o.to.x, o.to.y))) score -= 14;
-        if (u.kind === 'king' && st.mode === 'kingdoms') score -= lone ? 0 : 12;
         if (u.kind === 'pawn') score += 2;
         // Long empty slides are usually a piece wandering off the fight.
         if (o.path.length > 3) score -= 6;
@@ -50,6 +61,9 @@ export function chooseAction(world: World): ActionIntent | null {
         score += 20 + PIECES[t.kind].value * 4 + (t.kind === 'king' ? 300 : 0);
       }
       if (o.path.some((c) => world.tile(c.x, c.y)?.hazard)) score -= 24;
+      // A stacked march spends two or three actions on one piece; it must earn that back.
+      score -= ((o.steps ?? 1) - 1) * 5;
+      score -= timid(u, o.to.x, o.to.y);
       if (score > bestScore) {
         bestScore = score;
         best = { type: 'move', unitId: u.id, to: o.to };

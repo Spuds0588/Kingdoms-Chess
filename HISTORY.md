@@ -518,3 +518,52 @@ Learned:
   lord.
 - Guard is the first rule that reacts on the other side's turn. `endTurn` is the natural place to
   reset its once-a-turn flag, next to `lordUsed`.
+
+## 2026-12-09 — Owner pass 12: rocks, steps, the campaign map, a timid court
+
+Goal: act on the owner's playtest notes: rocks, pawns that could not hit back, stage cards that said
+nothing, an enemy king and queen that cleared the field, and a stiff move list.
+
+Done:
+- Rocks are rough ground. `isWalkable` accepts a rock and `isClear` refuses it, so a slide may end on
+  one but not pass it. `applyAction` breaks the rock on the step that enters it and halts the mover
+  there, so the rock costs the player two steps and never feels like an invisible wall again. Only a
+  tree, a banner, water and the map edge block.
+- The first field now gives two actions a turn. Stage 1 carried `actions: 1` from its chess phase, so
+  the field that grew out of the board had one action and a pawn that walked had nothing left to
+  strike with. That was the whole "pawns cannot attack after their move" report.
+- Stage intro cards are deleted (`StageDef.intro` and `sub` with them). More relics, then a campaign
+  map of lines and circles: cleared boards dim, the next board pulses, a click starts it. `MAP_NODES`
+  in `main.ts` is node data, so a branch is more nodes and more lines.
+- A queen stops at the first enemy in her line. Rooks and bishops sweep as before but are capped at
+  two actions a turn (`LINE_ACTION_CAP`), even with Swift Boots, because three made a line piece clear
+  the field alone.
+- A braced piece answers the blow that kills it: `riposte()` runs whenever an enemy damages a guarded
+  piece, before the death clears `guard`. A rook that kills a guarding pawn now takes the pawn's hit.
+- `queryMoves` returns the whole reach for the actions a piece has left. Foot soldiers, knights and
+  kings stack steps; `MoveOption.steps` is the cost and `applyAction` spends one action per step. The
+  hint layer dedupes the crossed and target squares, so many roads to one enemy draw one frame.
+- The black court holds back: a queen or king is pushed toward its own soldiers and away from any
+  square the player can hit, and closing distance pulls a lord only a third as hard as a soldier.
+- The enemy turn is quiet: no `ensureVisible`, and `drawTelegraph` draws red boxes with no circle sprite.
+- GUARD and END TURN stack up the right edge. Side by side, GUARD reached into the board and a rook in
+  the bottom rank sat under it at the stage-2 spawn, which the probe showed as art at 897,655 over the
+  button at 872,658.
+- The service worker cache is `kc-v6`.
+
+Checks:
+`tsc`, build, `simcheck` (rock climb, queen stop, two-action cap, stacked steps, guard riposte, timid
+court, pawn hit on the first field, first field two actions), `edge-check` 11/11 on the map flow,
+`overlap-check` LAYOUT OK with the GUARD button in the "no piece under a button" test, `camera-check`
+CAMERA OK, `npm run playtest` 0 errors. A headed session from the bare root clicked NEW GAME (GUARD
+shown, greyed, "Guard is a field stance"), walked a pawn with one click and kept an action, braced a
+rook from the button, then went relic -> map -> next board.
+
+Learned:
+- The camera clamp cannot keep pieces off the buttons: the board can always sit so a piece is at the
+  bottom of the screen. An attempt to clamp the near edge above the button strip pinned the camera to
+  the last five rows and `camera-check` caught it in one run. Move the button, not the camera.
+- A chained move is just a path plus a cost. Keeping the existing resolution code and spending
+  `steps` actions was enough; no second walk routine.
+- The pawn "splash" is an attack, so a guarded target now answers it. A test that moved a pawn beside
+  a guarded rook stopped proving what it meant to prove, and moved to the king.

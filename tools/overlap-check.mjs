@@ -127,20 +127,24 @@ for (const vp of VIEWPORTS) {
   check(`${vp.name}: toast clears the button and the map`, !toast || ((!end || !hit(toast, end)) && (!mini || !hit(toast, mini))), toast ? `toast ${Math.round(toast.w)}x${Math.round(toast.h)}` : 'toast hidden');
   check(`${vp.name}: minimap clears the button`, !mini || !end || !hit(mini, end), mini ? `map ${Math.round(mini.w)}x${Math.round(mini.h)}` : 'no map');
 
-  // The one button must never sit on top of a piece.
+  // Neither turn button may sit on top of a piece.
   const covered = await page.evaluate(() => {
-    const box = document.getElementById('hud-end').getBoundingClientRect();
-    const r = { x: box.x, y: box.y, w: box.width, h: box.height };
     const hit2 = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
     const bad = [];
-    for (const u of window.__kc.units()) {
-      if (!u.alive) continue;
-      const art = window.__kc.artRect(u.id);
-      if (art && hit2(art, r)) bad.push(`${u.kind}@${u.x},${u.y}`);
+    for (const id of ['hud-end', 'hud-guard']) {
+      const el = document.getElementById(id);
+      if (!el || getComputedStyle(el).display === 'none') continue;
+      const box = el.getBoundingClientRect();
+      const r = { x: box.x, y: box.y, w: box.width, h: box.height };
+      for (const u of window.__kc.units()) {
+        if (!u.alive) continue;
+        const art = window.__kc.artRect(u.id);
+        if (art && hit2(art, r)) bad.push(`${id}:${u.kind}@${u.x},${u.y}`);
+      }
     }
     return bad;
   });
-  check(`${vp.name}: no piece under the button`, covered.length === 0, covered.join(','));
+  check(`${vp.name}: no piece under a turn button`, covered.length === 0, covered.join(','));
 }
 
 // A piece's marker, its clickable cell and its artwork must agree.

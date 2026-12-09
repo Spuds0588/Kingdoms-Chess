@@ -239,6 +239,31 @@
 - [ ] Is one guard hit a turn the right strength around the king?
 - [ ] Are two new ideas in stage 3 (hazards and guard) too much for one stage?
 
+## Owner pass 12: rocks, steps, map, timid court (done 2026-12-09)
+
+- [x] A rock is rough ground, not a wall: one step breaks it and ends the move, the next carries on
+- [x] Only trees, banners, water and the map edge block; the hover label no longer says ROCK BLOCKS
+- [x] The first field gives two actions a turn (it had one, which is why pawns moved and never struck)
+- [x] Stage intro cards are gone; a campaign map of lines and circles picks the next board
+- [x] The map is plain node data (`MAP_NODES`), so a branch is only more nodes and lines
+- [x] The black queen and king hold with their own soldiers and avoid any square the player can hit
+- [x] A queen stops at the first enemy in her line; she no longer rides through to hit the pieces behind
+- [x] A rook or a bishop acts twice a turn at most, even with Swift Boots
+- [x] An enemy move no longer moves the camera, and the orange circle sprite is gone from the telegraph
+- [x] A braced piece answers the blow that kills it, so a rook that kills a guarding pawn still takes it
+- [x] A piece shows its whole reach for its remaining actions and walks the road in one click
+- [x] GUARD and END TURN stack up the right edge, so no piece in the bottom rank sits under GUARD
+- [x] Played a headed session: bare root chess act, a pawn's reach, one-click walk, guard, map, next board
+- [x] `simcheck` covers the rock, the queen's stop, the two-action cap, stacked steps, the riposte,
+      the timid court and a pawn that hits back on the first field
+- [x] `tsc`, build, `simcheck`, `edge-check`, `overlap-check`, `camera-check` and `playtest` pass
+
+## Owner pass 12: open questions
+
+- [ ] Is one step to break a rock the right cost, or should the rock take two whole actions?
+- [ ] The map is a straight line. Which branch should the next chapter take (hard board vs relic)?
+- [ ] Does the knight feel right now that it shows both Ls at once on a two-action turn?
+
 ## Still open
 
 - [ ] Board to field is a scene cut inside the glitch, not a pan. If it ever reads as a jump, add a fade.

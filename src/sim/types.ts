@@ -48,6 +48,8 @@ export interface MoveOption {
   to: Coord;
   /** Tiles stepped onto after the origin, ending at the target. */
   path: Coord[];
+  /** Actions this move costs: a piece with steps to spare may walk more than one. */
+  steps?: number;
   targetKind: 'empty' | 'enemy';
 }
 

@@ -22,7 +22,7 @@ const clearPreview = (): void => {
   view.threats = [];
 };
 let world = new World(0);
-let phase: 'title' | 'intro' | 'battle' | 'relic' | 'defeat' | 'victory' | 'credits' = 'title';
+let phase: 'title' | 'map' | 'battle' | 'relic' | 'defeat' | 'victory' | 'credits' = 'title';
 let stageIndex = 0;
 let relics: string[] = [];
 let busy = false;
@@ -53,7 +53,7 @@ let save = readSave();
 
 // ---------- screens ----------
 
-const SCREENS = ['title', 'intro', 'relic', 'defeat', 'victory', 'credits'] as const;
+const SCREENS = ['title', 'map', 'relic', 'defeat', 'victory', 'credits'] as const;
 function showScreen(name: (typeof SCREENS)[number] | null): void {
   for (const s of SCREENS) $(`screen-${s}`).classList.toggle('active', s === name);
   $('hud').classList.toggle('visible', phase === 'battle');
@@ -84,18 +84,8 @@ function startStage(): void {
   setBodyMode(world.state.mode === 'chess');
   sfx.startMusic(world.state.mode === 'chess' ? 'menu' : 'battle');
 
-  // Stage 1 opens on a plain chess board. No card, no title, no explanation.
-  if (stageIndex === 0) {
-    beginBattle();
-    return;
-  }
-  $('intro-no').textContent = `STAGE ${stageIndex + 1} OF ${STAGES.length}`;
-  $('intro-name').textContent = STAGES[stageIndex].name;
-  $('intro-sub').textContent = STAGES[stageIndex].sub;
-  $('intro-line').textContent = STAGES[stageIndex].intro;
-  phase = 'intro';
-  updateHud();
-  showScreen('intro');
+  // Every board opens straight into the fight. No card, no title, no announcement.
+  beginBattle();
   console.log('[KC:SIM] stage start', stageIndex + 1, STAGES[stageIndex].name, 'relics', relics.join(','));
 }
 
@@ -161,12 +151,63 @@ function showRelicChoice(): void {
     card.addEventListener('click', () => {
       relics.push(r.id);
       sfx.play('powerup');
-      startStage();
+      showMap();
     });
     wrap.appendChild(card);
   }
   updateHud();
   showScreen('relic');
+}
+
+// ---------- the campaign map ----------
+
+/** Where each board sits on the map: a line of circles the player picks from. */
+const MAP_NODES = [
+  { x: 16, y: 76 },
+  { x: 40, y: 54 },
+  { x: 64, y: 70 },
+  { x: 86, y: 36 },
+];
+
+/** The campaign map: lines and circles. Pick the next board and the fight starts there. */
+function showMap(): void {
+  phase = 'map';
+  setBodyMode(false);
+  sfx.startMusic('menu');
+  const svg = $('map-lines') as unknown as SVGSVGElement;
+  svg.innerHTML = '';
+  for (let i = 1; i < MAP_NODES.length; i++) {
+    const a = MAP_NODES[i - 1];
+    const b = MAP_NODES[i];
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    line.setAttribute('x1', String(a.x));
+    line.setAttribute('y1', String(a.y));
+    line.setAttribute('x2', String(b.x));
+    line.setAttribute('y2', String(b.y));
+    line.setAttribute('class', i <= stageIndex ? 'map-line done' : 'map-line');
+    svg.appendChild(line);
+  }
+  const wrap = $('map-nodes');
+  wrap.innerHTML = '';
+  MAP_NODES.forEach((n, i) => {
+    const node = document.createElement('button');
+    const state = i < stageIndex ? 'done' : i === stageIndex ? 'next' : 'locked';
+    node.className = `map-node ${state}`;
+    node.style.left = `${n.x}%`;
+    node.style.top = `${n.y}%`;
+    node.disabled = state !== 'next';
+    node.textContent = String(i + 1);
+    node.title = STAGES[i].name;
+    if (state === 'next') {
+      node.addEventListener('click', () => {
+        sfx.play('accept', 0.4);
+        startStage();
+      });
+    }
+    wrap.appendChild(node);
+  });
+  updateHud();
+  showScreen('map');
 }
 
 // ---------- reveal ----------
@@ -256,7 +297,7 @@ async function enemyTurn(): Promise<void> {
     const u = world.unit(intent.unitId);
     const opt = u ? world.queryMoves(u.id).find((o) => o.to.x === intent.to.x && o.to.y === intent.to.y) : null;
     if (u && opt) {
-      renderer.ensureVisible(u.x, u.y);
+      // The camera stays where the player left it. An enemy that walks in the fog stays hidden.
       view.telegraph = [{ x: u.x, y: u.y }, ...opt.path];
       await sleep(520);
     }
@@ -453,7 +494,7 @@ function bind(): void {
     if (!s) return;
     stageIndex = s.stage;
     relics = s.relics;
-    startStage();
+    showMap();
   });
   $('btn-credits').addEventListener('click', () => {
     phase = 'credits';
@@ -466,10 +507,6 @@ function bind(): void {
   $('btn-credits-back').addEventListener('click', () => {
     phase = 'title';
     showScreen('title');
-  });
-  $('btn-begin').addEventListener('click', () => {
-    sfx.play('accept', 0.4);
-    beginBattle();
   });
   // The king fell, so the run is over. A new run starts from the first board.
   $('btn-retry').addEventListener('click', () => {

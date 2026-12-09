@@ -74,8 +74,6 @@ const main = async () => {
         await shot(page, `stage${stage}-defeat`);
         await page.click('#btn-retry');
         await sleep(600);
-        await page.click('#btn-begin');
-        await sleep(600);
         stage--;
         continue;
       }
@@ -96,7 +94,7 @@ const main = async () => {
       }
       await cards[0].click();
       await sleep(800);
-      await page.click('#btn-begin');
+      await page.click('.map-node.next');
       await sleep(700);
       s = await state(page);
       console.log('  next stage state', JSON.stringify(s));

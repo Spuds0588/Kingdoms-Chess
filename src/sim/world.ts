@@ -1,4 +1,4 @@
-import { BISHOP_DIRS, KING_DIRS, KNIGHT_STEPS, KNOCKBACK, LORD_ACTIONS, PIECES, ROOK_DIRS, SLIDE_RANGE } from './pieces';
+import { BISHOP_DIRS, KING_DIRS, KNIGHT_STEPS, KNOCKBACK, LINE_ACTION_CAP, LORD_ACTIONS, PIECES, ROOK_DIRS, SLIDE_RANGE } from './pieces';
 import { extraActions, hasLevy, relicStats, wardActive } from './relics';
 import { rng } from './rng';
 import { STAGES, terrainFor, type StageDef } from './stages';
@@ -37,7 +37,7 @@ export class World {
       tiles,
       units: [],
       turn: 'white',
-      actions: def.mode === 'chess' ? 1 : def.actions,
+      actions: def.mode === 'chess' ? 1 : def.actions + (relics.includes('boots') ? 1 : 0),
       lordUsed: {},
       turnNo: 1,
       playerMoves: 0,
@@ -89,7 +89,14 @@ export class World {
   isWalkable(x: number, y: number): boolean {
     const t = this.tile(x, y);
     if (!t || t.terrain === 'water' || t.terrain === 'void') return false;
-    return !(t.prop && t.prop !== 'bush');
+    // A rock is rough ground, not a wall: a piece may climb it. Only tree and banner block.
+    return !(t.prop && t.prop !== 'bush' && t.prop !== 'rock');
+  }
+
+  /** Ground a piece can walk over, not just stand on. A rock stops the step that enters it. */
+  isClear(x: number, y: number): boolean {
+    const t = this.tile(x, y);
+    return this.isWalkable(x, y) && t?.prop !== 'rock';
   }
 
   king(side: Side): Unit | undefined {
@@ -107,14 +114,22 @@ export class World {
     return !!u && u.alive && !u.guard && this.state.mode === 'kingdoms' && this.actionsLeft(id) > 0;
   }
 
-  /** How many more actions this piece may take this turn. On the field a queen or king gets three. */
+  /**
+   * How many more actions this piece may take this turn. On the field a queen or king gets three;
+   * a rook or a bishop is capped at two, because a three-action line piece clears the field alone.
+   */
   actionsLeft(id: number): number {
     const u = this.unit(id);
     if (!u) return 0;
-    if (u.kind !== 'queen' && u.kind !== 'king') return 1;
-    // The chess board keeps real chess: one action a turn for every piece.
-    if (this.state.mode !== 'kingdoms') return 1;
-    return Math.max(0, LORD_ACTIONS - (this.state.lordUsed[id] ?? 0));
+    const st = this.state;
+    const used = st.lordUsed[id] ?? 0;
+    if (u.kind === 'queen' || u.kind === 'king') {
+      // The chess board keeps real chess: one action a turn for every piece.
+      if (st.mode !== 'kingdoms') return Math.max(0, 1 - used);
+      return Math.max(0, LORD_ACTIONS - used);
+    }
+    if (st.mode === 'kingdoms' && (u.kind === 'rook' || u.kind === 'bishop')) return Math.max(0, Math.min(st.actions, LINE_ACTION_CAP - used));
+    return Math.max(0, st.actions);
   }
 
   private addLevy(): void {
@@ -132,11 +147,9 @@ export class World {
     }
   }
 
-  queryMoves(unitId: number): MoveOption[] {
-    const u = this.unit(unitId);
+  /** Every move this piece can make with one action, from the square it stands on. */
+  private singleMoves(u: Unit): MoveOption[] {
     const out: MoveOption[] = [];
-    if (!u || !u.alive || this.state.status !== 'playing') return out;
-
     const field = this.state.mode === 'kingdoms';
 
     const push = (path: Coord[], target?: Unit, hits: number[] = []): void => {
@@ -163,12 +176,19 @@ export class World {
           path.push({ x, y });
           if (occ) {
             if (occ.side === u.side) break;
-            if (!field) {
-              push([...path], occ);
+            // A queen does not ride through an enemy. She hits the first one and stops, so her
+            // three actions are spent reaching or striking, never both at once.
+            if (!field || u.kind === 'queen') {
+              push([...path], occ, [...hits]);
               break;
             }
             hits.push(occ.id);
             continue;
+          }
+          if (field && !this.isClear(x, y)) {
+            // A rock: the piece may stand on it, but not walk past it in the same action.
+            push([...path], undefined, [...hits]);
+            break;
           }
           push([...path], undefined, [...hits]);
         }
@@ -213,7 +233,7 @@ export class World {
             : [[{ x: u.x, y: u.y + sy }, { x: u.x, y: u.y + sy * 2 }], [{ x: u.x + sx, y: u.y }, { x: u.x + sx, y: u.y + sy }]];
           let best: { path: Coord[]; hits: number[] } | null = null;
           for (const road of roads) {
-            if (!road.every((c) => this.tile(c.x, c.y) && this.isWalkable(c.x, c.y))) continue;
+            if (!road.every((c) => this.isClear(c.x, c.y))) continue;
             if (road.some((c) => this.occupied(c.x, c.y)?.side === u.side)) continue;
             const hits = field ? road.map((c) => this.occupied(c.x, c.y)).filter((o): o is Unit => !!o && o.side !== u.side).map((o) => o.id) : [];
             if (!best || hits.length > best.hits.length) best = { path: [...road, to], hits };
@@ -268,6 +288,46 @@ export class World {
     return out;
   }
 
+  /**
+   * The whole reach: a piece with actions to spare shows every square it can walk to with its
+   * remaining actions, and every enemy it can finish on. Pick a far square and the steps stack.
+   */
+  queryMoves(unitId: number): MoveOption[] {
+    const u = this.unit(unitId);
+    if (!u || !u.alive || this.state.status !== 'playing') return [];
+    const first = this.singleMoves(u);
+    const budget = Math.min(this.actionsLeft(u.id), 3);
+    // Line pieces already reach across the field in one action. The short walkers stack steps.
+    const stacks = u.kind === 'pawn' || u.kind === 'king' || u.kind === 'knight';
+    if (budget < 2 || !stacks) return first;
+    const best = new Map<string, MoveOption>();
+    for (const o of first) best.set(key(o.to.x, o.to.y), o);
+    let level = first.filter((o) => o.targetKind === 'empty');
+    for (let step = 2; step <= budget && level.length; step++) {
+      const next: MoveOption[] = [];
+      for (const prev of level) {
+        for (const seg of this.singleMoves({ ...u, x: prev.to.x, y: prev.to.y })) {
+          // Walking away and back again is not a move.
+          if (seg.to.x === u.x && seg.to.y === u.y) continue;
+          const o: MoveOption = {
+            unitId: u.id,
+            to: seg.to,
+            path: [...prev.path, ...(seg.attackOnly ? [seg.to] : seg.path)],
+            targetKind: seg.targetKind,
+            hits: [...(prev.hits ?? []), ...(seg.hits ?? [])],
+            steps: step,
+          };
+          const k = key(o.to.x, o.to.y);
+          const had = best.get(k);
+          if (!had || (had.steps ?? 1) > step) best.set(k, o);
+          if (seg.targetKind === 'empty') next.push(o);
+        }
+      }
+      level = next;
+    }
+    return [...best.values()];
+  }
+
   /** Every square a side can hit next turn. Used by the AI and the threat display. */
   attacked(side: Side): Set<string> {
     const set = new Set<string>();
@@ -304,6 +364,8 @@ export class World {
     }
     const target = opt.targetKind === 'enemy' ? this.occupied(opt.to.x, opt.to.y) : undefined;
     const from = { x: u.x, y: u.y };
+    // A stacked move costs one action per step it walks.
+    const cost = Math.max(1, opt.steps ?? 1);
     u.fresh = false;
     // A piece that acts drops its guard: the stance is for standing still.
     u.guard = false;
@@ -316,11 +378,21 @@ export class World {
       const killed = st.mode === 'chess' || foe.hp <= dmg;
       foe.hp = Math.max(0, foe.hp - dmg);
       events.push({ t: 'hit', unitId: u.id, targetId: foe.id, amount: dmg, at: { x: foe.x, y: foe.y }, killed });
+      // A braced piece answers the blow that crosses it, even when the blow kills it.
+      this.riposte(foe, u, events);
       if (killed) {
         foe.alive = false;
         foe.hp = 0;
+        foe.guard = false;
         events.push({ t: 'death', unitId: foe.id, kind: foe.kind, side: foe.side, at: { x: foe.x, y: foe.y } });
       }
+      if (!u.alive) break;
+    }
+    // The guard's answer can fell the attacker before its charge lands.
+    if (!u.alive) {
+      this.checkStatus(events);
+      if (st.actions <= 0 && st.status === 'playing') this.endTurn(events);
+      return { ok: true, events };
     }
 
     // 1. Walk the path. Hazards are checked in order and halt the mover.
@@ -344,6 +416,12 @@ export class World {
         halted = step;
         break;
       }
+      if (tile?.prop === 'rock' && st.mode === 'kingdoms') {
+        // A rock is rough ground, not a wall: one step breaks it, the next step carries on.
+        tile.prop = null;
+        halted = step;
+        break;
+      }
     }
 
     if (halted) {
@@ -359,9 +437,15 @@ export class World {
       target.hp = Math.max(0, target.hp - dmg);
       events.push({ t: 'hit', unitId: u.id, targetId: target.id, amount: dmg, at: { x: target.x, y: target.y }, killed });
       this.pushLog(`${PIECES[u.kind].glyph}${square(from.x, from.y, st.h)}x${square(target.x, target.y, st.h)}`);
-      if (killed) {
+      this.riposte(target, u, events);
+      if (!u.alive) {
+        // The braced defender's blow felled the attacker where it stood.
+        u.x = from.x;
+        u.y = from.y;
+      } else if (killed) {
         target.alive = false;
         target.hp = 0;
+        target.guard = false;
         events.push({ t: 'death', unitId: target.id, kind: target.kind, side: target.side, at: { x: target.x, y: target.y } });
         if (opt.path.length) {
           u.x = target.x;
@@ -405,16 +489,19 @@ export class World {
         const dead = foe.hp <= splash;
         foe.hp = Math.max(0, foe.hp - splash);
         events.push({ t: 'hit', unitId: u.id, targetId: foe.id, amount: splash, at: { x: foe.x, y: foe.y }, killed: dead });
+        this.riposte(foe, u, events);
         if (dead) {
           foe.alive = false;
           foe.hp = 0;
+          foe.guard = false;
           events.push({ t: 'death', unitId: foe.id, kind: foe.kind, side: foe.side, at: { x: foe.x, y: foe.y } });
         }
+        if (!u.alive) break;
       }
     }
 
     if (st.turn === 'white') st.playerMoves++;
-    this.spend(u);
+    this.spend(u, cost);
     this.guardStrike(u, from, events);
 
     this.checkStatus(events);
@@ -424,10 +511,26 @@ export class World {
   }
 
   /** One action spent: a queen or king uses its own budget, everyone else the turn's. */
-  private spend(u: Unit): void {
+  private spend(u: Unit, n = 1): void {
     const st = this.state;
-    if (st.mode === 'kingdoms' && (u.kind === 'queen' || u.kind === 'king')) st.lordUsed[u.id] = (st.lordUsed[u.id] ?? 0) + 1;
-    else st.actions--;
+    // Every piece records what it spent, so the rook and bishop cap has something to count.
+    st.lordUsed[u.id] = (st.lordUsed[u.id] ?? 0) + n;
+    if (st.mode === 'kingdoms' && (u.kind === 'queen' || u.kind === 'king')) return;
+    st.actions = Math.max(0, st.actions - n);
+  }
+
+  /** A braced piece strikes back at the enemy that attacked it, even if the blow killed it. */
+  private riposte(g: Unit, by: Unit, events: SimEvent[]): void {
+    if (!g.guard || g.guardSpent || g.side === by.side || !by.alive) return;
+    g.guardSpent = true;
+    const dmg = g.atk;
+    const killed = by.hp <= dmg;
+    by.hp = Math.max(0, by.hp - dmg);
+    events.push({ t: 'hit', unitId: g.id, targetId: by.id, amount: dmg, at: { x: by.x, y: by.y }, killed });
+    if (!killed) return;
+    by.alive = false;
+    by.hp = 0;
+    events.push({ t: 'death', unitId: by.id, kind: by.kind, side: by.side, at: { x: by.x, y: by.y } });
   }
 
   /** A piece on guard strikes the first enemy that steps into its eight squares, once a turn. */

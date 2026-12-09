@@ -10,8 +10,6 @@ export interface StageUnit {
 
 export interface StageDef {
   name: string;
-  sub: string;
-  intro: string;
   mode: 'chess' | 'kingdoms';
   w: number;
   h: number;
@@ -31,12 +29,11 @@ export interface StageDef {
   fog?: boolean;
 }
 
-// Terrain legend: . grass  , stone  d dirt  ~ water (blocks)  ^ spikes  # rock  T tree  % bush  I pillar
+// Terrain legend: . grass  , stone  d dirt  ~ water (blocks)  ^ spikes  # rock (rough, one step to break)
+//                 T tree  % bush  I pillar
 export const STAGES: StageDef[] = [
   {
     name: 'THE OLD BOARD',
-    sub: 'Opening position · White to move',
-    intro: 'A faithful chess simulation.',
     mode: 'chess',
     w: 8,
     h: 8,
@@ -97,13 +94,12 @@ export const STAGES: StageDef[] = [
       { kind: 'rook', side: 'black', x: 7, y: 0 },
       ...Array.from({ length: 8 }, (_, x) => ({ kind: 'pawn' as const, side: 'black' as const, x, y: 1 })),
     ],
-    actions: 1,
+    // The chess board forces one action a turn. The field that grows out of it gives two, so the
+    // first fight already lets a piece move and then strike.
+    actions: 2,
   },
   {
     name: 'THE CRACKED FIELD',
-    sub: 'Open ground · Two actions a turn',
-    // The first field with full freedom: the guard stance is named here.
-    intro: 'Select a piece and press GUARD. It strikes the first enemy that steps beside it.',
     mode: 'kingdoms',
     w: 10,
     h: 20,
@@ -157,9 +153,6 @@ export const STAGES: StageDef[] = [
   },
   {
     name: 'THE IRON GATE',
-    sub: 'Spiked causeway · Black dug in',
-    // The guard stance is on every field, so this card is where it is named.
-    intro: 'Spikes bite. Do not end a move on them.',
     mode: 'kingdoms',
     w: 10,
     h: 20,
@@ -213,8 +206,6 @@ export const STAGES: StageDef[] = [
   },
   {
     name: 'THE THRONE',
-    sub: 'The black King waits in the hall',
-    intro: 'Win the last board.',
     mode: 'kingdoms',
     w: 10,
     h: 20,

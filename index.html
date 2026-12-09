@@ -44,14 +44,14 @@
       </div>
     </section>
 
-    <!-- stage intro -->
-    <section id="screen-intro" class="screen">
-      <div class="panel">
-        <p id="intro-no" class="eyebrow">STAGE 1</p>
-        <h2 id="intro-name" class="panel-title">THE OLD BOARD</h2>
-        <p id="intro-sub" class="panel-sub">Opening position · White to move</p>
-        <p id="intro-line" class="panel-line">A faithful chess simulation.</p>
-        <button id="btn-begin" class="btn">BEGIN</button>
+    <!-- the campaign map: lines and circles, pick the next board -->
+    <section id="screen-map" class="screen">
+      <div class="panel wide map-panel">
+        <p class="eyebrow">THE CAMPAIGN</p>
+        <div class="map-board">
+          <svg id="map-lines" class="map-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+          <div id="map-nodes" class="map-nodes"></div>
+        </div>
       </div>
     </section>
 

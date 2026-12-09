@@ -733,17 +733,18 @@ export class Renderer {
               ? 'NO GROUND'
               : t.prop === 'tree'
                 ? 'TREE BLOCKS'
-                : t.prop === 'rock'
-                  ? 'ROCK BLOCKS'
-                  : t.prop === 'banner'
-                    ? 'BANNER BLOCKS'
-                    : 'BLOCKED GROUND';
+                : t.prop === 'banner'
+                  ? 'BANNER BLOCKS'
+                  : 'BLOCKED GROUND';
         box(view.hover.x, view.hover.y, 'rgba(200,68,58,0.6)', 2);
         this.drawLabel(this.sx(view.hover.x + 0.5), this.sy(view.hover.y) - 4, why);
       }
     }
     const pulse = 0.55 + Math.sin(now * 0.006) * 0.2;
     const dmg = me?.atk ?? 0;
+    // A piece with steps to spare shows many roads to the same square: mark each foe once.
+    const crossed = new Set<string>();
+    const targets = new Map<string, boolean>();
     for (const o of view.moves) {
       o.path.forEach((p, i) => {
         if (i < o.path.length - 1) dot(p.x, p.y, 'rgba(224,179,76,0.45)');
@@ -751,21 +752,27 @@ export class Renderer {
       // Enemies crossed on the way: they take the hit too.
       for (const id of o.hits ?? []) {
         const foe = world.unit(id);
-        if (!foe || !foe.alive) continue;
-        box(foe.x, foe.y, 'rgba(200,68,58,0.65)');
-        this.drawDamage(this.sx(foe.x + 0.5), this.sy(foe.y + 0.72), dmg);
+        if (foe?.alive) crossed.add(key(foe.x, foe.y));
       }
-      const cx = this.sx(o.to.x + 0.5);
-      const cy = this.sy(o.to.y + 0.5);
       if (o.targetKind === 'enemy') {
         const tgt = world.occupied(o.to.x, o.to.y);
-        const lethal = !!tgt && (world.state.mode === 'chess' || tgt.hp <= dmg);
-        box(o.to.x, o.to.y, lethal ? 'rgba(214,74,60,0.95)' : 'rgba(224,179,76,0.85)', 3);
-        if (lethal) this.drawSkull(cx, cy - c * 0.42, c * 0.4, pulse);
-        else this.drawDamage(cx, cy + c * 0.34, dmg);
+        targets.set(key(o.to.x, o.to.y), !!tgt && (world.state.mode === 'chess' || tgt.hp <= dmg));
       } else {
         dot(o.to.x, o.to.y, 'rgba(240,232,210,0.85)', 0.28);
       }
+    }
+    for (const k of crossed) {
+      const [x, y] = k.split(',').map(Number);
+      box(x, y, 'rgba(200,68,58,0.65)');
+      this.drawDamage(this.sx(x + 0.5), this.sy(y + 0.72), dmg);
+    }
+    for (const [k, lethal] of targets) {
+      const [x, y] = k.split(',').map(Number);
+      const cx = this.sx(x + 0.5);
+      const cy = this.sy(y + 0.5);
+      box(x, y, lethal ? 'rgba(214,74,60,0.95)' : 'rgba(224,179,76,0.85)', 3);
+      if (lethal) this.drawSkull(cx, cy - c * 0.42, c * 0.4, pulse);
+      else this.drawDamage(cx, cy + c * 0.34, dmg);
     }
     const hit = view.previewHit;
     if (hit) box(hit.x, hit.y, 'rgba(214,74,60,0.9)', 3);
@@ -871,14 +878,9 @@ export class Renderer {
   }
 
   private drawTelegraph(path: Coord[], now: number): void {
+    // One still red box per tile: no spinning ring follows an enemy across the field.
     const pulse = 0.45 + Math.abs(Math.sin(now * 0.006)) * 0.35;
-    const frame = Math.floor(now / 140) % 4;
-    for (const c of path) {
-      const cx = this.sx(c.x + 0.5);
-      const cy = this.sy(c.y + 0.5);
-      this.drawSprite('cell', cx, cy, this.cell, pulse * 0.8);
-      this.drawSprite('circleOrange', cx, cy, this.cell * 0.9, pulse + 0.2, frame, 4);
-    }
+    for (const c of path) this.drawSprite('cell', this.sx(c.x + 0.5), this.sy(c.y + 0.5), this.cell, pulse * 0.8);
   }
 
   drawFloats(): void {

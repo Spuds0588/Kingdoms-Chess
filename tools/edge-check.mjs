@@ -79,7 +79,12 @@ const main = async () => {
     await page.evaluate(() => document.querySelectorAll('.relic-card')[0].click());
     await sleep(900);
     s = await state(page);
-    check('relic pick starts stage two', s.stage === 1, `stage ${s.stage}`);
+    check('the relic pick opens the campaign map', s.phase === 'map' && s.stage === 1, `${s.phase} stage ${s.stage}`);
+    check('the stage card is gone', (await page.evaluate(() => !!document.getElementById('screen-intro'))) === false);
+    await page.click('.map-node.next');
+    await sleep(1200);
+    s = await state(page);
+    check('the map node starts the next board', s.phase === 'battle' && s.stage === 1, `${s.phase} stage ${s.stage}`);
     await page.goto(`${BASE}?qa=1`, { waitUntil: 'networkidle2' });
     await sleep(1200);
     const hasContinue = await page.evaluate(() => getComputedStyle(document.getElementById('btn-continue')).display !== 'none');
@@ -87,7 +92,11 @@ const main = async () => {
     await page.click('#btn-continue');
     await sleep(800);
     s = await state(page);
-    check('continue resumes the saved stage', s.stage === 1, `stage ${s.stage}`);
+    check('continue opens the map at the saved stage', s.phase === 'map' && s.stage === 1, `${s.phase} stage ${s.stage}`);
+    await page.click('.map-node.next');
+    await sleep(1200);
+    s = await state(page);
+    check('the saved board starts from the map', s.phase === 'battle' && s.stage === 1, `${s.phase} stage ${s.stage}`);
   } finally {
     await browser.close();
   }

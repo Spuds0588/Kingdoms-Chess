@@ -44,6 +44,9 @@ This is a low-memory development machine. Every task leaves the machine idle:
 
 - **No teleporting.** Every move is a tile path. Knights use a path-checked 3-step L-move (long axis first).
 - **Hazard on pass.** Hazards trigger in path order and halt the mover on that tile.
+- **A rock is rough ground, not a wall.** A piece may walk onto a rock tile; that step breaks the
+  rock and ends the move, and the next step carries on. Only a tree, a banner, water and the map
+  edge block. The old rock sprite never read as a barrier, so it no longer is one.
 - **Slide-back.** A non-lethal attack bounces the attacker back to the last free tile before the target.
 - **Check is warning-only.** The game never blocks a move because of check. You win only when the enemy King
   reaches 0 HP.
@@ -60,20 +63,28 @@ This is a low-memory development machine. Every task leaves the machine idle:
 - **The game starts at the opening.** Stage 1 is the real starting position: both armies complete, both
   sides play opening moves. Never start the player mid-game.
 - **The HUD has two turn buttons.** Top left: turn and actions. Top right: mute and menu. Bottom right:
-  GUARD and END TURN. GUARD is on screen for every battle, so nobody has to wonder if the feature
-  exists; it greys out with a one-line `title` reason (chess board, no piece picked, already braced,
-  no action left). On the boring board the board rides 26 px high so its file labels stay clear.
-  No side panel, no unit card, no permanent stage name, no move log. While a queen or king is selected
-  the turn line and the pips show that piece's own three actions, so the power is visible.
+  GUARD and END TURN, stacked in one column up the right edge. Side by side, GUARD reached left into
+  the board and a piece in the bottom rank sat under it. GUARD is on screen for every battle, so
+  nobody has to wonder if the feature exists; it greys out with a one-line `title` reason (chess
+  board, no piece picked, already braced, no action left). On the boring board the board rides 26 px
+  high so its file labels stay clear. No side panel, no unit card, no permanent stage name, no move
+  log. While a queen or king is selected the turn line and the pips show that piece's own three
+  actions, so the power is visible.
 - **The title is one button.** KINGDOMS CHESS, NEW GAME, CONTINUE when a save exists, and one CREDITS
   link. No menu bar, no tagline block, no version footer. More words did not make the joke land.
+- **A move is a step count.** A piece with actions left shows its whole reach for those actions:
+  foot soldiers, knights and kings stack steps, and one click walks the whole road and spends one
+  action per step. The shortest road to a square wins. Line pieces do not stack; their reach is
+  already four or five tiles. `MoveOption.steps` carries the cost and `applyAction` spends it.
 - **Guard is a stance, set once, and it is a field rule from the reveal on.** The GUARD button braces
   the selected piece for one action (a queen or king spends one of its three). It is a button because a
   second tap on a piece slipped too easily on a phone. It works on every field stage and never on the
   chess board. A braced piece strikes the first enemy that steps
   into its eight squares, once per turn, for its own attack and with no knockback. Moving or striking
-  drops the stance. A pale blue box and a small mark show a guarded piece. `simcheck` guards the rules:
-  the step-in hit, one hit a turn, no hit for an enemy already beside it, and a move that drops it.
+  drops the stance. A braced piece answers the blow that attacks it, even when the blow kills it: a
+  rook that kills a guarding pawn still takes the pawn's damage. A pale blue box and a small mark show
+  a guarded piece. `simcheck` guards the rules: the step-in hit, one hit a turn, no hit for an enemy
+  that only shuffles beside it, a move that drops it, and the answer to a killing blow.
 - **Touch is the first-class second control.** A tap selects; a tap on a target square only previews
   what it hits (there is no hover); the next tap on the same square plays the move. Never require hover
   for information a player needs before a move. A touch tap may land within 0.7 of a tile of its target:
@@ -84,17 +95,24 @@ This is a low-memory development machine. Every task leaves the machine idle:
 - **One new idea per stage.** Stage 1: the field, HP and a second action, with no fog: the first field
   teaches movement, and it is the first place a piece can brace. Stage 2: fog of war and obstacles.
   Stage 3: hazards. Stage 4: the 32 HP boss King. Nothing else joins the rules without a design note.
+- **The campaign is a map.** A won stage leads to the relic pick and then to a small map of lines and
+  circles: cleared boards are dim, the next board pulses, and a click on it starts that board. There
+  are no stage cards and no announcements: the map says where you are and where you may go, and it
+  leaves room for branches. Nodes are plain data in `main.ts` (`MAP_NODES`).
 - **The field has its own rules.** A pawn walks and strikes in all eight directions, and when it acts
   it also hits every enemy in the eight squares around it: a pawn is a threat, not free food. A knight
   walks a true L of three tiles and tramples every enemy on the road; it takes the L road that holds
-  an enemy. A rook, bishop or queen sweeps its line, damages every enemy it crosses and lands on empty
-  ground, with a field reach of 5 tiles for the rook and queen and 4 for the bishop. Any piece may
-  also strike an enemy in one of the eight squares beside it without moving. A surviving defender is
+  an enemy. A rook or a bishop sweeps its line, damages every enemy it crosses and lands on empty
+  ground, with a field reach of 5 tiles for the rook and 4 for the bishop. A queen sweeps the same
+  way but stops at the first enemy: she never rides through one to hit the pieces behind it, so her
+  three actions go on reaching or on striking, and choosing is the point of her. Any piece may also
+  strike an enemy in one of the eight squares beside it without moving. A surviving defender is
   shoved back away from the attacker: 2 tiles from a rook or queen, 1 from the rest, 0 from a pawn,
   and only over free ground. On the field a queen or a king acts three times in one turn, each time
   moving or striking, and its three actions are its own: they do not spend the turn's actions. Every
-  other piece is limited by the turn's action count. The chess board keeps real chess rules and one
-  action a turn for every piece; never mix the two.
+  other piece is limited by the turn's action count, and a rook or a bishop is capped at two actions
+  even when the turn offers three: with three, a line piece clears the field by itself. The chess
+  board keeps real chess rules and one action a turn for every piece; never mix the two.
 - **A dead King ends the run.** Defeat clears the save and offers NEW RUN from the first board. You keep
   crystals and stages only by winning.
 - **The board is generous.** The reveal restores the full white army and a fallen pawn returns beside the
@@ -111,11 +129,14 @@ This is a low-memory development machine. Every task leaves the machine idle:
   checks (at most 45% of tiles seen).
 - **The minimap is on top.** It draws last, over the pieces, the fog and the markers, so it reads the
   same wherever the army stands.
+- **The enemy turn is quiet.** The camera does not follow an enemy that moves, and especially not one
+  under fog: it stays where the player left it. The enemy's road is shown as plain red boxes, with no
+  ring or spinning sprite on the tiles.
 - **No ring under a piece.** No ring, glow or aura sits under a piece, idle or selected. Selection is a
   box on the tile. The owner read the animated magic circles as noise, so the field stays quiet.
 - **Say nothing.** No cards, captions or toasts during play. The switch from chess to the field is a
-  glitch with no explanation. Only the end screens, the relic choice and the stage intro cards speak;
-  the stage 2 card is where the guard stance is named, and the GUARD button's `title` says what it does.
+  glitch with no explanation. Only the end screens, the relic choice and the campaign map speak; the
+  GUARD button's `title` is where the stance is named and explained.
 
 ## Type
 

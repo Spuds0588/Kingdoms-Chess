@@ -121,7 +121,8 @@
 - [x] `tools/overlap-check.mjs` now also runs 844x390 landscape and a real touch test with `page.touchscreen`
 - [x] README controls list mouse, touch and phone notes
 - [x] `styles.css` moved to `public/` so its sprite URLs survive the build (they 404'd on Pages)
-- [x] Service worker cache bumped to `kc-v3` so players fetch the fixed sheet
+- [x] Service worker cache bumped so players fetch the fixed sheet
+- [x] Title panel is a flat beige card; the nine-slice fill left a light patch inside it
 - [x] `artRect` uses the sim tile for still pieces; a chess piece could not move back to the square it came from
 
 ## Still open

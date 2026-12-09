@@ -244,4 +244,15 @@ Goal: play on a phone, and stop the start menu from explaining itself.
   square, and `tools/edge-check.mjs` caught it (the four-move reveal never finished). `artRect` now uses
   the sim tile unless the piece is animating. Edge flows are 8/8 again.
 
-Next: owner plays a stage on the phone, portrait and landscape, then pushes to Pages.
+- **Title card.** The beige nine-slice panel left a lighter patch inside itself (the stretched center
+  slice of `panel-beige.png` is not flat), which looked like a second box behind the title. The title
+  panel is now one flat beige card with a dark frame; the other screens keep the nine-slice. Service
+  worker cache is `kc-v4` so the new sheet replaces the old one.
+
+Verified on the deployed site (https://spuds0588.github.io/Kingdoms-Chess/): `tools/edge-check.mjs`
+against the live URL passes 8/8 with 0 console errors, and the title, the phone title and the phone
+field screenshots show the card, the buttons and the sprite frames drawn.
+Pages now builds only from this workflow (`build_type: workflow`), so the automatic branch builder can
+no longer publish the unbuilt source over the site.
+
+Next: owner plays a stage on the phone, portrait and landscape.

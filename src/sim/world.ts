@@ -812,8 +812,10 @@ export class World {
   private checkStatus(events: SimEvent[]): void {
     const st = this.state;
     if (st.status !== 'playing') return;
-    const enemyKing = this.king(st.turn === 'white' ? 'black' : 'white');
-    const ownKing = this.king(st.turn);
+    // The kings decide it, not whose turn it is: the enemy can take your king on its own turn.
+    const enemyKing = this.king('black');
+    const ownKing = this.king('white');
+    // If both kings fell to one blow, the win is the kinder reading.
     if (!enemyKing) {
       st.status = 'won';
       events.push({ t: 'status', status: 'won' });

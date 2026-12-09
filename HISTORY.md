@@ -985,3 +985,30 @@ Learned:
 - A scale-up "pop" reads as a bug. A piece is a piece: it should walk on, not grow.
 - A spawn animation that goes below the board needs a clip at the board edge, or the piece stands on
   the sky.
+
+## 2026-12-09 — Owner pass 26: the enemy taking your king ends the run
+
+Goal: the owner reported that the game kept going after an enemy piece killed their king.
+
+Cause: `checkStatus` asked whose turn it was and then looked for *that* side's king. On the enemy's own
+turn it looked for the black king, found it, and declared nothing. The white king was already gone.
+
+Changes:
+- `checkStatus` now names the sides: no black king is a win, no white king is a loss, whatever the
+  turn says. If both fall to one blow the win stands.
+- `sim-check` gained "the enemy taking your king is a loss" and "a lost board takes no more actions".
+- `behaviour-check` gained a staged defeat: the white king on one health with a black queen beside it,
+  then the real enemy turn, then the defeat screen.
+- QA hook `hp(id, n)` sets a piece's health, so a check can stage a kill.
+- QA `hold(false)` now runs the enemy turn it was holding. A held turn left `busy` true, and every
+  later end turn was refused.
+- Service worker cache is `kc-v20`.
+
+Checks:
+`tsc`, build, `simcheck` SIM OK, `behaviourcheck` BEHAVIOUR OK, `overlap-check` LAYOUT OK,
+`edge-check` 11/11, `camera-check` CAMERA OK, 0 console errors. Read back a frame of the defeat
+screen: "KING DOWN — THE KING HAS FALLEN", with NEW RUN and MENU.
+
+Learned:
+- A rule that reads "the other king is gone" must name the side, not use the side to move.
+- Holding the enemy turn for a screenshot must release it, or the table waits for ever.

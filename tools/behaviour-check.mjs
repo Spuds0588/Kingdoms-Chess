@@ -191,6 +191,38 @@ check('the rise settles', ageB === undefined, `age ${ageB}`);
 check('the pawn is back on the board', !!back && back.alive, back ? `${back.x},${back.y}` : 'missing');
 
 await page.evaluate(() => window.__kc.hold(false));
+
+// The enemy takes your king on its own turn: the run must end there, not carry on.
+let defeat = { status: '', phase: '', screen: false };
+let placed = null;
+// The king is put on one health with a queen beside him, then the enemy gets its turn.
+for (let attempt = 0; attempt < 3 && defeat.phase !== 'defeat'; attempt++) {
+  await waitWhite();
+  placed = await page.evaluate(() => {
+    const us = window.__kc.units();
+    const king = us.find((u) => u.alive && u.side === 'white' && u.kind === 'king');
+    const queen = us.find((u) => u.alive && u.side === 'black' && u.kind === 'queen');
+    window.__kc.place(queen.id, king.x, king.y - 1);
+    window.__kc.hp(king.id, 1);
+    return { king: `${king.x},${king.y}`, queen: `${queen.x},${queen.y}` };
+  });
+  await page.evaluate(async () => {
+    await window.__kc.endTurn();
+  });
+  for (let i = 0; i < 60; i++) {
+    defeat = await page.evaluate(() => ({
+      status: window.__kc.state().status,
+      phase: window.__kc.state().phase,
+      screen: document.getElementById('screen-defeat').classList.contains('active'),
+    }));
+    if (defeat.phase === 'defeat') break;
+    await sleep(100);
+  }
+}
+await page.screenshot({ path: '/tmp/kc-defeat.png' });
+check('an enemy kill of your king ends the run', defeat.status === 'lost' && defeat.phase === 'defeat', JSON.stringify(defeat) + ` staged ${JSON.stringify(placed)}`);
+check('the defeat screen shows', defeat.screen, `screen ${defeat.screen}`);
+
 check('no console errors', errors.length === 0, errors.slice(0, 3).join(' | '));
 
 await browser.close();

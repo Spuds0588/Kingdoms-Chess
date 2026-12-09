@@ -740,5 +740,24 @@ for (const [i] of STAGES.entries()) {
   check('a later board sends a pawn on from the back rows', !!at && at.y >= w.state.h - 3, at ? `${at.x},${at.y}` : 'no spawn');
 }
 
+// 13. Your king taken on the enemy's own turn ends the run, and the board stops.
+{
+  const w = new World(1);
+  const king = w.state.units.find((u) => u.alive && u.side === 'white' && u.kind === 'king')!;
+  const queen = w.state.units.find((u) => u.alive && u.side === 'black' && u.kind === 'queen')!;
+  king.x = 4;
+  king.y = 12;
+  king.hp = 1;
+  queen.x = 4;
+  queen.y = 8;
+  w.state.turn = 'black';
+  w.state.actions = 2;
+  w.state.lordUsed = {};
+  const res = w.applyAction({ type: 'move', unitId: queen.id, to: { x: 4, y: 12 } });
+  check('the enemy taking your king is a loss', res.ok && w.state.status === 'lost', `${w.state.status}, ok ${res.ok}`);
+  const after = w.applyAction({ type: 'move', unitId: queen.id, to: { x: 4, y: 11 } });
+  check('a lost board takes no more actions', !after.ok, `ok ${after.ok}`);
+}
+
 console.log(failed === 0 ? '\nSIM OK' : `\n${failed} FAILED`);
 process.exit(failed === 0 ? 0 : 1);

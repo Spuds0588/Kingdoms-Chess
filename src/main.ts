@@ -855,6 +855,11 @@ async function boot(): Promise<void> {
       /** Test helper: hold the enemy turn so a moment can be photographed on a still board. */
       hold: (on: boolean) => {
         qaHold = on;
+        // A held enemy turn leaves the table waiting: letting go runs the turn that was held.
+        if (!on && phase === 'battle' && world.state.turn === 'black' && world.state.status === 'playing') {
+          busy = false;
+          void enemyTurn();
+        }
       },
       /** Test helper: bring a square into view and let the camera settle. */
       focus: (x: number, y: number) => renderer.ensureVisible(x, y),
@@ -862,6 +867,13 @@ async function boot(): Promise<void> {
       tile: (x: number, y: number) => world.tile(x, y),
       /** Test helper: how long a piece has been popping in, or undefined once it settles. */
       spawnAge: (id: number) => renderer.spawnAge(id),
+      /** Test helper: set a piece's health, so a check can stage a kill. */
+      hp: (id: number, n: number) => {
+        const u = world.unit(id);
+        if (!u) return false;
+        u.hp = Math.max(0, Math.min(u.maxHp, n));
+        return true;
+      },
       /** Test helper: kill a unit outright, so a revive can be staged. */
       kill: (id: number) => {
         const u = world.unit(id);

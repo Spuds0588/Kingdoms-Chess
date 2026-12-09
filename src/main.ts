@@ -829,7 +829,7 @@ async function boot(): Promise<void> {
       }),
       units: () => world.state.units.map((u) => ({ ...u })),
       selected: () => view.selected,
-      moves: () => view.moves.map((m) => ({ x: m.to.x, y: m.to.y, kind: m.targetKind })),
+      moves: () => view.moves.map((m) => ({ x: m.to.x, y: m.to.y, kind: m.targetKind, steps: m.steps ?? 1 })),
       /** The target square a touch tap has staged but not played. */
       preview: () => (view.preview ? { x: view.preview.to.x, y: view.preview.to.y } : null),
       hover: () => view.hover,

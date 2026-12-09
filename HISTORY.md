@@ -879,3 +879,41 @@ ENEMY TURN with no pips on black's turn.
 Learned:
 - `circle.png` is four 32 px frames of one pulse ring, not one 16 px circle. Squeezed to one box it
   reads as a scribble; one frame at an integer scale reads as a clean ring.
+
+## 2026-12-09 — Owner pass 23: no stacked pieces, the road on hover, the price of a move
+
+Goal: the owner saw two pieces in one cell and wants the newcomer pushed to the closest free cell.
+They want a transparent line of the path on hover, and a sign when a move costs two actions or more.
+
+Changes:
+- `World.separate()` runs at the end of every action, on the turn change, when the field grows and
+  when a stage is built. Two live pieces on one square are split, and the one that did not just act
+  is pushed to the closest free cell, ring by ring (`nearestFree()`), with a `move` event so the
+  view shows it happen. The mover keeps its ground.
+- `drawHints` draws the road of every move as a line from the piece through each tile it crosses:
+  gold and faint for the options, pale and thick for the one under the cursor or staged by a tap.
+  The small per-tile dots are gone; the line replaces them. A knight's L and a rock that stops the
+  walk both read from the line.
+- The move the player is looking at shows a gold tag over its target, `2 ACTIONS` or `3 ACTIONS`,
+  when it stacks steps (`drawCostTag`, `picked`).
+- The crack holds one framing from the first frame to the last: `shatter()` freezes the camera where
+  it stands, the switch to the field places the field framing once, and the frame does not move
+  again until the crack ends. `camera-check` now proves this instead of forbidding every jump: at
+  most two placement frames, then the camera holds to 8 px.
+- QA `moves()` also reports `steps`, so a check can find a stacked move.
+- Service worker cache is `kc-v17`.
+
+Checks:
+`tsc`, build, `simcheck` SIM OK (including "a stacked pair is split", "the pushed piece takes the
+closest free cell" and "80 AI actions leave no two pieces on one square"), `behaviourcheck`
+BEHAVIOUR OK, `overlap-check` LAYOUT OK, `edge-check` 11/11, `camera-check` CAMERA OK twice, 0
+console errors. Frames read back: the `2 ACTIONS` tag over a pawn's two-step target with the pale
+road, a knight's road bending through two tiles, the crack dark at 400 ms and the field fading in at
+1300 ms with the camera at -642, and a forced stack of two pawns split to one step apart on the next
+turn.
+
+Learned:
+- The sim flips to the field about 260 ms before the view does, so the camera trace sees the tile
+  size change first. The placement lands a few frames after that cut, not on it.
+- A check that forbids every camera jump cannot describe a fade that hides a framing change. State
+  the rule instead: placed once, then still.

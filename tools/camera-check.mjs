@@ -156,12 +156,20 @@ await sleep(2500);
 trace = await readTrace();
 // The frame where the tile size changes is the scene cut itself (board art out, field art in).
 const cuts = trace.slice(1).filter((f, i) => f.cell !== trace[i].cell).length;
-d = deltas(trace).filter((_, i) => trace[i + 1].cell === trace[i].cell);
-worst = worstOf(d);
+const cutAt = trace.findIndex((f, i) => i > 0 && f.cell !== trace[i - 1].cell);
+const all = deltas(trace);
+// The crack places the camera at the field framing in one frame, under the dark fade. That is the
+// point: nothing drifts while the board goes and the field arrives. Every other frame must ease.
+// The crack is placed, not panned: the camera takes the field framing in one or two frames under the
+// dark fade, and then it does not move at all until the crack is over.
+const jumps = all.filter((x) => x.d > 32).length;
+const lastJump = all.reduce((at, x, i) => (x.d > 32 ? i : at), -1);
+worst = worstOf(all.slice(lastJump + 1));
 const mode = await page.evaluate(() => window.__kc.state().mode);
 check('board to field: switch happened', mode === 'kingdoms', mode);
 check('board to field: one scene cut only', cuts === 1, `${cuts} tile-size change frames`);
-check('board to field: every pan frame eased', worst.d <= 32, `worst ${worst.d.toFixed(1)} px in ${worst.dt.toFixed(0)} ms`);
+check('board to field: the framing is placed under the fade, not panned', jumps > 0 && jumps <= 2, `${jumps} placement frames, ${cutAt} frames to the cut`);
+check('board to field: the camera holds once placed', worst.d <= 8, `worst ${worst.d.toFixed(1)} px in ${worst.dt.toFixed(0)} ms`);
 
 // ---- 4. Stage start and defeat ----
 await page.goto(`${BASE}?qa=1&stage=3&begin=1&fast=1`, { waitUntil: 'networkidle2' });

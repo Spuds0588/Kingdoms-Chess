@@ -665,5 +665,34 @@ for (const [i] of STAGES.entries()) {
   check('recruits do not stack', new Set(alive.map((u) => `${u.x},${u.y}`)).size === alive.length);
 }
 
+// 10. Two pieces never share a square: a stacked pair is split, and the pushed piece moves one step.
+{
+  const w = new World(1);
+  const [a, b] = w.state.units.filter((u) => u.alive && u.side === 'white');
+  b.x = a.x;
+  b.y = a.y;
+  w.endTurn([]);
+  const there = w.state.units.filter((u) => u.alive && u.x === a.x && u.y === a.y).length;
+  const far = Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+  check('a stacked pair is split', there === 1, `${there} on ${a.x},${a.y}`);
+  check('the pushed piece takes the closest free cell', far === 1, `distance ${far}`);
+}
+
+// 11. A long AI run never leaves a stack: charges, shoves and guards all settle.
+{
+  const w = new World(2, ['bash'], 7);
+  for (let i = 0; i < 80 && w.state.status === 'playing'; i++) {
+    const intent = chooseAction(w);
+    if (!intent) {
+      w.endTurn();
+      continue;
+    }
+    w.applyAction(intent);
+  }
+  const alive = w.state.units.filter((u) => u.alive);
+  const stacks = alive.length - new Set(alive.map((u) => `${u.x},${u.y}`)).size;
+  check('80 AI actions leave no two pieces on one square', stacks === 0, `${stacks} stacks`);
+}
+
 console.log(failed === 0 ? '\nSIM OK' : `\n${failed} FAILED`);
 process.exit(failed === 0 ? 0 : 1);

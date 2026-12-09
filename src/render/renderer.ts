@@ -79,6 +79,11 @@ export class Renderer {
   /** The crack: the old frame drops, the field rises, the camera pulls back to the whole board. */
   private revealMs = 0;
   private revealOn = false;
+  /** From the first crack to the last frame of it, the camera is placed once and never drifts. */
+  private crackHold = false;
+  /** The one place the crack keeps the camera, in screen px. */
+  private holdX = 0;
+  private holdY = 0;
   /** Screen pixels the pieces above your army are held back by during the row insert. */
   private rowDy = 0;
   /** Ground the army has opened: fog never returns to it. */
@@ -154,11 +159,12 @@ export class Renderer {
     this.camTY = overY ? clamp(this.camTY, vh - bh - padY, padY) : 0;
     this.camX = overX ? clamp(this.camX, this.w - bw - padX, padX) : 0;
     this.camY = overY ? clamp(this.camY, vh - bh - padY, padY) : 0;
-    // The crack keeps the camera fixed: it is already where it belongs, so nothing drifts while
-    // the board fades away and the field fades in.
-    if (this.revealOn) {
-      this.camX = this.camTX;
-      this.camY = this.camTY;
+    // The crack keeps the camera fixed: one place, held for the whole change of layer.
+    if (this.crackHold) {
+      this.holdX = overX ? clamp(this.holdX, this.w - bw - padX, padX) : 0;
+      this.holdY = overY ? clamp(this.holdY, vh - bh - padY, padY) : 0;
+      this.camX = this.holdX;
+      this.camY = this.holdY;
     }
     this.ox = overX ? this.camX : (this.w - bw) / 2;
     // The boring board rides high, so its file labels stay clear of the turn buttons at the bottom right.
@@ -176,10 +182,11 @@ export class Renderer {
     this.snap = c;
   }
 
-  /** The board cracks: the old frame falls away and the field rises under it. */
+  /** The board cracks: the old frame fades away and the field fades in, from one fixed framing. */
   startReveal(): void {
     this.revealMs = 0;
     this.revealOn = true;
+    this.crackHold = true;
   }
 
   /**
@@ -232,6 +239,8 @@ export class Renderer {
     this.glitch = 1.2;
     this.shake = 14;
     this.flash = 0.85;
+    // The camera stops here, before the field exists, so the crack never pans.
+    this.crackHold = true;
   }
 
   /** Pinch zoom. The ground under the pinch point stays under it. */
@@ -349,7 +358,13 @@ export class Renderer {
     }
     if (this.revealOn) {
       this.revealMs += dt;
-      if (this.revealMs > 2600) this.revealOn = false;
+      if (this.revealMs > 2600) {
+        this.revealOn = false;
+        this.crackHold = false;
+        // The crack is over where it stood, so the camera needs no catch-up pan.
+        this.camTX = this.holdX;
+        this.camTY = this.holdY;
+      }
     }
     for (const [id, t] of this.spawns) {
       const n = t + dt;
@@ -413,6 +428,15 @@ export class Renderer {
 
   /** Snap every unit to its sim position (stage start, retry). */
   reset(world: World): void {
+    this.revealOn = false;
+    this.revealMs = 0;
+    // A reset on the field is part of the crack, so the held framing stays. A reset on the chess
+    // board is a new stage, and the camera is free again.
+    if (world.state.mode === 'chess') {
+      this.crackHold = false;
+      this.holdX = 0;
+      this.holdY = 0;
+    }
     this.pos.clear();
     this.anim.clear();
     this.ghosts = [];
@@ -435,10 +459,22 @@ export class Renderer {
 
   draw(world: World, view: ViewState, now: number): void {
     const ctx = this.ctx;
+    // The field exists in the sim a beat before the view shows it: the crack has begun, so the
+    // camera stops where it stands and never drifts while the board fades away and the field in.
+    if (world.state.mode === 'kingdoms' && view.visualMode === 'chess' && !this.crackHold) {
+      this.crackHold = true;
+      this.holdX = this.camX;
+      this.holdY = this.camY;
+    }
     if (view.visualMode !== this.lastMode) {
       // Chess and field have different cell sizes, so reframe with the new cell size and ease there.
       this.lastMode = view.visualMode;
       this.focus(this.focusTile.x, this.focusTile.y);
+      // The crack shows the new field at one fixed framing: take it now and keep it.
+      if (this.crackHold) {
+        this.holdX = this.camTX;
+        this.holdY = this.camTY;
+      }
     }
     this.layout(world);
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
@@ -851,6 +887,24 @@ export class Renderer {
     const me = view.selected !== null ? world.unit(view.selected) : undefined;
     if (me) box(me.x, me.y, 'rgba(224,179,76,0.95)', 3);
 
+    // The road each move takes, drawn as a line from the piece through every tile it crosses. A
+    // knight's L, a rock that stops the walk and a road that tramples an enemy all read from it.
+    if (me) {
+      const pick = this.picked(view);
+      for (const o of view.moves) {
+        if (!o.path.length) continue;
+        const hot = pick === o;
+        ctx.beginPath();
+        ctx.moveTo(this.sx(me.x + 0.5), this.sy(me.y + 0.5));
+        for (const p of o.path) ctx.lineTo(this.sx(p.x + 0.5), this.sy(p.y + 0.5));
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = Math.max(2, c * (hot ? 0.16 : 0.09));
+        ctx.strokeStyle = hot ? 'rgba(244,239,226,0.8)' : 'rgba(224,179,76,0.28)';
+        ctx.stroke();
+      }
+    }
+
     // Terrain, not a hidden rule, is why a piece cannot walk on. Say which one it is.
     if (me && view.hover) {
       const t = world.tile(view.hover.x, view.hover.y);
@@ -876,9 +930,6 @@ export class Renderer {
     const crossed = new Set<string>();
     const targets = new Map<string, boolean>();
     for (const o of view.moves) {
-      o.path.forEach((p, i) => {
-        if (i < o.path.length - 1) dot(p.x, p.y, 'rgba(224,179,76,0.45)');
-      });
       // Enemies crossed on the way: they take the hit too.
       for (const id of o.hits ?? []) {
         const foe = world.unit(id);
@@ -906,6 +957,38 @@ export class Renderer {
     }
     const hit = view.previewHit;
     if (hit) box(hit.x, hit.y, 'rgba(214,74,60,0.9)', 3);
+
+    // A move that walks more than one step spends more than one action. Say the price up front.
+    const pick = this.picked(view);
+    const cost = Math.max(1, pick?.steps ?? 1);
+    if (pick && cost > 1) this.drawCostTag(this.sx(pick.to.x + 0.5), this.sy(pick.to.y) - 4, `${cost} ACTIONS`);
+  }
+
+  /** The move the player is looking at: the staged one, or the one under the cursor. */
+  private picked(view: ViewState): MoveOption | undefined {
+    if (view.preview) return view.preview;
+    const h = view.hover;
+    return h ? view.moves.find((o) => o.to.x === h.x && o.to.y === h.y) : undefined;
+  }
+
+  /** A small gold tag: the price of the move the player is looking at. */
+  private drawCostTag(cx: number, cy: number, text: string): void {
+    const ctx = this.ctx;
+    const size = Math.max(10, Math.round(this.cell * 0.17));
+    ctx.font = `bold ${size}px ui-monospace, monospace`;
+    const w = ctx.measureText(text).width + 12;
+    const h = size + 8;
+    const x = clamp(cx - w / 2, 2, this.w - w - 2);
+    const y = clamp(cy - h, 2, this.h - this.band - h - 2);
+    ctx.fillStyle = 'rgba(12,10,8,0.9)';
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = 'rgba(224,179,76,0.95)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
+    ctx.fillStyle = '#f0d79a';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, x + w / 2, y + h / 2 + 0.5);
   }
 
   /** One line of canvas text in a dark box: the game says why, in the fewest words. */

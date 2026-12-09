@@ -67,6 +67,7 @@ export class World {
     this.state = state;
     // Recruit relics only join the field: the first board stays a real chess opening.
     if (stageIndex > 0) this.addRecruits();
+    this.separate([]);
     if (DEBUG) {
       for (const u of state.units) {
         const t = this.tile(u.x, u.y);
@@ -85,6 +86,51 @@ export class World {
 
   occupied(x: number, y: number): Unit | undefined {
     return this.state.units.find((u) => u.alive && u.x === x && u.y === y);
+  }
+
+  /**
+   * Two pieces never share a square. A shove, a charge or a spawn can land one on another, so the
+   * one that is not the piece that just acted is pushed to the closest free cell, out loud.
+   */
+  private separate(events: SimEvent[], keepId?: number): void {
+    const seen = new Map<string, Unit>();
+    for (const u of this.state.units) {
+      if (!u.alive) continue;
+      const k = key(u.x, u.y);
+      const first = seen.get(k);
+      if (!first) {
+        seen.set(k, u);
+        continue;
+      }
+      // The piece that just acted holds its ground; otherwise the piece that was there first.
+      const keep = keepId === u.id ? u : first;
+      const push = keep === u ? first : u;
+      const spot = this.nearestFree(u.x, u.y, keep.id);
+      if (!spot) continue;
+      push.x = spot.x;
+      push.y = spot.y;
+      seen.set(key(spot.x, spot.y), push);
+      events.push({ t: 'move', unitId: push.id, path: [{ ...spot }] });
+      log('separate', push.kind, '->', spot);
+    }
+  }
+
+  /** The closest walkable, empty square to a point, searched ring by ring. */
+  private nearestFree(x: number, y: number, exceptId?: number): Coord | null {
+    const st = this.state;
+    for (let r = 1; r <= Math.max(st.w, st.h); r++) {
+      for (let dy = -r; dy <= r; dy++) {
+        for (let dx = -r; dx <= r; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+          const nx = x + dx;
+          const ny = y + dy;
+          if (!this.tile(nx, ny) || !this.isWalkable(nx, ny)) continue;
+          const o = this.occupied(nx, ny);
+          if (!o || o.id === exceptId) return { x: nx, y: ny };
+        }
+      }
+    }
+    return null;
   }
 
   isWalkable(x: number, y: number): boolean {
@@ -497,6 +543,9 @@ export class World {
       this.pushLog(`${PIECES[u.kind].glyph}${square(from.x, from.y, st.h)}-${square(u.x, u.y, st.h)}`);
     }
 
+    // Nothing may end this action on top of another piece.
+    this.separate(events, u.id);
+
     // A foot soldier strikes every enemy beside it when it acts, so a pawn is never free food.
     if (st.mode === 'kingdoms' && u.kind === 'pawn' && u.alive) {
       for (const [dx, dy] of KING_DIRS) {
@@ -653,6 +702,8 @@ export class World {
     const st = this.state;
     if (st.status !== 'playing') return events;
     if (st.mode === 'kingdoms' && st.turn === 'white' && st.turnNo % 3 === 0) this.revivePawn(events);
+    // Spawns and knockbacks are done: no square may hold two pieces before the next turn starts.
+    this.separate(events);
     // A few honest chess moves first; then the board stops pretending.
     if (st.mode === 'chess' && st.playerMoves >= (this.def.revealAfter ?? 4)) this.enterKingdoms(events);
     st.turn = st.turn === 'white' ? 'black' : 'white';
@@ -693,6 +744,7 @@ export class World {
     }
     // You meet the field with your whole army. Losses are for battles, not for the board.
     this.reviveArmy();
+    this.separate(events);
     st.actions = 0;
     events.push({ t: 'reveal' });
     console.log('[KC:REVEAL] the old board cracks at stage', st.stage + 1);

@@ -235,17 +235,17 @@ function showRelicChoice(): void {
 // ---------- the campaign map ----------
 
 /**
- * Where each board sits on the map: a line of circles the player picks from. The line runs up the
- * map in rows of three and snakes left and right, so a longer campaign still reads as one road.
+ * Where each board sits on the map: numbered squares the player picks from. They run up the map in
+ * rows of four and turn back on each row, so the campaign reads as one line that counts up.
  */
 const MAP_NODES = STAGES.map((_, i) => {
-  const row = Math.floor(i / 3);
-  const col = i % 3;
+  const row = Math.floor(i / 4);
+  const col = i % 4;
   const even = row % 2 === 0;
-  return { x: even ? 24 + col * 26 : 76 - col * 26, y: 84 - row * 21 };
+  return { x: even ? 13 + col * 24.6 : 87 - col * 24.6, y: 82 - row * 30 };
 });
 
-/** The campaign map: lines and circles. Pick the next board and the fight starts there. */
+/** The campaign map: a line of numbered squares. Pick the next board and the fight starts there. */
 function showMap(): void {
   phase = 'map';
   setBodyMode(false);

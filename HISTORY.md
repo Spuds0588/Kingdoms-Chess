@@ -1012,3 +1012,26 @@ screen: "KING DOWN — THE KING HAS FALLEN", with NEW RUN and MENU.
 Learned:
 - A rule that reads "the other king is gone" must name the side, not use the side to move.
 - Holding the enemy turn for a screenshot must release it, or the table waits for ever.
+
+## 2026-12-09 — Owner pass 27: the campaign map is a counting line of squares
+
+Goal: the owner wants the stage map to be a guide of squares that turns back and forth in an S and
+counts up.
+
+Changes:
+- `MAP_NODES` runs in rows of four instead of three, so the twelve boards make three rows and the line
+  turns back on itself twice: 1-4 left to right, 5-8 right to left, 9-12 left to right.
+- The nodes are squares with a 2px corner instead of circles, still numbered, so the map reads as one
+  counting line rather than a scatter of dots.
+- Squares still to come were too faint to read. They now keep their number at 80% strength with a
+  lighter border.
+- Service worker cache is `kc-v21`.
+
+Checks:
+`tsc`, build, `simcheck` SIM OK, `behaviourcheck` BEHAVIOUR OK, `overlap-check` LAYOUT OK,
+`edge-check` 11/11, `camera-check` CAMERA OK, 0 console errors. Read back the map at stage 5 on a
+desktop and a phone: twelve squares, numbers 1-12 in an S, four gold squares behind the player, the
+next one lit.
+
+Learned:
+- A row of three made four rows on a short panel; four per row gives three rows and room to read.

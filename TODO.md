@@ -35,6 +35,7 @@
 - [x] Fog of war on the revealed field, so the player fights forward
 - [x] Hover shows hit damage, a skull for a kill, and a red arrow on every enemy that can answer the square
 - [x] Slower mechanic ladder: 1 field + fog, 2 actions + obstacles, 3 hazards, 4 boss
+- [x] Pass 27: the campaign map is a line of numbered squares that curves in an S
 - [x] Pass 26: your king taken on the enemy turn is a game over
 - [x] Pass 25: reinforcements rise from the bottom edge on a free back square, no pawn revival on the first board, "REINFORCEMENTS ARRIVING" note
 - [x] Pass 24: courts painted per kingdom (tint of the white art), four island boards and four ship boards, water and plank floors, twelve-node campaign map

@@ -1075,7 +1075,7 @@ body.boring .hud-steps {
   width: 40px;
   height: 40px;
   margin: -20px 0 0 -20px;
-  border-radius: 50%;
+  border-radius: 2px;
   font-family: 'Silkscreen', ui-monospace, monospace;
   font-size: 13px;
   color: #7b6f5c;
@@ -1103,7 +1103,10 @@ body.boring .hud-steps {
 }
 
 .map-node.locked {
-  opacity: 0.45;
+  color: #a89a80;
+  background: #1c1813;
+  border-color: #4b4131;
+  opacity: 0.8;
 }
 
 @keyframes mapPulse {

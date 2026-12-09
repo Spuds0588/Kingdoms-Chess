@@ -77,8 +77,8 @@ const boxes = () =>
       if (r.width < 1 || r.height < 1) return;
       out.push({ name, x: r.x, y: r.y, w: r.width, h: r.height });
     };
-    add('status', document.querySelector('.hud-status'));
     add('tools', document.querySelector('.hud-tools'));
+    add('steps', document.querySelector('.hud-steps'));
     add('end-turn', document.getElementById('hud-end'));
     add('toast', document.getElementById('toast'));
     const m = window.__kc.minimapRect();

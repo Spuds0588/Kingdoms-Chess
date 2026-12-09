@@ -187,24 +187,6 @@ body.boring .hud-top {
   letter-spacing: 1px;
 }
 
-.hud-turn {
-  text-align: right;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 6px;
-}
-
-#hud-turn {
-  font-size: 11px;
-  letter-spacing: 1px;
-  color: var(--gold);
-}
-
-body.boring #hud-turn {
-  color: #4b463d;
-}
-
 .hud-unit {
   display: flex;
   gap: 10px;
@@ -494,6 +476,38 @@ body.boring .eyebrow {
   text-wrap: pretty;
 }
 
+/* Pause menu: one row per option, the state on the right. */
+.menu-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 18px 0 20px;
+}
+
+.menu-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  padding: 14px 18px;
+  font-size: 14px;
+  letter-spacing: 1px;
+}
+
+.menu-row .state {
+  color: #f4efe2;
+  font-size: 14px;
+}
+
+.menu-row.off .state {
+  color: #8a857a;
+}
+
+#screen-menu {
+  z-index: 6;
+}
+
 .credits {
   text-align: left;
   font-size: 12px;
@@ -698,28 +712,10 @@ body.boring .toast {
   right: calc(16px + env(safe-area-inset-right));
   display: flex;
   align-items: flex-start;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 8px;
   padding: 0;
   border: 0;
-}
-
-.hud-status {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 10px;
-  background: rgba(10, 9, 7, 0.55);
-  border: 2px solid rgba(0, 0, 0, 0.55);
-  color: var(--gold);
-  font-size: 11px;
-  letter-spacing: 1px;
-}
-
-body.boring .hud-status {
-  background: rgba(232, 226, 212, 0.85);
-  border-color: #4b463d;
-  color: #26231e;
 }
 
 .hud-tools {
@@ -729,10 +725,10 @@ body.boring .hud-status {
 }
 
 .btn-icon {
-  width: 36px;
-  height: 36px;
+  width: 52px;
+  height: 52px;
   padding: 0;
-  font-size: 16px;
+  font-size: 24px;
   line-height: 1;
   border-width: 4px 6px;
   border-image-width: 4px 6px;
@@ -755,15 +751,15 @@ body.boring .hud-status {
 
 .pips {
   display: flex;
-  gap: 4px;
+  gap: 7px;
 }
 
 .pip {
-  width: 9px;
-  height: 9px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
   background: transparent;
-  border: 2px solid #0b0a08;
+  border: 3px solid #0b0a08;
 }
 
 .pip.on {
@@ -856,9 +852,9 @@ body.boring .btn-end:disabled {
 
 /* The two most-pressed buttons: big, side by side, in the clear strip under the field. */
 .hud-actions .btn-end {
-  min-width: 200px;
+  min-width: 210px;
   padding: 16px 26px;
-  font-size: 16px;
+  font-size: 18px;
   letter-spacing: 2px;
 }
 
@@ -872,7 +868,7 @@ body.boring .btn-end:disabled {
 
 .relic-chip {
   display: block;
-  height: 20px;
+  height: 26px;
   width: auto;
   image-rendering: pixelated;
   opacity: 0.92;
@@ -886,12 +882,12 @@ body.boring .btn-end:disabled {
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 6px 10px;
-  background: rgba(10, 9, 7, 0.6);
-  border: 2px solid rgba(0, 0, 0, 0.6);
+  gap: 8px;
+  padding: 10px 16px;
+  background: rgba(10, 9, 7, 0.72);
+  border: 3px solid rgba(0, 0, 0, 0.7);
   color: #f4efe2;
-  font-size: 10px;
+  font-size: 15px;
   letter-spacing: 1px;
   pointer-events: none;
 }
@@ -905,26 +901,26 @@ body.boring .hud-steps {
 .step-row {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 10px;
 }
 
 .step-label {
-  width: 44px;
-  opacity: 0.7;
+  width: 74px;
+  opacity: 0.85;
 }
 
 /* A quiet note when the turn comes back, so a player who saw nothing still knows it is theirs. */
 .turn-note {
   position: absolute;
   left: 50%;
-  bottom: calc(78px + env(safe-area-inset-bottom));
-  transform: translateX(-50%) translateY(6px);
-  padding: 6px 12px;
-  background: rgba(10, 9, 7, 0.82);
-  border: 2px solid #f4efe2;
+  top: 38%;
+  transform: translate(-50%, -50%) scale(0.94);
+  padding: 12px 22px;
+  background: rgba(10, 9, 7, 0.88);
+  border: 3px solid #f4efe2;
   color: #f4efe2;
-  font-size: 11px;
-  letter-spacing: 2px;
+  font-size: 22px;
+  letter-spacing: 3px;
   opacity: 0;
   transition: opacity 180ms ease, transform 180ms ease;
   pointer-events: none;
@@ -932,7 +928,7 @@ body.boring .hud-steps {
 
 .turn-note.on {
   opacity: 1;
-  transform: translateX(-50%) translateY(0);
+  transform: translate(-50%, -50%) scale(1);
 }
 
 .hud-actions .btn-end {
@@ -965,7 +961,8 @@ body.boring .hud-steps {
   }
 
   .turn-note {
-    bottom: calc(132px + env(safe-area-inset-bottom));
+    font-size: 17px;
+    padding: 9px 16px;
   }
 
   .hud-actions .btn-end {

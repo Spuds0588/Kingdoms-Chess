@@ -36,22 +36,41 @@ export const MUSIC: Record<Track, { title: string; artist: string; url: string; 
   },
 };
 
+/** The options the pause menu owns. Saved as one JSON blob. */
+export interface Settings {
+  music: boolean;
+  sfx: boolean;
+  shake: boolean;
+  vibrate: boolean;
+}
+
+export const DEFAULT_SETTINGS: Settings = { music: true, sfx: true, shake: true, vibrate: true };
+
+export function readSettings(): Settings {
+  try {
+    return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem('kc.settings') ?? '{}') };
+  } catch {
+    return { ...DEFAULT_SETTINGS };
+  }
+}
+
+export function writeSettings(s: Settings): void {
+  try {
+    localStorage.setItem('kc.settings', JSON.stringify(s));
+  } catch {
+    /* storage can be blocked */
+  }
+}
+
 /** Thin wrapper over HTMLAudio: real pack samples, one element per hit so cues can overlap. */
 export class Sfx {
-  muted = false;
+  soundOn = true;
+  musicOn = true;
   private music: HTMLAudioElement | null = null;
   private track = '';
 
-  constructor() {
-    try {
-      this.muted = localStorage.getItem('kc.muted') === '1';
-    } catch {
-      this.muted = false;
-    }
-  }
-
   play(name: string, volume = 0.55): void {
-    if (this.muted) return;
+    if (!this.soundOn) return;
     const a = new Audio(`${BASE}audio/sfx/${name}.wav`);
     a.volume = volume;
     void a.play().catch(() => {});
@@ -63,18 +82,17 @@ export class Sfx {
     this.music?.pause();
     const a = new Audio(`${BASE}audio/music/${track}.ogg`);
     a.loop = true;
-    a.volume = this.muted ? 0 : 0.28;
+    a.volume = this.musicOn ? 0.28 : 0;
     this.music = a;
     void a.play().catch(() => {});
   }
 
-  setMuted(muted: boolean): void {
-    this.muted = muted;
-    if (this.music) this.music.volume = muted ? 0 : 0.28;
-    try {
-      localStorage.setItem('kc.muted', muted ? '1' : '0');
-    } catch {
-      /* storage can be blocked */
-    }
+  setSound(on: boolean): void {
+    this.soundOn = on;
+  }
+
+  setMusic(on: boolean): void {
+    this.musicOn = on;
+    if (this.music) this.music.volume = on ? 0.28 : 0;
   }
 }

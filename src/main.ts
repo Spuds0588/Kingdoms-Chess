@@ -1,4 +1,4 @@
-import { MUSIC, Sfx, type Track } from './audio/sfx';
+import { MUSIC, Sfx, readSettings, writeSettings, type Settings, type Track } from './audio/sfx';
 import { IMG, PIECE_ART, chessKey, loadAssets } from './render/assets';
 import { Renderer, type ViewState } from './render/renderer';
 import { chooseAction } from './sim/ai';
@@ -11,6 +11,12 @@ const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) 
 const canvas = $('board') as unknown as HTMLCanvasElement;
 const renderer = new Renderer(canvas);
 const sfx = new Sfx();
+let settings: Settings = readSettings();
+sfx.setSound(settings.sfx);
+sfx.setMusic(settings.music);
+renderer.setShake(settings.shake);
+/** The pause menu is an overlay: the battle stays where it is behind it. */
+let menuOpen = false;
 // ?fast=1 shortens battle animations for QA runs. The reveal keeps its full timing.
 const SPEED = new URLSearchParams(location.search).get('fast') === '1' ? 0.15 : 1;
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms * SPEED));
@@ -55,7 +61,7 @@ let save = readSave();
 
 // ---------- screens ----------
 
-const SCREENS = ['title', 'map', 'relic', 'defeat', 'victory', 'credits'] as const;
+const SCREENS = ['title', 'map', 'relic', 'defeat', 'victory', 'credits', 'menu'] as const;
 function showScreen(name: (typeof SCREENS)[number] | null): void {
   for (const s of SCREENS) $(`screen-${s}`).classList.toggle('active', s === name);
   $('hud').classList.toggle('visible', phase === 'battle');
@@ -125,7 +131,7 @@ function noteTurn(text: string): void {
   el.textContent = text;
   el.classList.add('on');
   window.clearTimeout(noteTimer);
-  noteTimer = window.setTimeout(() => el.classList.remove('on'), 1500);
+  noteTimer = window.setTimeout(() => el.classList.remove('on'), 1300);
 }
 
 function endStage(result: 'won' | 'lost'): void {
@@ -321,7 +327,10 @@ async function doMove(mv: MoveOption): Promise<void> {
 }
 
 async function afterEvents(events: { t: string }[]): Promise<void> {
-  if (events.some((e) => e.t === 'hit')) sfx.play('hit', 0.4);
+  if (events.some((e) => e.t === 'hit')) {
+    sfx.play('hit', 0.4);
+    if (settings.vibrate) navigator.vibrate?.(18);
+  }
   if (events.some((e) => e.t === 'spawn')) noteTurn('A PAWN RETURNS');
   if (events.some((e) => e.t === 'reveal')) await runReveal();
   if (world.state.status === 'won') {
@@ -431,9 +440,7 @@ function endTurnPressed(): void {
 function updateHud(): void {
   const st = world.state;
   const sel = view.selected !== null ? world.unit(view.selected) : undefined;
-  const turnEl = $('hud-turn');
-  turnEl.textContent = st.status !== 'playing' ? (st.status === 'won' ? 'VICTORY' : 'DEFEAT') : st.check === st.turn ? 'CHECK!' : st.turn === 'white' ? 'WHITE' : 'BLACK';
-  turnEl.style.color = st.check === st.turn && st.status === 'playing' ? 'var(--blood)' : '';
+  // No turn label in the corner: the "YOUR TURN" note says it, and the pips show what is left.
 
   // The steps sit at the bottom: the turn's actions, then the picked piece's own.
   const fill = (id: string, n: number): void => {
@@ -468,7 +475,6 @@ function updateHud(): void {
   gbtn.hidden = phase !== 'battle';
   gbtn.disabled = busy || st.turn !== 'white' || st.status !== 'playing' || !sel || sel.side !== 'white' || !world.canGuard(sel.id);
   gbtn.title = st.mode !== 'kingdoms' ? 'Guard is a field stance' : !sel || sel.side !== 'white' ? 'Select a piece to brace it' : sel.guard ? 'That piece is already on guard' : world.canGuard(sel.id) ? 'Brace: strikes the first enemy that steps beside it' : 'No action left to brace';
-  $('btn-mute').classList.toggle('off', sfx.muted);
   $('hud').classList.toggle('visible', phase === 'battle');
 }
 
@@ -594,7 +600,6 @@ function bind(): void {
     startStage();
   });
   $('btn-defeat-menu').addEventListener('click', goTitle);
-  $('btn-quit').addEventListener('click', goTitle);
   $('btn-again').addEventListener('click', () => {
     relics = [];
     stageIndex = 0;
@@ -607,12 +612,21 @@ function bind(): void {
   });
   $('hud-end').addEventListener('click', endTurnPressed);
   $('hud-guard').addEventListener('click', guardPressed);
-  $('btn-mute').addEventListener('click', () => {
-    sfx.setMuted(!sfx.muted);
-    updateHud();
-    sfx.play('menu', 0.3);
+  $('btn-menu').addEventListener('click', openMenu);
+  $('btn-resume').addEventListener('click', closeMenu);
+  $('btn-menu-quit').addEventListener('click', () => {
+    closeMenu();
+    goTitle();
   });
+  $('opt-music').addEventListener('click', () => toggle('music'));
+  $('opt-sfx').addEventListener('click', () => toggle('sfx'));
+  $('opt-shake').addEventListener('click', () => toggle('shake'));
+  $('opt-vibrate').addEventListener('click', () => toggle('vibrate'));
   window.addEventListener('keydown', (e) => {
+    if (menuOpen) {
+      if (e.key === 'Escape') closeMenu();
+      return;
+    }
     if (e.key === 'Enter' && phase === 'battle') endTurnPressed();
     if (e.key === 'Escape' && phase === 'battle') {
       view.selected = null;
@@ -624,6 +638,41 @@ function bind(): void {
   window.addEventListener('resize', () => renderer.resize());
   // Mobile toolbars and rotation change the visible height without a window resize.
   window.visualViewport?.addEventListener('resize', () => renderer.resize());
+}
+
+function applySettings(): void {
+  sfx.setSound(settings.sfx);
+  sfx.setMusic(settings.music);
+  renderer.setShake(settings.shake);
+  const label = (id: string, on: boolean): void => {
+    const el = $(id);
+    el.querySelector('.state')!.textContent = on ? 'ON' : 'OFF';
+    el.classList.toggle('off', !on);
+  };
+  label('opt-music', settings.music);
+  label('opt-sfx', settings.sfx);
+  label('opt-shake', settings.shake);
+  label('opt-vibrate', settings.vibrate);
+}
+
+function toggle(key: keyof Settings): void {
+  settings = { ...settings, [key]: !settings[key] };
+  writeSettings(settings);
+  applySettings();
+  sfx.play('menu', 0.3);
+}
+
+function openMenu(): void {
+  if (phase !== 'battle' || menuOpen) return;
+  menuOpen = true;
+  applySettings();
+  showScreen('menu');
+}
+
+function closeMenu(): void {
+  if (!menuOpen) return;
+  menuOpen = false;
+  showScreen(null);
 }
 
 function goTitle(): void {

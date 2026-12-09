@@ -78,6 +78,8 @@ export class Renderer {
   private ghosts: Ghost[] = [];
   private floats: FloatText[] = [];
   private shake = 0;
+  /** The pause menu can turn the screen shake off. */
+  private shakeOn = true;
   private flash = 0;
   private glitch = 0;
 
@@ -124,7 +126,7 @@ export class Renderer {
     this.cellH = clamp(Math.round(this.cellH * this.zoom), 28, 160);
     this.cell = this.cellH;
     // The field keeps a clear strip at the bottom for the turn buttons, so no piece sits under them.
-    this.band = chess ? 0 : Math.min(108, Math.round(this.h * 0.14));
+    this.band = chess ? 0 : Math.min(124, Math.round(this.h * 0.17));
     const bw = world.state.w * this.cellW;
     const bh = world.state.h * this.cellH;
     const vh = this.h - this.band;
@@ -161,6 +163,11 @@ export class Renderer {
   }
 
   /** The board tears apart. Used for the unexplained switch to the field. */
+  setShake(on: boolean): void {
+    this.shakeOn = on;
+    if (!on) this.shake = 0;
+  }
+
   shatter(): void {
     this.glitch = 1.2;
     this.shake = 14;
@@ -378,7 +385,7 @@ export class Renderer {
     if (view.visualMode === 'kingdoms') this.drawBackdrop(world, now);
 
     ctx.save();
-    if (this.shake > 0.2) ctx.translate(Math.sin(now * 0.09) * this.shake, Math.cos(now * 0.13) * this.shake * 0.6);
+    if (this.shakeOn && this.shake > 0.2) ctx.translate(Math.sin(now * 0.09) * this.shake, Math.cos(now * 0.13) * this.shake * 0.6);
 
     if (view.visualMode === 'chess') this.drawChess(world, view, now);
     else {

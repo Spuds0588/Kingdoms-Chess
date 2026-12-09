@@ -20,10 +20,8 @@
     <!-- battle HUD: turn state, two small tools, the two turn buttons -->
     <aside id="hud" class="hud" aria-hidden="true">
       <div class="hud-top">
-        <div class="hud-status"><span id="hud-turn">WHITE</span></div>
         <div class="hud-tools">
-          <button id="btn-mute" class="btn btn-icon" title="Sound" aria-label="Sound">♪</button>
-          <button id="btn-quit" class="btn btn-icon" title="Menu" aria-label="Menu">≡</button>
+          <button id="btn-menu" class="btn btn-icon" title="Menu" aria-label="Menu">≡</button>
         </div>
       </div>
       <!-- steps live at the bottom, next to the buttons and the minimap, in plain black and white -->
@@ -48,6 +46,24 @@
           <button id="btn-continue" class="btn" style="display: none">CONTINUE</button>
         </div>
         <button id="btn-credits" class="btn-link">CREDITS</button>
+      </div>
+    </section>
+
+    <!-- the pause menu: options, opened from the ≡ button in battle -->
+    <section id="screen-menu" class="screen">
+      <div class="panel">
+        <p class="eyebrow">PAUSED</p>
+        <h2 class="panel-title">OPTIONS</h2>
+        <div class="menu-list">
+          <button id="opt-music" class="btn menu-row">MUSIC<span class="state">ON</span></button>
+          <button id="opt-sfx" class="btn menu-row">SOUNDS<span class="state">ON</span></button>
+          <button id="opt-shake" class="btn menu-row">SCREEN SHAKE<span class="state">ON</span></button>
+          <button id="opt-vibrate" class="btn menu-row">VIBRATE<span class="state">ON</span></button>
+        </div>
+        <div class="title-actions">
+          <button id="btn-resume" class="btn">RESUME</button>
+          <button id="btn-menu-quit" class="btn">QUIT TO MENU</button>
+        </div>
       </div>
     </section>
 

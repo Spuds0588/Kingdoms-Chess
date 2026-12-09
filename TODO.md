@@ -35,6 +35,7 @@
 - [x] Fog of war on the revealed field, so the player fights forward
 - [x] Hover shows hit damage, a skull for a kill, and a red arrow on every enemy that can answer the square
 - [x] Slower mechanic ladder: 1 field + fog, 2 actions + obstacles, 3 hazards, 4 boss
+- [x] Pass 18: bigger HUD text and pips, pause menu with music/sound/shake/vibrate options, corner turn label replaced by a centre "YOUR TURN" note
 - [x] Pass 17: one CC0 chiptune per stage (Juhani Junkala), music credit line with artist link in the credits panel
 - [x] Pass 16: SHIELD BASH relic (guard blow knocks the attacker back), browser behaviour check for the guard stop and the pawn pop-in
 - [x] Pass 15: guard stops a charge, pawn spawn pop-in + note, black/white windows, chess-art relic icons + bottom relic row, bigger side-by-side buttons, Spike Ward removed, shield guard mark

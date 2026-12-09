@@ -730,3 +730,32 @@ Adventures, CC0 1.0" with the itch.io link.
 Learned:
 - `new Audio()` elements never enter the DOM, so a check cannot query them. The resource timing
   entries do list the fetched file, which is enough to prove which track played.
+
+## 2026-12-09 — Owner pass 18: readable HUD, pause menu, no corner turn label
+
+Goal: the owner said the turn text and indicators were almost impossible to read, asked for a menu
+modal with options, and asked to drop the "WHITE" label in favour of a short "YOUR TURN" note.
+
+Changes:
+- The HUD is much bigger: step labels 15px (was 10), pips 18px (was 9), the turn note 22px (was 11),
+  END TURN and GUARD 18px with 210px minimum width, the menu button 52px. The clear band under the
+  field grew to `min(124, h*0.17)` so the taller buttons never cover the bottom rank.
+- The "WHITE"/"BLACK" box in the top left is gone. The turn is told by the pips and by a big
+  "YOUR TURN" note that fades in at the middle of the screen for 1.3 s.
+- The ≡ button opens a pause menu: MUSIC, SOUNDS, SCREEN SHAKE and VIBRATE toggles, plus RESUME and
+  QUIT TO MENU. The options save to `kc.settings` and apply at once. The old mute button is gone.
+- `Sfx` has `soundOn` and `musicOn` instead of `muted`; the renderer has `setShake()`; a hit buzzes
+  the phone when VIBRATE is on.
+- `overlap-check` now measures the steps panel instead of the removed status box.
+- Service worker cache is `kc-v12`.
+
+Checks:
+`tsc`, build, `simcheck`, `behaviourcheck`, `overlap-check` LAYOUT OK, `edge-check` 11/11, 0 console
+errors. A browser run read the computed sizes (steps 15px, pips 18px, note 22px, END TURN 18px), the
+52x52 menu button, the four option rows, a toggle that survives a reload, and the "YOUR TURN" note.
+Screenshots of the battle HUD, the pause menu and the note were read back.
+
+Learned:
+- Removing an element from `index.html` leaves its `addEventListener` line behind, and a null there
+  kills the whole boot. The page showed a blank title with no `__kc` until the line was deleted.
+- A note pinned above the bottom bar sits on the last rank. The middle of the screen is free.

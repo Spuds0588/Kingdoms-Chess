@@ -107,6 +107,7 @@ function startStage(): void {
   view.telegraph = null;
   view.dim = 0;
   revealShown = false;
+  goalPending = false;
   busy = true;
   setBodyMode(world.state.mode === 'chess');
   sfx.startMusic(world.state.mode === 'chess' ? 'menu' : stageTrack());
@@ -125,13 +126,24 @@ function beginBattle(): void {
 }
 
 let noteTimer = 0;
+/** The goal waits for the turn to come back, so the one note that matters is not cut short. */
+let goalPending = false;
+/** The note that greets the player: the goal once, after the crack, then a plain turn note. */
+function turnNote(): void {
+  if (goalPending) {
+    goalPending = false;
+    noteTurn('KILL THEIR KING', 2600);
+    return;
+  }
+  noteTurn('YOUR TURN');
+}
 /** A short note when the turn comes back, so a quiet enemy turn still reads as a turn. */
-function noteTurn(text: string): void {
+function noteTurn(text: string, ms = 1300): void {
   const el = $('turn-note');
   el.textContent = text;
   el.classList.add('on');
   window.clearTimeout(noteTimer);
-  noteTimer = window.setTimeout(() => el.classList.remove('on'), 1300);
+  noteTimer = window.setTimeout(() => el.classList.remove('on'), ms);
 }
 
 function endStage(result: 'won' | 'lost'): void {
@@ -284,13 +296,16 @@ async function runReveal(): Promise<void> {
   setBodyMode(false);
   view.visualMode = 'kingdoms';
   renderer.reset(world);
-  // The old frame drops away, the field rises over it, and the camera pulls back to the whole board.
+  // The board fades out, the field fades in, then rows open in the middle and the black court leaves.
   renderer.startReveal();
   sfx.play('powerup', 0.5);
   // The board stops pretending: the stage's own song starts with the field.
   sfx.startMusic(stageTrack());
-  await sleep(1500);
+  await sleep(2000);
   updateHud();
+  // The one thing the field never says on its own. It shows once, when the turn comes back.
+  goalPending = true;
+  if (world.state.turn === 'white') turnNote();
 }
 
 // ---------- input ----------
@@ -396,7 +411,7 @@ async function enemyTurn(): Promise<void> {
   if (phase === 'battle') {
     busy = false;
     // The enemy may have skipped or moved out of sight: say whose turn it is now.
-    if (world.state.turn === 'white' && world.state.status === 'playing') noteTurn('YOUR TURN');
+    if (world.state.turn === 'white' && world.state.status === 'playing') turnNote();
     // Drift back to the piece nearest the trouble, so the next move is in view.
     if (lastAt) {
       const at = lastAt;
@@ -444,11 +459,10 @@ function endTurnPressed(): void {
 function updateHud(): void {
   const st = world.state;
   const sel = view.selected !== null ? world.unit(view.selected) : undefined;
-  // No turn label in the corner: the "YOUR TURN" note says it, and the pips show what is left.
-  // The goal only exists once the board has cracked: take their King.
-  $('hud-goal').parentElement!.hidden = st.mode !== 'kingdoms';
+  // No turn label in the corner: the "YOUR TURN" note says it.
 
-  // The steps sit at the bottom: the turn's actions, then the picked piece's own.
+  // One count at the bottom: the actions left this turn. A picked piece has no count of its own,
+  // because a player can see what it does by trying it.
   const fill = (id: string, n: number): void => {
     const wrap = $(id);
     wrap.innerHTML = '';
@@ -459,7 +473,6 @@ function updateHud(): void {
     }
   };
   fill('hud-pips', st.turn === 'white' ? Math.max(0, st.actions) : 0);
-  fill('hud-piece-pips', sel && sel.side === 'white' ? world.actionsLeft(sel.id) : 0);
 
   // The relics the army owns, as piece icons along the bottom, so a power-up is never a mystery.
   const row = $('hud-relics');

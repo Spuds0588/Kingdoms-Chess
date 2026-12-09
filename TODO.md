@@ -35,6 +35,7 @@
 - [x] Fog of war on the revealed field, so the player fights forward
 - [x] Hover shows hit damage, a skull for a kill, and a red arrow on every enemy that can answer the square
 - [x] Slower mechanic ladder: 1 field + fog, 2 actions + obstacles, 3 hazards, 4 boss
+- [x] Pass 21: crack is a fade out and a fade in with a still camera, rows insert with their ground, "KILL THEIR KING" shown once then hidden, one action count and no PIECE row
 - [x] Pass 20: one bottom HUD bar (no overlap), minimap to the top on small screens, crack = chess falls, field rises, rows open, camera still
 - [x] Pass 19: chess board cracks into a rising field with no zoom jump, camera looks at the inserted rows, GOAL row "KILL THEIR KING"
 - [x] Pass 18: bigger HUD text and pips, pause menu with music/sound/shake/vibrate options, corner turn label replaced by a centre "YOUR TURN" note

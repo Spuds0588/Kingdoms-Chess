@@ -819,3 +819,35 @@ Learned:
 - Giving two absolute boxes `left: 50%` and `right: 20px` is not a layout. One flex row with
   `space-between` and `wrap` fixes every width at once.
 - A tall bottom panel is invisible to the canvas. The minimap had to move, not the panel.
+
+## 2026-12-09 — Owner pass 21: the crack as a fade, and one action count
+
+Goal: the owner still saw things moving and sliding during the crack. They asked for the chess layer
+to fade out, the field to fade in, then rows inserted in the middle with the enemy pieces moving away,
+then "KILL THEIR KING" shown once on screen and gone. They also said the PIECE count in the bottom
+bar was unclear: one count for actions is enough.
+
+Changes:
+- The crack is now three beats with a still camera: a dark fade rises over the chess frame (560 ms),
+  holds (160 ms), then falls as the field arrives (620 ms). No layer slides. The camera is snapped to
+  the field framing for the whole crack, so nothing drifts.
+- The row insert (1340-2020 ms) moves the ground as well as the pieces: the rows the board grew are
+  drawn with a `rowDy` offset on top of the ground that stays, so the black court and its ground lift
+  away from the army. The new rows are lit while they come in.
+- `KILL THEIR KING` is shown once, when the turn comes back after the crack, for 2.6 s
+  (`turnNote()` / `goalPending`). The old persistent GOAL row is gone from the bottom bar.
+- The PIECE row and its pips are gone. The bottom bar shows one count, labelled ACTIONS.
+- Service worker cache is `kc-v15`.
+
+Checks:
+`tsc`, build, `simcheck` SIM OK, `behaviourcheck` BEHAVIOUR OK, `overlap-check` LAYOUT OK,
+`edge-check` 11/11, 0 console errors. Frames read back from a real four-move stage 1 reveal at
+900x820: the chess frame at 250 ms, the screen dark at 900 ms, the field fading in at 1250-1450 ms
+with the black court right above the army, the court lifting off the top by 1950-2300 ms, and the
+goal note on screen at 5400 ms. Camera y stayed -642 for every frame of the crack.
+
+Learned:
+- `clickCell` resolves only after the whole reveal has finished, so a check that awaits it is already
+  past the animation. Fire it without awaiting, then poll `state().mode`.
+- The field layer is drawn after the chess snapshot, so the snapshot must be blitted after the field
+  to sit on top of it.

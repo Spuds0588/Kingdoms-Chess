@@ -40,6 +40,13 @@ interface FloatText {
 
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v));
 
+/** The crack, in ms: the board fades out, the field fades in, then rows open in the middle. */
+const R_OUT = 560;
+const R_HOLD = 160;
+const R_IN = 620;
+const R_ROWS = R_OUT + R_HOLD + R_IN;
+const R_ROWS_MS = 680;
+
 
 export class Renderer {
   private canvas: HTMLCanvasElement;
@@ -147,6 +154,12 @@ export class Renderer {
     this.camTY = overY ? clamp(this.camTY, vh - bh - padY, padY) : 0;
     this.camX = overX ? clamp(this.camX, this.w - bw - padX, padX) : 0;
     this.camY = overY ? clamp(this.camY, vh - bh - padY, padY) : 0;
+    // The crack keeps the camera fixed: it is already where it belongs, so nothing drifts while
+    // the board fades away and the field fades in.
+    if (this.revealOn) {
+      this.camX = this.camTX;
+      this.camY = this.camTY;
+    }
     this.ox = overX ? this.camX : (this.w - bw) / 2;
     // The boring board rides high, so its file labels stay clear of the turn buttons at the bottom right.
     this.oy = overY ? this.camY : (vh - bh) / 2 - (chess ? 26 : 0);
@@ -169,19 +182,27 @@ export class Renderer {
     this.revealOn = true;
   }
 
-  /** 0..1 of the old chess frame falling out of the bottom of the screen. */
-  private revealFall(): number {
-    return this.revealOn ? clamp(this.revealMs / 550, 0, 1) : 1;
-  }
-
-  /** 0..1 of the field rising up into place, after the old frame has gone. */
-  private revealRise(): number {
-    return this.revealOn ? clamp((this.revealMs - 520) / 620, 0, 1) : 1;
+  /**
+   * 0..1 of the dark fade that carries the change. It rises as the board goes, holds while the
+   * screen is empty, then falls as the field arrives.
+   */
+  private revealWash(): number {
+    if (!this.revealOn) return 0;
+    const t = this.revealMs;
+    if (t < R_OUT) return clamp(t / R_OUT, 0, 1);
+    if (t < R_OUT + R_HOLD) return 1;
+    return 1 - clamp((t - R_OUT - R_HOLD) / R_IN, 0, 1);
   }
 
   /** 0..1 of the inserted rows opening between the two armies. */
   private revealRows(): number {
-    return this.revealOn ? clamp((this.revealMs - 1120) / 640, 0, 1) : 1;
+    return this.revealOn ? clamp((this.revealMs - R_ROWS) / R_ROWS_MS, 0, 1) : 1;
+  }
+
+  /** Rows the field gained when the board cracked. */
+  private insertRows(world: World): number {
+    const rev = world.def.reveal;
+    return rev ? Math.max(0, rev.h - world.def.h) : 0;
   }
 
   /** Screen centre of a tile. Used by the QA harness only. */
@@ -426,13 +447,9 @@ export class Renderer {
     ctx.fillStyle = view.visualMode === 'chess' ? '#7e7869' : world.def.sky;
     ctx.fillRect(0, 0, this.w, this.h);
     if (view.visualMode === 'kingdoms') this.drawBackdrop(world, now);
-    // The old chess frame falls out of the bottom of the screen, first, on its own.
-    if (view.visualMode === 'kingdoms' && this.revealOn && this.snap) {
-      const f = this.revealFall();
-      if (f < 1) ctx.drawImage(this.snap, 0, f * f * this.h, this.w, this.h);
-    }
-    // The inserted rows: every piece above your army starts six rows low and rises into place.
-    this.rowDy = (1 - this.revealRows()) * 6 * this.cell;
+    // Rows open in the middle: the black court and its ground start right above your army, then
+    // lift away as the new rows come in under them.
+    this.rowDy = (1 - this.revealRows()) * this.insertRows(world) * this.cell;
 
     ctx.save();
     if (this.shakeOn && this.shake > 0.2) ctx.translate(Math.sin(now * 0.09) * this.shake, Math.cos(now * 0.13) * this.shake * 0.6);
@@ -442,9 +459,6 @@ export class Renderer {
       // The bottom strip belongs to the turn buttons: no piece is ever drawn under them, even
       // while the camera is still easing into place.
       ctx.save();
-      // The field rises from below the bottom edge into its place.
-      const rise = this.revealRise();
-      if (rise < 1) ctx.translate(0, (1 - rise) * (this.h - this.band));
       ctx.beginPath();
       ctx.rect(0, 0, this.w, this.h - this.band);
       ctx.clip();
@@ -453,6 +467,17 @@ export class Renderer {
     }
     ctx.restore();
 
+    // The old chess frame sits over the field while the dark fade takes it out of sight. Drawn
+    // after the field, because the field is what is underneath it.
+    if (view.visualMode === 'kingdoms' && this.revealOn && this.snap && this.revealMs < R_OUT + R_HOLD) {
+      ctx.drawImage(this.snap, 0, 0, this.w, this.h);
+    }
+    // The dark fade: it takes the board away and brings the field in.
+    const wash = this.revealWash();
+    if (wash > 0.01) {
+      ctx.fillStyle = `rgba(6,5,4,${wash})`;
+      ctx.fillRect(0, 0, this.w, this.h);
+    }
     if (view.dim > 0) {
       ctx.fillStyle = `rgba(6,5,4,${view.dim * 0.66})`;
       ctx.fillRect(0, 0, this.w, this.h);
@@ -561,8 +586,19 @@ export class Renderer {
     void bw;
     void bh;
 
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) this.drawTile(world, x, y);
+    // Ground that stays goes down first. The rows the board grew go on top, held back by `rowDy`
+    // while they wait, so they can lift away from your army as the rows open.
+    const ins = this.insertRows(world);
+    const rowDy = this.rowDy;
+    for (let y = ins; y < h; y++) for (let x = 0; x < w; x++) this.drawTile(world, x, y, 0);
+    if (ins > 0) {
+      for (let y = 0; y < ins; y++) for (let x = 0; x < w; x++) this.drawTile(world, x, y, rowDy);
+      // The new ground is lit while it comes in, so the rows that were inserted can be seen.
+      const lit = 0.16 * (1 - this.revealRows());
+      if (lit > 0.01) {
+        ctx.fillStyle = `rgba(240,233,208,${lit})`;
+        ctx.fillRect(this.sx(0), this.sy(0) + rowDy, w * this.cell, ins * this.cell);
+      }
     }
 
     // Path breadcrumbs.
@@ -581,7 +617,7 @@ export class Renderer {
       for (let x = 0; x < w; x++) {
         const t = world.tile(x, y);
         if (!t?.prop) continue;
-        this.drawProp(t.prop, x, y, now);
+        this.drawProp(t.prop, x, y, now, y < ins ? rowDy : 0);
       }
     }
 
@@ -594,12 +630,10 @@ export class Renderer {
 
     const hidden = (u: Unit): boolean => fogged && u.side !== 'white' && !this.explored.has(key(u.x, u.y));
     const units = world.state.units.filter((u) => u.alive && !hidden(u)).sort((a, b) => this.drawPos(a).y - this.drawPos(b).y);
-    // The row insert: every piece above your army is held back, then rises into its new square.
-    let seam = Infinity;
-    for (const u of world.state.units) if (u.alive && u.side === 'white') seam = Math.min(seam, u.y);
+    // The row insert: the pieces on the new rows ride their ground back, then up into place.
     for (const u of units) {
       const looked = u.id === view.selected || (!!view.hover && view.hover.x === u.x && view.hover.y === u.y);
-      this.drawUnit(u, now, looked, u.y < seam ? this.rowDy : 0);
+      this.drawUnit(u, now, looked, u.y < ins ? rowDy : 0);
     }
 
     this.drawThreats(world, view, fogged ? this.explored : null, now);
@@ -750,12 +784,12 @@ export class Renderer {
     this.drawSprite('markSkull', cx, cy, s, alpha);
   }
 
-  private drawTile(world: World, x: number, y: number): void {
+  private drawTile(world: World, x: number, y: number, dy: number): void {
     const ctx = this.ctx;
     const t = world.tile(x, y);
     if (!t) return;
     const px = this.sx(x);
-    const py = this.sy(y);
+    const py = this.sy(y) + dy;
     const c = this.cell;
 
     const s = t.seed;
@@ -780,10 +814,10 @@ export class Renderer {
     }
   }
 
-  private drawProp(prop: PieceKind | string, x: number, y: number, now: number): void {
+  private drawProp(prop: PieceKind | string, x: number, y: number, now: number, dy = 0): void {
     const ctx = this.ctx;
     const cx = this.sx(x + 0.5);
-    const baseY = this.sy(y + 1);
+    const baseY = this.sy(y + 1) + dy;
     if (prop === 'banner') {
       const img = IMG.flagRed;
       if (!img) return;

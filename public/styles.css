@@ -923,11 +923,6 @@ body.boring .hud-steps {
   opacity: 0.85;
 }
 
-#hud-goal {
-  color: #f4efe2;
-  letter-spacing: 1px;
-}
-
 /* A quiet note when the turn comes back, so a player who saw nothing still knows it is theirs. */
 .turn-note {
   position: absolute;

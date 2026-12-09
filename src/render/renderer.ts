@@ -67,6 +67,11 @@ export class Renderer {
   private band = 0;
   /** Player pinch zoom: multiplies the tile size the screen chose. */
   private zoom = 1;
+  /** The last chess frame, kept so it can fall away when the board cracks. */
+  private snap: HTMLCanvasElement | null = null;
+  /** The crack: the old frame drops, the field rises, the camera pulls back to the whole board. */
+  private revealMs = 0;
+  private revealOn = false;
   /** Ground the army has opened: fog never returns to it. */
   private explored = new Set<string>();
   private puffs: { x: number; y: number; t: number }[] = [];
@@ -143,6 +148,45 @@ export class Renderer {
     this.ox = overX ? this.camX : (this.w - bw) / 2;
     // The boring board rides high, so its file labels stay clear of the turn buttons at the bottom right.
     this.oy = overY ? this.camY : (vh - bh) / 2 - (chess ? 26 : 0);
+
+    // The crack looks at the middle of the new board, where the rows were inserted, then lets the
+    // camera drift back to the army. No zoom change: the tiles stay the size the player knows.
+    const look = this.revealLook();
+    if (look > 0) {
+      this.ox += ((this.w - bw) / 2 - this.ox) * look;
+      this.oy += ((vh - bh) / 2 - this.oy) * look;
+    }
+  }
+
+  /** Keep the frame on screen now, so the crack can drop it away. */
+  snapshot(): void {
+    const c = this.snap ?? document.createElement('canvas');
+    c.width = this.canvas.width;
+    c.height = this.canvas.height;
+    c.getContext('2d')?.drawImage(this.canvas, 0, 0);
+    this.snap = c;
+  }
+
+  /** The board cracks: the old frame falls away and the field rises under it. */
+  startReveal(): void {
+    this.revealMs = 0;
+    this.revealOn = true;
+  }
+
+  /** 0..1 of the field rising over the old frame. */
+  private revealP(): number {
+    return this.revealOn ? clamp(this.revealMs / 1100, 0, 1) : 1;
+  }
+
+  /** 0..1 of the camera looking at the middle of the new board. */
+  private revealLook(): number {
+    if (!this.revealOn) return 0;
+    const t = this.revealMs;
+    const ease = (x: number): number => x * x * (3 - 2 * x);
+    if (t < 500) return 0;
+    if (t < 1400) return ease((t - 500) / 900);
+    if (t < 2400) return 1;
+    return 1 - ease(clamp((t - 2400) / 800, 0, 1));
   }
 
   /** Screen centre of a tile. Used by the QA harness only. */
@@ -287,6 +331,10 @@ export class Renderer {
       a.t += dt;
       if (a.t >= a.dur) this.anim.delete(id);
     }
+    if (this.revealOn) {
+      this.revealMs += dt;
+      if (this.revealMs > 3300) this.revealOn = false;
+    }
     for (const [id, t] of this.spawns) {
       const n = t + dt;
       if (n > 620) this.spawns.delete(id);
@@ -383,6 +431,16 @@ export class Renderer {
     ctx.fillStyle = view.visualMode === 'chess' ? '#7e7869' : world.def.sky;
     ctx.fillRect(0, 0, this.w, this.h);
     if (view.visualMode === 'kingdoms') this.drawBackdrop(world, now);
+    // The last chess frame stays under the field until the field has risen over it. It never covers
+    // the bottom strip: that strip belongs to the turn buttons from the first frame of the field.
+    if (view.visualMode === 'kingdoms' && this.revealOn && this.snap) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, this.w, this.h - this.band);
+      ctx.clip();
+      ctx.drawImage(this.snap, 0, 0, this.w, this.h);
+      ctx.restore();
+    }
 
     ctx.save();
     if (this.shakeOn && this.shake > 0.2) ctx.translate(Math.sin(now * 0.09) * this.shake, Math.cos(now * 0.13) * this.shake * 0.6);
@@ -395,6 +453,16 @@ export class Renderer {
       ctx.beginPath();
       ctx.rect(0, 0, this.w, this.h - this.band);
       ctx.clip();
+      if (this.revealOn && this.snap) {
+        const p = this.revealP();
+        const bottom = this.h - this.band;
+        ctx.beginPath();
+        ctx.rect(0, bottom * (1 - p), this.w, bottom * p);
+        ctx.clip();
+        // The rising band is the new world, not a hole in the old one.
+        ctx.fillStyle = world.def.sky;
+        ctx.fillRect(0, bottom * (1 - p), this.w, bottom * p);
+      }
       this.drawKingdoms(world, view, now);
       ctx.restore();
     }

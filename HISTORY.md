@@ -759,3 +759,34 @@ Learned:
 - Removing an element from `index.html` leaves its `addEventListener` line behind, and a null there
   kills the whole boot. The page showed a blank title with no `__kc` until the line was deleted.
 - A note pinned above the bottom bar sits on the last rank. The middle of the screen is free.
+
+## 2026-12-09 — Owner pass 19: the crack, and a goal
+
+Goal: the owner said the stage 1 change zoomed the camera in oddly and needed a manual pinch to see
+the new board, and asked for the chess board to fall away while the field rises, rows inserted
+between the armies, and a new goal: kill their King.
+
+Changes:
+- `renderer.snapshot()` keeps the last chess frame before a chess move. `startReveal()` runs for
+  3.3 s: the old frame stays under the field, the field rises over it from the bottom (clipped to a
+  rising band that never covers the turn buttons), and the camera looks at the middle of the new
+  board (where the rows were inserted) before it drifts back to the army.
+- No zoom change during the crack: the tiles stay the size the player knows, so nothing needs a
+  manual pinch. The camera only moves.
+- The steps panel has a GOAL row, "KILL THEIR KING", that appears when the field appears and hides on
+  the chess board. `.step-row[hidden]` had to be added: an author `display: flex` beats the hidden
+  attribute.
+- `runReveal` waits 1.5 s for the crack to land before the HUD updates.
+- Service worker cache is `kc-v13`.
+
+Checks:
+`tsc`, build, `simcheck`, `behaviourcheck`, `overlap-check` LAYOUT OK, `edge-check` 11/11, 0 console
+errors. Frames read back at the reveal: the chess board with the field rising over its bottom edge,
+the field covering the board with the camera on the inserted rows, then the army back in view with
+the GOAL row and the "YOUR TURN" note.
+
+Learned:
+- The state turns kingdoms before the view does, so a browser check that watches `state().mode` is
+  watching the sim, not the picture. The reveal starts a beat later.
+- The bottom strip is not part of the field drawing, so the snapshot must be clipped above it or the
+  old board shows behind the turn buttons.

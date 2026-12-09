@@ -284,11 +284,12 @@ async function runReveal(): Promise<void> {
   setBodyMode(false);
   view.visualMode = 'kingdoms';
   renderer.reset(world);
-  renderer.shatter();
+  // The old frame drops away, the field rises over it, and the camera pulls back to the whole board.
+  renderer.startReveal();
   sfx.play('powerup', 0.5);
   // The board stops pretending: the stage's own song starts with the field.
   sfx.startMusic(stageTrack());
-  await sleep(900);
+  await sleep(1500);
   updateHud();
 }
 
@@ -313,6 +314,8 @@ async function doMove(mv: MoveOption): Promise<void> {
   clearPreview();
   view.hover = null;
   const capture = mv.targetKind === 'enemy';
+  // Keep the chess frame: if this move cracks the board, that frame is what falls away.
+  if (world.state.mode === 'chess') renderer.snapshot();
   const res = world.applyAction({ type: 'move', unitId, to: mv.to });
   if (!res.ok) {
     busy = false;
@@ -428,6 +431,7 @@ function endTurnPressed(): void {
   view.selected = null;
   view.moves = [];
   clearPreview();
+  if (world.state.mode === 'chess') renderer.snapshot();
   const events = world.endTurn();
   sfx.play('menu', 0.3);
   renderer.play(world, events);
@@ -441,6 +445,8 @@ function updateHud(): void {
   const st = world.state;
   const sel = view.selected !== null ? world.unit(view.selected) : undefined;
   // No turn label in the corner: the "YOUR TURN" note says it, and the pips show what is left.
+  // The goal only exists once the board has cracked: take their King.
+  $('hud-goal').parentElement!.hidden = st.mode !== 'kingdoms';
 
   // The steps sit at the bottom: the turn's actions, then the picked piece's own.
   const fill = (id: string, n: number): void => {

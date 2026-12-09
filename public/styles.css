@@ -904,9 +904,18 @@ body.boring .hud-steps {
   gap: 10px;
 }
 
+.step-row[hidden] {
+  display: none;
+}
+
 .step-label {
   width: 74px;
   opacity: 0.85;
+}
+
+#hud-goal {
+  color: #f4efe2;
+  letter-spacing: 1px;
 }
 
 /* A quiet note when the turn comes back, so a player who saw nothing still knows it is theirs. */

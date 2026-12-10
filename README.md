@@ -17,10 +17,10 @@ Five small boards, one rule each. They are not in the campaign and they never to
 | Board | What it shows | Link |
 | --- | --- | --- |
 | The Slick Field | rain: a walk can slip, and every push carries one square further | [rain](https://spuds0588.github.io/Kingdoms-Chess/?level=rain) |
-| The Falling Sky | a burning rock falls out of the sky on its own clock; the king has to reach the rune | [meteor](https://spuds0588.github.io/Kingdoms-Chess/?level=meteor) |
+| The Falling Sky | a burning rock falls out of the sky on its own clock; the army races for the fortress gate, and every piece that reaches it scores | [meteor](https://spuds0588.github.io/Kingdoms-Chess/?level=meteor) |
 | The Great Rook | a boss three times the size that leaps and stomps, and cannot be shoved | [boss](https://spuds0588.github.io/Kingdoms-Chess/?level=boss) |
-| The Fleet Deck | one whole ship from a ship tileset, and the sea one blow away | [fleet](https://spuds0588.github.io/Kingdoms-Chess/?level=fleet) |
-| The Court Horde | the court sends an idol on its plinth and a wooden horse | [horde](https://spuds0588.github.io/Kingdoms-Chess/?level=horde) |
+| The Fleet Deck | two hulls from a ship tileset, joined deck to deck, and the sea one blow away | [fleet](https://spuds0588.github.io/Kingdoms-Chess/?level=fleet) |
+| The Court Horde | the court sends a shrine idol and a carved sphinx, both on plinths | [horde](https://spuds0588.github.io/Kingdoms-Chess/?level=horde) |
 
 
 ## Run it
@@ -82,6 +82,7 @@ All art comes from free packs, used with thanks. The full list is in `CREDITS.md
 - **Ninja Adventure Asset Pack** — Pixel-boy and AAA · CC0 1.0 · <https://pixel-boy.itch.io/ninja-adventure-asset-pack>
 - **Chess pieces and board** — FromEarthDev · <https://fromearthdev.itch.io/chess>
 - **Pixor library** — Frakassets · CC0 1.0 · <https://pixor.art/library/>
+- **SpritePilot weather and effect strips** — SpritePilot · CC0 1.0 · <https://spritepilot.com/free-game-assets/>
 - **Meteor (animated) [64x64]** — Lluc Entertainment · CC BY 4.0 · <https://opengameart.org/content/meteor-animated-64x64>
 - **[LPC] Ship** — bluecarrot16 · CC-BY 3.0 · <https://opengameart.org/content/lpc-ship>
 - **Water+** — SciGho · CC BY 4.0 · <https://ninjikin.itch.io/water>

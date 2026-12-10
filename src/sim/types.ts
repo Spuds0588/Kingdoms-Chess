@@ -4,13 +4,13 @@ export type Side = 'white' | 'black';
 /**
  * A unit's kind. The player's army is always chess: pawn, knight, bishop, rook, queen, king. The
  * court may field the other things that stand on a board: `idol`, a shrine figure on a stone plinth,
- * and `toyknight`, a wooden horse from another set. Both read as pieces on a board, never as a
- * creature that wandered in from a platform game.
+ * and `sphinx`, a carved guardian on its own plinth. Both are statues on a base, so they read as
+ * pieces on a board, never as a creature that wandered in from a platform game.
  */
-export type PieceKind = 'pawn' | 'knight' | 'bishop' | 'rook' | 'queen' | 'king' | 'idol' | 'toyknight';
-/** The court's board pieces: a figure on a pedestal, and a wooden horse from another set. */
-export type FoeKind = 'idol' | 'toyknight';
-export const isFoe = (k: PieceKind): k is FoeKind => k === 'idol' || k === 'toyknight';
+export type PieceKind = 'pawn' | 'knight' | 'bishop' | 'rook' | 'queen' | 'king' | 'idol' | 'sphinx';
+/** The court's board pieces: a shrine figure and a carved guardian, both on a plinth. */
+export type FoeKind = 'idol' | 'sphinx';
+export const isFoe = (k: PieceKind): k is FoeKind => k === 'idol' || k === 'sphinx';
 export type Terrain = 'grass' | 'stone' | 'dirt' | 'water' | 'void';
 /** The ground a stage is painted with. `grid` is code-drawn cyberspace, not a pack tile. `deck` is
  * one whole ship from the ship tileset, drawn one 32 px tile to a cell. */
@@ -44,6 +44,8 @@ export interface Unit {
   guard?: boolean;
   /** A guard strikes once per turn. Reset when the turn changes. */
   guardSpent?: boolean;
+  /** Inside the fortress: out of the fight for good, and never a reinforcement again. */
+  safe?: boolean;
 }
 
 export interface Tile {
@@ -52,6 +54,8 @@ export interface Tile {
   terrain: Terrain;
   hazard: HazardKind | null;
   prop: PropKind | null;
+  /** Standing water from the rain: a piece that lands here slides on through, every time. */
+  puddle?: boolean;
   /** Deterministic 0..99 used for texture variation. */
   seed: number;
 }
@@ -80,6 +84,7 @@ export type SimEvent =
   | { t: 'fall'; at: Coord; amount: number }
   | { t: 'stomp'; unitId: number; at: Coord }
   | { t: 'drown'; unitId: number; kind: PieceKind; side: Side; at: Coord }
+  | { t: 'gate'; unitId: number; at: Coord; points: number; inside: boolean }
   | { t: 'hazard'; unitId: number; amount: number; at: Coord }
   | { t: 'death'; unitId: number; kind: PieceKind; side: Side; at: Coord }
   | { t: 'spawn'; unitId: number; at: Coord }
@@ -117,6 +122,10 @@ export interface GameState {
   falling: Falling[];
   /** Ms until the next volley leaves the sky. */
   nextFall: number;
+  /** Volleys that have left the sky, so no two rocks pick their square the same way. */
+  volleys: number;
+  /** Points the player has banked at the gate, for bragging rights only. */
+  score: number;
   status: 'playing' | 'won' | 'lost';
   check: Side | null;
   log: string[];

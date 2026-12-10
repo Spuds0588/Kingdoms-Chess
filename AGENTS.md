@@ -90,25 +90,34 @@ This is a low-memory development machine. Every task leaves the machine idle:
   enemy is a chess piece, a board-game piece, or a sprite that stands on a pedestal, because only
   those look like they belong on a board. The two the courts send are `idol` (a carved shrine figure
   on a stone plinth: 6 HP, 2 attack, walks and strikes the eight squares, and hits every enemy beside
-  it when it acts, exactly as a pawn does, no knockback) and `toyknight` (a wooden chess horse from
-  another set: 5 HP, 2 attack, rides a true knight's L, one action a turn). Both are 48 px frames
+  it when it acts, exactly as a pawn does, no knockback) and `sphinx` (a carved guardian on its own
+  plinth: 5 HP, 2 attack, walks and strikes the eight squares, and throws what it hits two squares,
+  so a blow from one beside a rail is a piece in the sea). Both are 48 px frames
   from Frakassets' Pixor library (CC0). The flaming-skull and slime creatures from the Ninja pack
   were built, played and removed: they read as monsters from a platform game, not pieces on a board.
   A court piece is never in the player's army and never appears on the chess board.
 - **Weather is stage data, never a random seed.** `weather: 'rain'` adds one square to every knockback
-  (`knockOf`) and slips one walk in three: `slip` rolls on the board seed, the turn and the piece id,
-  so a check can repeat it, and the piece carries one square further the way it was going.
+  (`knockOf`) and slips two walks in five: `slip` rolls on the board seed, the turn and the piece id,
+  so a check can repeat it, and the piece carries one square further on the heading it was already
+  moving on — straight on, or one of the two ways beside it. A `w` in a map row is a puddle: that
+  square is always wet, so a piece that lands there slides straight on every time, no roll.
   `weather: 'meteor'` runs on its own clock in real milliseconds, not on the turn: `World.update(dt)`
-  drops one rock near the army every 11 s, from 5 s after the board opens. It falls almost straight
+  drops one rock every 11 s, from 5 s after the board opens. Every other rock falls near the army
+  and the rest fall anywhere on the field, and each volley mixes its own count into the aim, so two
+  rocks never share a square and standing still is never a shelter. It falls almost straight
   down for 900 ms, burning, and there is no ring, mark or dark square on the ground: the rock is the
   warning. It hits for 3 on its square and 1 on the four squares beside it. It always aims at open
-  ground inside the field, never at the rim, never at the escape rune. `main.ts` calls `update(dt)`
+  ground inside the field, never at the rim, never at the fortress gate. `main.ts` calls `update(dt)`
   from the frame loop while the board waits for the player, so the sky keeps falling while somebody
   thinks. `public/sprites/fx/meteor.png` is a real three-frame meteor (Lluc Entertainment, CC BY 4.0),
   not a crop of a rock.
 - **A run can be won at a square.** A stage with `escape: {x, y}` is won when the white king stands on
   that tile (`checkStatus`), not by taking a king, and lost only when the king falls. `E` in a map row
-  is the rune: the renderer draws the gold ring, no prop is needed.
+  is the fortress gate: the renderer draws `public/sprites/props/fortress.png` over that tile, a stone
+  arch with a roof from the Ninja pack, and no prop is needed in the row. Any other white piece that
+  reaches the door is inside the walls for good (`safe`, off the field, never a reinforcement again)
+  and banks 150 points; a piece that only walks across the open door banks 40. Points are for
+  bragging rights and show as SCORE in the HUD on any board with a gate.
 - **A boss leaps and lands; it never strikes a piece.** `boss: true` on a stage unit gives it two
   actions a turn, a 2.3-cell sprite with a red ring at its foot, 30 HP with no court health cap, and
   one attack: the stomp. It leaps up to two squares to any empty square that has an enemy beside it
@@ -116,11 +125,13 @@ This is a low-memory development machine. Every task leaves the machine idle:
   square takes `max(1, atk/2)`, and a survivor is thrown one square outwards (`quake`). Its move list
   never offers a normal blow, so the leap is the whole of its attack. A giant piece is also
   **immune to knockback**: `shove` returns at once for a boss, so no charge moves it.
-- **The fleet deck is one whole ship.** `floor: 'deck'` draws `public/sprites/tiles/deck.png` one
-  32 px tile to one board cell, offset one cell in from the board edge, with the sea drawn under it.
-  The stage's own rows are read off that image: a cell is deck or it is sea, so the walkable shape is
-  the ship's shape and the anim's rail and hull are never walked on. The image is one ship rendered
-  from the artist's own Tiled map — never a pile of tiles placed by hand.
+- **The fleet deck is two whole hulls.** `floor: 'deck'` draws `public/sprites/tiles/deck.png` one
+  32 px tile to one board cell, with the sea drawn under it. The image is the flagship and its tender
+  from the artist's own Tiled map, the tender mirrored so the two face opposite ways and moored deck
+  to deck, built by `python3 tools/fleet.py <pack> --fleet <out.png>` — never a pile of tiles placed
+  by hand. The board is that image: 44x13, and the stage's rows follow it, so the walkable shape is
+  the deck and a rail or a hull is never walked on. Every piece must start on a board cell, and
+  `seaSweep` runs after every action and turn: any piece left on water, void or a rail drowns.
 - **The sea is instant death for a piece thrown into it.** On a deck board `shovePath` lets a blow
   carry a piece over the rail and onto a water cell, and `shove` drowns it there (`drown`: dead at
   once, a `drown` event, no death blow, no knockback to answer). Walking on water is still impossible,
@@ -129,8 +140,8 @@ This is a low-memory development machine. Every task leaves the machine idle:
   `horde` starts one on field rules and never touches a save. A demo board must put the new rule in
   view from the first frame. `?level=` boards are framed to fit the whole board on the screen
   (`renderer.setFitBoard(true)`, a cell from 24 to 88 px) and draw no minimap, because the rule is the
-  whole board. `meteor` is 10x14: crossing it under the clock is the rule it shows. `fleet` is 26x12:
-  one whole ship and a one-cell sea all round it.
+  whole board. `meteor` is 10x14: carrying the army to the fortress gate under the clock is the rule
+  it shows. `fleet` is 44x13: two hulls joined, the sea under every other cell.
 - **The field stays zoomed in.** One tile is about 80 CSS px on a desktop and 64 on a phone. The player
   drags to look around and pinches with two fingers to zoom (28-160 px per tile); the camera never zooms
   out to fit the whole board on its own. The camera may pull a far edge two tiles inside the screen, so

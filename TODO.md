@@ -466,3 +466,23 @@
 - [ ] Owner's call: does a drowned piece need a few frames of sinking, or is the splash enough?
 - [ ] Owner's call: the idol and the toy horse are the only two court pieces; add a third?
 - [ ] A ship on the left of the map that fires on real time (still not built)
+
+## Owner pass 11: a small blast, a gate, a fleet of two (done 2026-12-10)
+
+- [x] A smaller explosion where the meteor lands, so it is never cut off at the rim
+- [x] The sky picks a new square for every volley, not the same one while the player thinks
+- [x] The rune is a roofed fortress gate, and every piece that reaches it scores
+- [x] A boss's blow lands when its leap lands, not before
+- [x] A boss keeps its size when it dies
+- [x] The fleet is two hulls, moored deck to deck, with a gangplank, built by `tools/fleet.py`
+- [x] Every fleet piece starts on the deck, and only a blow puts one over the side
+- [x] A sprite splash for a piece that goes over the side
+- [x] The wooden horse replaced by a carved sphinx from the same statue library
+- [x] Rain slides two walks in five on the heading, puddles always, and the rain stops at the board
+- [x] Puddles that always carry a piece on
+- [x] `simcheck` covers the gate, the score, the volley aim, the drowning and the sphinx
+- [ ] Owner's call: is 44x13 too wide for the fleet board, or is two hulls the right size?
+- [ ] Owner's call: 150 points for the door and 40 for the crossing — right, or worth more?
+- [ ] Owner's call: does a puddle need its own sound or a bigger ring?
+- [ ] A ship that fires on real time (still not built)
+- [ ] More hull classes for later fleet boards (the map has a third ship; pass 45 can add it)

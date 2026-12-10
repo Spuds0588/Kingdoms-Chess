@@ -282,7 +282,7 @@ export const STAGES: StageDef[] = [
       foe('pawn', 6, 2, 3),
       foe('pawn', 3, 3, 3),
       foe('pawn', 7, 3, 3),
-      foe('toyknight', 6, 4, 8),
+      foe('sphinx', 6, 4, 8),
     ],
     actions: 2,
   },
@@ -534,7 +534,7 @@ export const STAGES: StageDef[] = [
       foe('pawn', 3, 2, 3),
       foe('pawn', 4, 2, 3),
       foe('idol', 1, 3, 6),
-      foe('toyknight', 8, 3, 6),
+      foe('sphinx', 8, 3, 6),
     ],
     actions: 2,
   },
@@ -692,7 +692,7 @@ export const STAGES: StageDef[] = [
       foe('pawn', 6, 2, 3),
       foe('pawn', 2, 2, 3),
       foe('pawn', 7, 2, 3),
-      foe('toyknight', 4, 3, 8),
+      foe('sphinx', 4, 3, 8),
     ],
     actions: 3,
   },
@@ -715,15 +715,16 @@ export const DEMO_STAGES: Record<string, StageDef> = {
     sky: '#0b1114',
     ground: '#2d4a2a',
     weather: 'rain',
+    // `w` is standing water: a piece that lands in a puddle slides on through, every time.
     rows: [
       '..........',
       '..#....#..',
-      '..........',
+      '....w.....',
       '....%.....',
       '..........',
-      '..#....#..',
+      '..#..w.#..',
       '..........',
-      '.....%....',
+      '.....%..w.',
     ],
     units: [
       ...army(6, 5),
@@ -736,7 +737,8 @@ export const DEMO_STAGES: Record<string, StageDef> = {
     ],
   },
   // Meteors: no court to fight. The clock runs on its own, a rock falls every few seconds, and the
-  // only way out is the rune at the far end. It is a long board on purpose: the crossing is the game.
+  // only way out is the gate of the fortress at the far end. Every piece that reaches that door is
+  // inside the walls and scores, and the king reaching it wins. It is a long board on purpose.
   meteor: {
     name: 'DEMO: THE FALLING SKY',
     mode: 'kingdoms',
@@ -748,12 +750,12 @@ export const DEMO_STAGES: Record<string, StageDef> = {
     ground: '#3a2f2a',
     fog: false,
     weather: 'meteor',
-    escape: { x: 5, y: 0 },
+    escape: { x: 5, y: 2 },
     rows: [
+      '..........',
+      '..........',
       '.....E....',
-      '..........',
       '..#....#..',
-      '..........',
       '....T.....',
       '..........',
       '..%....%..',
@@ -789,55 +791,59 @@ export const DEMO_STAGES: Record<string, StageDef> = {
       { kind: 'bishop', side: 'black', x: 8, y: 1, hp: 4 },
     ],
   },
-  // The fleet: one ship from the ship tileset, drawn one 32 px tile to a cell, so the deck, the
-  // rail and the hull are the artist's own arrangement and the grid sits on top of it. The sea is
-  // one cell wide all round: a piece shoved off the deck is gone.
+  // The fleet: two hulls from the ship tileset, moored deck to deck, with a plank over the join.
+  // `deck.png` is rendered from the artist's own Tiled map by `tools/fleet.py` — the flagship as the
+  // artist laid it out, and its tender mirrored so the two face different ways. One 32 px tile is
+  // one board cell, so the deck, the rail and the hull are the artist's arrangement. Every cell
+  // that is not the deck is water: a piece shoved past the rail is gone.
   fleet: {
     name: 'DEMO: THE FLEET DECK',
     mode: 'kingdoms',
-    w: 26,
-    h: 12,
+    w: 44,
+    h: 13,
     actions: 2,
     floor: 'deck',
     sky: '#0a1418',
     ground: '#5b4a35',
     kingdom: { name: 'THE PLUM COURT', color: '#7a2f63' },
-    // A row is the ship's own tile row, one cell to a tile. The rail and the hull are the water
-    // edge: a piece cannot walk there, and a blow that reaches it puts a piece in the sea.
+    // A row is the deck image's own tile row. A piece may walk only on the deck boards; the rail,
+    // the hull and the sea are water, so a blow that reaches them puts a piece over the side.
     rows: [
-      '~~~~~~~~~~~~~~~~~~~~~~~~~~',
-      '~~~~~~~~~~~~~~~~~~~~~~~~~~',
-      '~~~~~~~~~~~~~~~~~~~~...~~~',
-      '~~~~~~..................~~',
-      '~~~~....................~~',
-      '~~......................~~',
-      '~.......................~~',
-      '~~......................~~',
-      '~~~.....................~~',
-      '~~~~...................~~~',
-      '~~~~~~~................~~~',
-      '~~~~~~~~~~~~~~~~~~~~~~~~~~',
+      '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+      '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+      '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+      '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+      '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+      '~~~~~~~~~~~~~~~~~~~~~~~~~.............~~~~~~',
+      '~~~~~~~~.................................~~~',
+      '~~~~~.....................................~~',
+      '~~~.......................................~~',
+      '~~......................................~~~~',
+      '~~~~..................................~~~~~~',
+      '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+      '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
     ],
     units: [
-      { kind: 'rook', side: 'white', x: 5, y: 8 },
-      { kind: 'knight', side: 'white', x: 6, y: 8 },
-      { kind: 'bishop', side: 'white', x: 7, y: 8 },
-      { kind: 'king', side: 'white', x: 8, y: 8 },
-      { kind: 'queen', side: 'white', x: 9, y: 8 },
-      { kind: 'bishop', side: 'white', x: 10, y: 8 },
-      { kind: 'knight', side: 'white', x: 11, y: 8 },
-      { kind: 'rook', side: 'white', x: 12, y: 8 },
-      ...Array.from({ length: 8 }, (_, i): StageUnit => ({ kind: 'pawn', side: 'white', x: i + 5, y: 7 })),
-      { kind: 'king', side: 'black', x: 18, y: 3, hp: 20 },
-      { kind: 'queen', side: 'black', x: 17, y: 3, hp: 7 },
-      { kind: 'rook', side: 'black', x: 16, y: 4, hp: 6 },
-      { kind: 'toyknight', side: 'black', x: 20, y: 3, hp: 5 },
-      { kind: 'idol', side: 'black', x: 15, y: 4, hp: 6 },
-      { kind: 'pawn', side: 'black', x: 19, y: 4, hp: 3 },
-      { kind: 'pawn', side: 'black', x: 14, y: 3, hp: 3 },
+      { kind: 'rook', side: 'white', x: 4, y: 10 },
+      { kind: 'knight', side: 'white', x: 5, y: 10 },
+      { kind: 'bishop', side: 'white', x: 6, y: 10 },
+      { kind: 'king', side: 'white', x: 7, y: 10 },
+      { kind: 'queen', side: 'white', x: 8, y: 10 },
+      { kind: 'bishop', side: 'white', x: 9, y: 10 },
+      { kind: 'knight', side: 'white', x: 10, y: 10 },
+      { kind: 'rook', side: 'white', x: 11, y: 10 },
+      ...Array.from({ length: 8 }, (_, i): StageUnit => ({ kind: 'pawn', side: 'white', x: i + 4, y: 9 })),
+      { kind: 'rook', side: 'black', x: 30, y: 6, hp: 6 },
+      { kind: 'idol', side: 'black', x: 31, y: 6, hp: 6 },
+      { kind: 'bishop', side: 'black', x: 32, y: 6, hp: 4 },
+      { kind: 'king', side: 'black', x: 33, y: 6, hp: 20 },
+      { kind: 'queen', side: 'black', x: 34, y: 6, hp: 7 },
+      { kind: 'sphinx', side: 'black', x: 35, y: 6, hp: 5 },
+      { kind: 'rook', side: 'black', x: 36, y: 6, hp: 6 },
+      ...Array.from({ length: 7 }, (_, i): StageUnit => ({ kind: 'pawn', side: 'black', x: 30 + i, y: 7, hp: 3 })),
     ],
   },
-  // The court's other board pieces: an idol on its plinth and a wooden horse, beside its king.
+  // The court's other board pieces: a shrine idol and a carved sphinx, both on their plinths.
   horde: {
     name: 'DEMO: THE COURT HORDE',
     mode: 'kingdoms',
@@ -862,17 +868,20 @@ export const DEMO_STAGES: Record<string, StageDef> = {
       ...army(6, 5),
       { kind: 'king', side: 'black', x: 4, y: 0, hp: 14 },
       { kind: 'idol', side: 'black', x: 2, y: 1, hp: 6 },
-      { kind: 'toyknight', side: 'black', x: 6, y: 1, hp: 5 },
+      { kind: 'sphinx', side: 'black', x: 6, y: 1, hp: 5 },
       { kind: 'idol', side: 'black', x: 3, y: 3, hp: 6 },
       { kind: 'pawn', side: 'black', x: 7, y: 2, hp: 3 },
     ],
   },
 };
 
-/** Terrain legend: . grass  , stone  d dirt  ~ water (blocks)  ^ spikes  # rock (rough, one step to break)
- *                 T tree  % bush  I pillar */
-export const terrainFor = (c: string): { terrain: 'grass' | 'stone' | 'dirt' | 'water'; hazard: 'spikes' | null; prop: PropKind | null } => {
+/** Terrain legend: . grass  , stone  d dirt  w puddle  ~ water (blocks)  ^ spikes  # rock (rough, one
+ * step to break)  T tree  % bush  I pillar */
+export const terrainFor = (c: string): { terrain: 'grass' | 'stone' | 'dirt' | 'water'; hazard: 'spikes' | null; prop: PropKind | null; puddle?: boolean } => {
+  const dry = { terrain: 'grass' as const, hazard: null, prop: null, puddle: false };
   switch (c) {
+    case 'w':
+      return { ...dry, puddle: true };
     case ',':
       return { terrain: 'stone', hazard: null, prop: null };
     case 'd':

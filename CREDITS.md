@@ -10,7 +10,8 @@ Kingdoms Chess uses these free asset packs. Thank you to the artists.
 | Stage music — "Chiptune Adventures" (Stage 1, Stage 2, Stage Select, Boss Fight) | Juhani Junkala (SubspaceAudio) | CC0 1.0 | https://opengameart.org/content/4-chiptunes-adventure · https://subspaceaudio.itch.io/indie-game-music-loops |
 | Press Start 2P (title and menu art text) | CodeMan38 | SIL Open Font License 1.1 | https://fonts.google.com/specimen/Press+Start+2P |
 | Silkscreen (buttons and links) | Jason Kottke | SIL Open Font License 1.1 | https://fonts.google.com/specimen/Silkscreen |
-| Pixor library — the shrine idol and the wooden chess horse the courts field | Frakassets | CC0 1.0 | https://pixor.art/library/ |
+| Pixor library — the shrine idol and the carved sphinx the courts field | Frakassets | CC0 1.0 | https://pixor.art/library/ |
+| SpritePilot weather and effect strips — the meteor blast, the rain and the drop bursts | SpritePilot | CC0 1.0 | https://spritepilot.com/free-game-assets/ |
 | Meteor (animated) [64x64] — the falling rock | Lluc Entertainment | CC BY 4.0 | https://opengameart.org/content/meteor-animated-64x64 |
 | [LPC] Ship — the whole ship the fleet deck stands on | bluecarrot16, commissioned by Sander Frenken | CC-BY 3.0 (also OGA-BY 3.0+ / GPL 2.0+) | https://opengameart.org/content/lpc-ship |
 
@@ -58,19 +59,29 @@ No AI-generated art is used, and nothing on screen is painted with canvas shapes
 
 - `public/sprites/foes/idol.png`: the front frame of `idol-selout-48.png` from Frakassets' Pixor
   library (CC0). A carved shrine figure standing on a stone plinth, so it reads as a piece on a board.
-- `public/sprites/foes/toyknight.png`: the front frame of `chess-knight-selout-48.png` from the same
-  library: a wooden chess horse from another set, with its own turned base.
+- `public/sprites/foes/sphinx.png`: the front frame of `sphinx-selout-48.png` from the same library:
+  a carved guardian with an Egyptian headdress, standing on its own plinth. The wooden chess horse of
+  the previous pass is gone: beside a chess knight it read as the same piece twice.
+- `public/sprites/props/fortress.png`: two crops of `TilesetTemple.png` from the Ninja pack — the
+  stone arch with its dark doorway, and the peak of the pack's own hipped roof laid over it. That is
+  the fortress gate the run is won at.
 - `public/sprites/fx/meteor.png`: `Meteor1`, `Meteor2` and `Meteor3` from Lluc Entertainment's
   "Meteor (animated) [64x64]" (CC BY 4.0), cropped to the 16x32 rock and flame and laid out as one
   three-frame strip. The rock burns all the way down.
-- `public/sprites/fx/explosion.png`: `FX/Elemental/Explosion/SpriteSheet.png` from the Ninja pack,
-  eleven 32 px frames, played where a meteor hits the ground.
-- `public/sprites/tiles/deck.png`: one whole ship from **bluecarrot16's [LPC] Ship** (CC-BY 3.0). The
-  pack ships a Tiled map (`lpc-ship-preview.tmx`) and its README explains the layer order: deck, then
-  ship, then masts, then sails. The game renders exactly those two layers of one ship in that map —
-  the deck and the ship itself — at 32 px to the tile, and draws that one image one tile to a board
-  cell. Nothing in it is placed by hand or at random: the arrangement is the artist's own.
+- `public/sprites/fx/blast.png`: `explosion-16px_strip10.png` from SpritePilot's CC0 weather and
+  effects pack: ten 16 px frames of a tight burst, played where a meteor hits the ground. The Ninja
+  pack's own fireball (`FX/Elemental/Explosion`, 32 px frames drawn at 2.1 cells) was too big and was
+  cut off at the rim of the board, so it is gone.
+- `public/sprites/fx/rain.png`: `rain-16px_strip16.png`, sixteen 16 px frames of falling drops, and
+  `public/sprites/fx/rain-splash.png`: `rain-splash-16px_strip8.png`, eight frames of a drop bursting.
+  The rain board draws both over the board only, sparse, so the water is weather and not a screen.
+- `public/sprites/tiles/deck.png`: two whole hulls from **bluecarrot16's [LPC] Ship** (CC-BY 3.0).
+  The pack ships a Tiled map (`lpc-ship-preview.tmx`) and its README explains the layer order: deck,
+  then ship, then masts, then sails. `tools/fleet.py` renders those two layers of the flagship and of
+  its tender, mirrors the tender so the two hulls face opposite ways, and lays them moored deck to
+  deck, with a gangplank cut from the flagship's own deck boards over the join. No tile in either
+  hull is placed by hand or at random: the arrangement inside each ship is the artist's own.
 
 The Ninja pack also ships `Backgrounds/Tilesets/TilesetWater.png`, but the game keeps SciGho's
 open-water cell for the sea: the Ninja tiles read as cloud when they repeat. The boat and the sail
-props from the previous pass are gone: the deck is the whole ship now.
+props from the previous pass are gone: the deck is a whole hull now.

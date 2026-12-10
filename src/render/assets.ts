@@ -19,9 +19,12 @@ const FILES = {
   flagBlack: 'sprites/props/flag-black.png',
   deck: 'sprites/tiles/deck.png',
   meteor: 'sprites/fx/meteor.png',
-  explosion: 'sprites/fx/explosion.png',
+  blast: 'sprites/fx/blast.png',
+  rain: 'sprites/fx/rain.png',
+  rainSplash: 'sprites/fx/rain-splash.png',
+  fortress: 'sprites/props/fortress.png',
   foeIdol: 'sprites/foes/idol.png',
-  foeToyKnight: 'sprites/foes/toyknight.png',
+  foeSphinx: 'sprites/foes/sphinx.png',
   markSkull: 'sprites/marks/skull.png',
   markHit: 'sprites/marks/hit.png',
   markWarn: 'sprites/marks/warn.png',
@@ -64,10 +67,10 @@ export const CHESS_FRAME: Record<PieceKind, { w: number; h: number }> = {
   rook: { w: 48, h: 80 },
   queen: { w: 48, h: 96 },
   king: { w: 48, h: 112 },
-  // The court's other board pieces are 48 px frames from a wooden toy set, so they stand on the
-  // same square as a chess piece and read at the same size.
+  // The court's other board pieces are 48 px frames from the same statue library, so they stand on
+  // the same square as a chess piece and read at the same size.
   idol: { w: 48, h: 48 },
-  toyknight: { w: 48, h: 48 },
+  sphinx: { w: 48, h: 48 },
 };
 
 /** Measured art box inside one 48 px frame: x, y, w, h. Keeps every piece centred on its square. */
@@ -80,7 +83,7 @@ export const PIECE_ART: Record<PieceKind, { x: number; y: number; w: number; h: 
   king: { x: 3, y: 6, w: 42, h: 100 },
   // Measured art box inside the 48 px frame, so a figure on its plinth stands as tall as a piece.
   idol: { x: 11, y: 4, w: 26, h: 38 },
-  toyknight: { x: 8, y: 2, w: 32, h: 44 },
+  sphinx: { x: 14, y: 7, w: 21, h: 36 },
 };
 
 /** The chess board PNG: 8x8 squares of 48x40 px, starting at (32, 32). */

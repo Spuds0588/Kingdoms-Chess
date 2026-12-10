@@ -15,9 +15,10 @@ export const PIECES: Record<string, PieceStat> = {
   queen: { name: 'QUEEN', hp: 6, atk: 4, value: 9, glyph: 'Q' },
   king: { name: 'KING', hp: 12, atk: 3, value: 100, glyph: 'K' },
   // The court's own board pieces. The player never fields one: they are what the later courts send.
-  // An idol is heavy and swings at every square beside it; a toy knight rides an L like a horse.
+  // An idol is heavy and swings at every square beside it; a sphinx is a statue that throws what it
+  // hits two squares, so a blow from one beside the rail is a piece in the sea.
   idol: { name: 'IDOL', hp: 6, atk: 2, value: 2, glyph: 'i' },
-  toyknight: { name: 'TOY KNIGHT', hp: 5, atk: 2, value: 3, glyph: 't' },
+  sphinx: { name: 'SPHINX', hp: 5, atk: 2, value: 3, glyph: 's' },
 };
 
 /** Field reach of a line piece, in tiles. Chess keeps the real, unlimited line. */
@@ -33,7 +34,7 @@ export const KING_STEPS = 2;
 export const LINE_ACTION_CAP = 2;
 
 /** How far a hit shoves the defender back on the field. Heavy pieces push two tiles. */
-export const KNOCKBACK: Record<string, number> = { pawn: 0, knight: 1, bishop: 1, rook: 2, queen: 2, king: 1, idol: 0, toyknight: 1 };
+export const KNOCKBACK: Record<string, number> = { pawn: 0, knight: 1, bishop: 1, rook: 2, queen: 2, king: 1, idol: 0, sphinx: 2 };
 
 /** A boss is too big to shove: a giant piece never leaves the square it stands on. */
 export const GIANT_HOLDS = true;

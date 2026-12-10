@@ -1059,16 +1059,37 @@ for (const [i, def] of STAGES.entries()) {
   check('rain slips a walk somewhere in sixty boards', slipped);
 }
 
-// 11. The rune wins the run, and the sky never marks it.
+// 11. The fortress gate wins the run, scores every piece that reaches it, and is never a target.
 {
+  const gate = DEMO_STAGES.meteor.escape!;
   const run = new World(1, [], 5, DEMO_STAGES.meteor);
   for (let i = 0; i < 40; i++) run.update(700);
-  check('the rune is never a meteor target', !run.state.falling.some((f) => f.x === 5 && f.y === 0));
+  check('the gate is never a meteor target', !run.state.falling.some((f) => f.x === gate.x && f.y === gate.y));
   const king = run.king('white')!;
-  king.x = 5;
-  king.y = 1;
-  const res = run.applyAction({ type: 'move', unitId: king.id, to: { x: 5, y: 0 } });
-  check('the rune wins the run', res.ok && run.state.status === 'won', run.state.status);
+  king.x = gate.x;
+  king.y = gate.y + 1;
+  const res = run.applyAction({ type: 'move', unitId: king.id, to: { x: gate.x, y: gate.y } });
+  check('the gate wins the run', res.ok && run.state.status === 'won', run.state.status);
+
+  // A foot soldier that reaches the door is inside the walls: it scores and leaves the field.
+  const w = new World(1, [], 5, DEMO_STAGES.meteor);
+  const pawn = w.state.units.find((u) => u.kind === 'pawn' && u.side === 'white')!;
+  pawn.x = gate.x;
+  pawn.y = gate.y + 1;
+  w.state.actions = 9;
+  const before = w.state.score;
+  const walk = w.applyAction({ type: 'move', unitId: pawn.id, to: { x: gate.x, y: gate.y } });
+  check('a piece that reaches the gate scores', walk.ok && w.state.score > before, `${w.state.score}`);
+  check('a piece inside the fortress is off the field', !pawn.alive && !!pawn.safe);
+
+  // The sky picks a new square for every volley, so standing still is not a shelter.
+  const sky = new World(1, [], 5, DEMO_STAGES.meteor);
+  const spots = new Set<string>();
+  for (let i = 0; i < 200; i++) {
+    sky.update(500);
+    for (const f of sky.state.falling) spots.add(`${f.x},${f.y}`);
+  }
+  check('every volley picks its own ground', spots.size > 3, `${spots.size} squares`);
 }
 
 // 12. A boss: twice the actions, and a jump-and-stomp instead of a plain blow.
@@ -1127,34 +1148,58 @@ for (const [i, def] of STAGES.entries()) {
   check('a giant piece still takes the blow', boss.hp < 99, `${boss.hp}`);
 }
 
-// 12c. The deck: a piece shoved over the rail is in the sea, and the sea keeps it.
+// 12c. The deck: every piece starts on the boards, only a blow puts one in the sea, and the sea keeps it.
 {
   const w = new World(1, [], 5, DEMO_STAGES.fleet);
+  check('every piece on the fleet starts on the deck', w.state.units.every((u) => w.isWalkable(u.x, u.y)), 'a piece started off the boards');
+  // Row 6 is deck from x8 to x40; x7 is the rail and the sea beyond it.
+  check('the rail is not walkable', !w.isWalkable(7, 6));
   const queen = w.state.units.find((u) => u.kind === 'queen' && u.side === 'white')!;
   const foe = w.state.units.find((u) => u.kind === 'pawn' && u.side === 'black')!;
-  // (0,6) is the sea, one cell off the rail at (1,6).
-  queen.x = 2;
+  queen.x = 9;
   queen.y = 6;
-  foe.x = 1;
+  foe.x = 8;
   foe.y = 6;
   foe.hp = 99;
   w.state.turn = 'white';
   w.state.actions = 9;
   w.state.lordUsed = {};
-  const res = w.applyAction({ type: 'move', unitId: queen.id, to: { x: 1, y: 6 } });
+  const res = w.applyAction({ type: 'move', unitId: queen.id, to: { x: 8, y: 6 } });
   check('a shove over the rail is a drowning', res.ok && res.events.some((e) => e.t === 'drown') && !foe.alive, `${foe.x},${foe.y} alive ${foe.alive}`);
+
+  // A piece that somehow ends on the rail goes over the side too, whatever put it there.
+  const w2 = new World(1, [], 5, DEMO_STAGES.fleet);
+  const stray = w2.state.units.find((u) => u.kind === 'pawn' && u.side === 'white')!;
+  stray.x = 7;
+  stray.y = 6;
+  w2.state.actions = 9;
+  w2.endTurn();
+  check('a piece left off the boards drowns', !stray.alive);
 }
 
-// 13. The court's other board pieces: an idol on its plinth, and a wooden horse.
+// 13. The court's other board pieces: a shrine idol and a carved sphinx, both on a plinth.
 {
   const w = new World(1, [], 5, DEMO_STAGES.horde);
   check('a court can field an idol', w.state.units.some((u) => u.kind === 'idol'));
-  const toy = w.state.units.find((u) => u.kind === 'toyknight')!;
-  check('a toy horse acts once a turn', w.actionsLeft(toy.id) === 1, `${w.actionsLeft(toy.id)}`);
-  toy.x = 4;
-  toy.y = 4;
-  const rides = w.queryMoves(toy.id).filter((o) => !o.steps && o.path.length > 0);
-  check('a toy horse rides a true L', rides.length > 0 && rides.every((o) => o.path.length === 3), `${rides.length} roads`);
+  const sphinx = w.state.units.find((u) => u.kind === 'sphinx')!;
+  sphinx.x = 4;
+  sphinx.y = 4;
+  const walks = w.queryMoves(sphinx.id).filter((o) => !o.steps && o.path.length > 0 && o.targetKind === 'empty');
+  check('a sphinx walks in eight directions', walks.length > 3, `${walks.length} walks`);
+  // A sphinx throws its target two squares, so beside the rail that throw is the sea.
+  const s = new World(1, [], 5, DEMO_STAGES.horde);
+  const sp = s.state.units.find((u) => u.kind === 'sphinx')!;
+  const mark = s.state.units.find((u) => u.kind === 'pawn' && u.side === 'white')!;
+  sp.x = 5;
+  sp.y = 1;
+  mark.x = 5;
+  mark.y = 2;
+  mark.hp = 9;
+  s.state.turn = 'black';
+  s.state.actions = 9;
+  s.state.lordUsed = {};
+  const push = s.projectPush(sp.id, { x: 5, y: 2 });
+  check('a sphinx throws a piece two squares', push.length === 2, `${push.length} squares`);
 
   const idol = w.state.units.find((u) => u.kind === 'idol')!;
   const pawns = w.state.units.filter((u) => u.kind === 'pawn' && u.side === 'white');

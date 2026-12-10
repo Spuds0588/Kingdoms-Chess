@@ -215,7 +215,7 @@ function beginBattle(): void {
     return;
   }
   if (weather === 'meteor') {
-    noteTurn('METEOR SHOWER — REACH THE RUNE', 2600);
+    noteTurn('METEOR SHOWER — REACH THE FORTRESS', 2600);
     return;
   }
   noteTurn('YOUR TURN');
@@ -228,7 +228,7 @@ let goalPending = false;
 function turnNote(): void {
   if (goalPending) {
     goalPending = false;
-    noteTurn(world.def.escape ? 'GET YOUR KING TO THE RUNE' : 'KILL THEIR KING', 2600);
+    noteTurn(world.def.escape ? 'GET YOUR KING TO THE FORTRESS GATE' : 'KILL THEIR KING', 2600);
     return;
   }
   noteTurn('YOUR TURN');
@@ -460,6 +460,7 @@ async function afterEvents(events: { t: string }[]): Promise<void> {
   if (events.some((e) => e.t === 'spawn')) noteTurn('REINFORCEMENTS ARRIVING', 2000);
   if (events.some((e) => e.t === 'fall')) sfx.play('impact', 0.45);
   if (events.some((e) => e.t === 'drown')) sfx.play('impact', 0.55);
+  if (events.some((e) => e.t === 'gate')) sfx.play('coin', 0.4);
   if (events.some((e) => e.t === 'stomp')) sfx.play('explosion', 0.4);
   if (events.some((e) => e.t === 'reveal')) await runReveal();
   if (world.state.status === 'won') {
@@ -588,6 +589,10 @@ function updateHud(): void {
   $('hud-steps').classList.toggle('waiting', waiting);
   $('hud-pips').hidden = waiting;
   fill('hud-pips', waiting ? 0 : Math.max(0, st.actions));
+
+  // A board with a fortress scores every piece that reaches it, so the count is always on screen.
+  $('hud-score').hidden = !world.def.escape;
+  $('hud-score-n').textContent = String(st.score);
 
   // The relics the army owns, as piece icons along the bottom, so a power-up is never a mystery.
   const row = $('hud-relics');
@@ -984,6 +989,8 @@ async function boot(): Promise<void> {
         weather: world.def.weather ?? null,
         falling: world.state.falling.map((f) => ({ x: f.x, y: f.y, left: Math.round(f.left) })),
         nextFall: Math.round(world.state.nextFall),
+        volleys: world.state.volleys,
+        score: world.state.score,
         escape: world.def.escape ?? null,
       }),
       units: () => world.state.units.map((u) => ({ ...u })),

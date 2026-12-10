@@ -14,6 +14,9 @@ const METEOR_GAP = 11000;
 const METEOR_WARN = 900;
 const METEOR_DMG = 3;
 const METEOR_SPLASH = 1;
+/** Points for a piece that reaches the fortress door, and for one that only walks across it. */
+const GATE_POINTS = 150;
+const GATE_PASS = 40;
 
 export let DEBUG = false;
 export const setSimDebug = (on: boolean): void => {
@@ -40,7 +43,7 @@ export class World {
       for (let x = 0; x < def.w; x++) {
         const c = (def.rows[y] ?? '')[x] ?? '.';
         const t = terrainFor(c);
-        tiles.set(key(x, y), { x, y, terrain: t.terrain, hazard: t.hazard, prop: t.prop, seed: Math.floor(rand() * 100) });
+        tiles.set(key(x, y), { x, y, terrain: t.terrain, hazard: t.hazard, prop: t.prop, ...(t.puddle ? { puddle: true } : {}), seed: Math.floor(rand() * 100) });
       }
     }
     const state: GameState = {
@@ -59,6 +62,8 @@ export class World {
       relics,
       falling: [],
       nextFall: METEOR_START,
+      volleys: 0,
+      score: 0,
       status: 'playing',
       check: null,
       log: [],
@@ -196,8 +201,6 @@ export class World {
     const used = st.lordUsed[id] ?? 0;
     // A boss is too big to be spent on one blow: it strikes twice a turn.
     if (u.boss) return Math.max(0, 2 - used);
-    // A toy horse is wound once: one action a turn, however many the board hands out.
-    if (u.kind === 'toyknight') return Math.min(1, st.actions);
     if (u.kind === 'queen' || u.kind === 'king') {
       // The chess board keeps real chess: one action a turn for every piece.
       if (st.mode !== 'kingdoms') return Math.max(0, 1 - used);
@@ -299,8 +302,7 @@ export class World {
         }
         break;
       }
-      case 'knight':
-      case 'toyknight': {
+      case 'knight': {
         for (const [dx, dy] of KNIGHT_STEPS) {
           const sx = Math.sign(dx);
           const sy = Math.sign(dy);
@@ -326,10 +328,11 @@ export class World {
         break;
       }
       case 'pawn':
-      case 'idol': {
+      case 'idol':
+      case 'sphinx': {
         if (field) {
-          // Foot soldiers and a shrine idol walk and strike in all eight directions once the board
-          // is gone.
+          // Foot soldiers and the court's statues walk and strike in all eight directions once the
+          // board is gone.
           for (const [dx, dy] of KING_DIRS) {
             const x = u.x + dx;
             const y = u.y + dy;
@@ -670,6 +673,26 @@ export class World {
       }
     }
 
+    // The fortress door: a piece that reaches it is inside the walls for good, and the run is scored
+    // for it. A piece that only walks across the door still counts for a little.
+    if (st.mode === 'kingdoms' && this.def.escape && u.alive && u.side === 'white' && u.kind !== 'king') {
+      const g = this.def.escape;
+      if (u.x === g.x && u.y === g.y) {
+        st.score += GATE_POINTS;
+        events.push({ t: 'gate', unitId: u.id, at: { ...g }, points: GATE_POINTS, inside: true });
+        u.alive = false;
+        u.hp = 0;
+        u.guard = false;
+        u.safe = true;
+      } else if (opt.path.some((c) => c.x === g.x && c.y === g.y)) {
+        st.score += GATE_PASS;
+        events.push({ t: 'gate', unitId: u.id, at: { ...g }, points: GATE_PASS, inside: false });
+      }
+    }
+
+    // Anything that ended off the deck went over the side, whatever pushed it there.
+    this.seaSweep(events);
+
     if (st.turn === 'white') st.playerMoves++;
     this.spend(u, cost);
     // A blow of this piece's own, whatever it landed on, is what lets a guard beside it answer.
@@ -840,7 +863,7 @@ export class World {
     const st = this.state;
     const taken = new Set(st.units.filter((u) => u.alive).map((u) => key(u.x, u.y)));
     for (const u of st.units) {
-      if (u.side !== 'white' || u.alive) continue;
+      if (u.side !== 'white' || u.alive || u.safe) continue;
       let spot: Coord | null = null;
       for (let d = 0; d < 6 && !spot; d++) {
         for (let x = 0; x < st.w; x++) {
@@ -866,7 +889,7 @@ export class World {
    */
   private revivePawn(events: SimEvent[]): void {
     const st = this.state;
-    const p = st.units.find((u) => u.side === 'white' && u.kind === 'pawn' && !u.alive);
+    const p = st.units.find((u) => u.side === 'white' && u.kind === 'pawn' && !u.alive && !u.safe);
     if (!p) return;
     const spot = this.freeSpot();
     if (!spot) return;
@@ -885,6 +908,7 @@ export class World {
     if (st.mode === 'kingdoms' && st.stage > 0 && st.turn === 'white' && st.turnNo % 3 === 0) this.revivePawn(events);
     // Spawns and knockbacks are done: no square may hold two pieces before the next turn starts.
     this.separate(events);
+    this.seaSweep(events);
     // A few honest chess moves first; then the board stops pretending.
     if (st.mode === 'chess' && st.playerMoves >= (this.def.revealAfter ?? 4)) this.enterKingdoms(events);
     st.turn = st.turn === 'white' ? 'black' : 'white';
@@ -947,7 +971,7 @@ export class World {
     for (let y = 0; y < rev.h; y++) {
       for (let x = 0; x < rev.w; x++) {
         const t = terrainFor((rev.rows[y] ?? '')[x] ?? '.');
-        st.tiles.set(key(x, y), { x, y, terrain: t.terrain, hazard: t.hazard, prop: t.prop, seed: Math.floor(rand() * 100) });
+        st.tiles.set(key(x, y), { x, y, terrain: t.terrain, hazard: t.hazard, prop: t.prop, ...(t.puddle ? { puddle: true } : {}), seed: Math.floor(rand() * 100) });
       }
     }
     const queue = new Map<string, Coord[]>();
@@ -1025,22 +1049,50 @@ export class World {
 
   /**
    * Rain on the road: a finished walk can slip, and the piece carries one square further the way it
-   * was going. The roll is built from the board, the turn and the piece, so a check can repeat it.
+   * was going — straight on, or one of the two squares beside it on the same heading. The roll is
+   * built from the board, the turn and the piece, so a check can repeat it. Standing water is not a
+   * chance: a piece that lands in a puddle always slides on through, straight ahead.
    */
   private slip(u: Unit, from: Coord, path: Coord[], events: SimEvent[]): void {
-    if (this.roll(u.id, path.length) > 0.3) return;
     const last = path[path.length - 1];
     const prev = path.length > 1 ? path[path.length - 2] : from;
     const dx = Math.sign(last.x - prev.x);
     const dy = Math.sign(last.y - prev.y);
     if (!dx && !dy) return;
-    const nx = u.x + dx;
-    const ny = u.y + dy;
-    if (!this.tile(nx, ny) || !this.isWalkable(nx, ny) || this.occupied(nx, ny)) return;
+    const puddle = !!this.tile(u.x, u.y)?.puddle;
+    if (!puddle && this.roll(u.id, path.length) > 0.4) return;
+    // The road the piece is on, and the two ways beside it: forward, forward-left, forward-right.
+    const ways: [number, number][] = [[dx, dy]];
+    if (!dx) ways.push([1, dy], [-1, dy]);
+    else if (!dy) ways.push([dx, 1], [dx, -1]);
+    else ways.push([dx, 0], [0, dy]);
+    const open = ways.filter(([kx, ky]) => {
+      const nx = u.x + kx;
+      const ny = u.y + ky;
+      return !!this.tile(nx, ny) && this.isWalkable(nx, ny) && !this.occupied(nx, ny);
+    });
+    if (!open.length) return;
+    // A puddle carries the piece straight on; a wet tile picks one of the open ways.
+    const way = puddle ? open[0] : open[Math.floor(this.roll(u.id + 7, path.length) * open.length)];
+    const nx = u.x + way[0];
+    const ny = u.y + way[1];
     u.x = nx;
     u.y = ny;
     events.push({ t: 'slip', unitId: u.id, at: { x: nx, y: ny } });
-    log('slip', u.kind, nx, ny);
+    log('slip', u.kind, nx, ny, puddle ? '(puddle)' : '');
+  }
+
+  /**
+   * The sea takes what is not on the deck. Any piece standing on the water, the void or a rail is
+   * gone, whatever put it there: a shove, a slide, a spawn. Walking never reaches these squares.
+   */
+  private seaSweep(events: SimEvent[]): void {
+    if (this.def.floor !== 'deck') return;
+    for (const u of [...this.state.units]) {
+      if (!u.alive) continue;
+      const t = this.tile(u.x, u.y);
+      if (!t || t.terrain === 'water' || t.terrain === 'void' || !this.isWalkable(u.x, u.y)) this.drown(u, events);
+    }
   }
 
   /**
@@ -1078,18 +1130,25 @@ export class World {
   }
 
   /**
-   * One rock leaves the sky over the ground the army is crossing. It is aimed by the board and a
-   * fall counter, so a check can repeat a volley; the rune is never a target.
+   * One rock leaves the sky over the ground the army is crossing. It is aimed by the board and the
+   * volley count — never by the turn alone, or a player who stands still would see the sky land on
+   * the same square for ever — so a check can still repeat a volley. The gate is never a target.
    */
   private dropMeteors(): void {
     const st = this.state;
+    st.volleys++;
     const army = st.units.filter((u) => u.alive && u.side === 'white');
     let spot: Coord | null = null;
     for (let tries = 0; tries < 40 && !spot; tries++) {
-      const seed = st.turnNo * 7 + tries * 13;
-      const base = army.length ? army[Math.floor(this.roll(seed, 3) * army.length)] : null;
-      const x = Math.min(st.w - 1, Math.max(0, (base?.x ?? Math.floor(st.w / 2)) + Math.floor(this.roll(seed, 5) * 7) - 3));
-      const y = Math.min(st.h - 1, Math.max(0, (base?.y ?? Math.floor(st.h / 2)) + Math.floor(this.roll(seed, 11) * 7) - 3));
+      const seed = st.volleys * 977 + tries * 13;
+      // Every other rock falls near the army, and the rest fall anywhere on the field, so the sky is
+      // never a private storm over your own pieces and never the same square twice in a row.
+      const near = st.volleys % 2 === 1;
+      const base = near && army.length ? army[Math.floor(this.roll(seed, 3) * army.length)] : null;
+      const spread = near ? 7 : Math.max(st.w, st.h) + 2;
+      const half = Math.floor(spread / 2);
+      const x = Math.min(st.w - 1, Math.max(0, (base?.x ?? Math.floor(st.w / 2)) + Math.floor(this.roll(seed, 5) * spread) - half));
+      const y = Math.min(st.h - 1, Math.max(0, (base?.y ?? Math.floor(st.h / 2)) + Math.floor(this.roll(seed, 11) * spread) - half));
       if (this.def.escape && this.def.escape.x === x && this.def.escape.y === y) continue;
       if (st.falling.some((f) => f.x === x && f.y === y)) continue;
       // The rock hits open ground, never a piece and never the rim of the board, so the mark the

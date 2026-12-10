@@ -51,7 +51,7 @@
       "url": "https://fonts.google.com/specimen/Press+Start+2P"
     },
     {
-      "name": "Pixor library (idol, wooden chess set)",
+      "name": "Pixor library (idol, sphinx)",
       "authors": [
         "Frakassets"
       ],
@@ -73,6 +73,14 @@
       ],
       "license": "CC-BY 3.0 / OGA-BY 3.0+ / GPL 2.0+",
       "url": "https://opengameart.org/content/lpc-ship"
+    },
+    {
+      "name": "SpritePilot weather and effect strips",
+      "authors": [
+        "SpritePilot"
+      ],
+      "license": "CC0 1.0",
+      "url": "https://spritepilot.com/free-game-assets/"
     }
   ],
   "assets": [
@@ -357,11 +365,6 @@
       "source": "SIL Open Font License 1.1 for Silkscreen"
     },
     {
-      "file": "public/sprites/fx/explosion.png",
-      "pack": 0,
-      "source": "FX/Elemental/Explosion/SpriteSheet.png, eleven 32 px frames"
-    },
-    {
       "file": "public/sprites/fx/meteor.png",
       "pack": 7,
       "source": "Meteor1..3.png, three 64 px frames cropped to the 16x32 rock and flame, laid out as one strip (pixelart.py crop)"
@@ -369,7 +372,7 @@
     {
       "file": "public/sprites/tiles/deck.png",
       "pack": 8,
-      "source": "lpc-ship-preview.tmx, its `deck` and `ship` layers, one whole ship rendered at 32 px to the tile (pixelart.py crop)"
+      "source": "lpc-ship-preview.tmx, its `deck` and `ship` layers: the flagship and its tender (mirrored), moored deck to deck, rendered at 32 px to the tile by tools/fleet.py"
     },
     {
       "file": "public/sprites/foes/idol.png",
@@ -377,9 +380,29 @@
       "source": "idol-selout-48.png, the front facing (south) frame"
     },
     {
-      "file": "public/sprites/foes/toyknight.png",
+      "file": "public/sprites/fx/blast.png",
+      "pack": 10,
+      "source": "explosion-16px_strip10.png, ten 16 px frames of a small burst"
+    },
+    {
+      "file": "public/sprites/fx/rain.png",
+      "pack": 10,
+      "source": "rain-16px_strip16.png, sixteen 16 px frames of falling drops"
+    },
+    {
+      "file": "public/sprites/fx/rain-splash.png",
+      "pack": 10,
+      "source": "rain-splash-16px_strip8.png, eight 16 px frames of a drop bursting on the ground"
+    },
+    {
+      "file": "public/sprites/foes/sphinx.png",
       "pack": 6,
-      "source": "chess-knight-selout-48.png, the front facing (south) frame"
+      "source": "sphinx-selout-48.png, the front facing (south) frame"
+    },
+    {
+      "file": "public/sprites/props/fortress.png",
+      "pack": 0,
+      "source": "TilesetTemple.png: the stone arch with its dark doorway, and the peak of the pack's own roof laid over it"
     }
   ]
 }

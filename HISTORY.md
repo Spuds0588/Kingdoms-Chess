@@ -1546,3 +1546,51 @@ meteor in the air and the impact, the whole fleet deck, the horde and the boss b
 0 console errors.
 
 Next: the owner's call on the meteor pace and on a sinking animation; the ship that fires on real time.
+
+## 2026-12-10 — pass 44: a smaller blast, a fortress gate, and a fleet of two
+
+From the owner's playtest of pass 43.
+
+Done:
+- **The blast is small.** `public/sprites/fx/blast.png` (SpritePilot, CC0): ten 16 px frames of a tight
+  burst, drawn at 1.5 cells instead of the Ninja pack's 32 px fireball at 2.1 cells. A rock that lands
+  on the rim of the board is no longer cut off.
+- **The sky has no favourite square.** `dropMeteors` used to aim from `turnNo`, which only moves when
+  somebody ends a turn, so a player who stood still saw the same square for ever. It aims from
+  `state.volleys` now: every other rock falls near the army, the rest fall anywhere on the field.
+- **The rune is a fortress gate.** `public/sprites/props/fortress.png` — the stone arch with its dark
+  doorway, and the peak of the Ninja pack's own roof over it — is drawn over the `escape` tile. Any
+  white piece that reaches the door goes inside for good (`safe`, off the field, no reinforcement) and
+  banks 150 points; a piece that only walks across the open door banks 40. `state.score` shows as SCORE
+  in the HUD on a board with a gate. The king reaching it still wins the run.
+- **A boss's blow lands when its leap lands.** `renderer.play` holds the hit, death, drown and shock
+  back for the 380 ms of the leap, so nothing shakes the deck while the rook is in the air.
+- **A boss dies at its own size.** A ghost carries `boss`, so the fallen rook fades out at 2.3 cells
+  instead of snapping back to the size of a piece.
+- **The fleet is two hulls.** `tools/fleet.py --fleet` renders the `deck` and `ship` layers of the
+  flagship and of its tender from the artist's own Tiled map, mirrors the tender so the two face
+  opposite ways, moors them deck to deck and lays a gangplank cut from the flagship's own boards over
+  the join. The board is that image: 44x13, one 32 px tile to a cell. The deck branch no longer insets
+  the image by a cell.
+- **Nothing floats.** Every fleet unit starts on a deck cell (checked), and `seaSweep` runs after every
+  action and turn: a piece left on water, void or a rail drowns, whatever put it there. Walking never
+  leaves the deck, because a rail or the sea is not walkable — only a blow puts a piece over the side.
+- **The court's second piece is a sphinx.** Pixor's `sphinx-selout-48` on its own plinth (CC0): 5 HP,
+  2 attack, walks and strikes the eight squares, and throws what it hits two squares. The wooden chess
+  horse is gone: beside a chess knight it read as the same piece twice.
+- **Rain is a rule and a look.** `slip` carries a finished walk one square further two times in five,
+  on the heading the piece was already moving — straight on, or one of the two squares beside it. A
+  `w` in a map row is a puddle and slides the piece straight on every time, no roll. The overlay is
+  now SpritePilot's 16 px rain and drop-burst strips (CC0), clipped to the board, one drop cell in
+  six, four bursts at a time, so no rain falls outside the field.
+- Docs: AGENTS rules for the gate, the score, the puddles, the volley aim, the two hulls and
+  `seaSweep`; CREDITS and the manifest (a tenth pack, the sphinx, the fortress, the blast, the rain);
+  README table and credits; TODO owner pass 11. Cache `kc-v40`.
+
+Checked: `tsc`, build, `simcheck` (the gate win and score, a fresh square for every volley, the
+drowning, a stray piece drowning, the sphinx's two-square throw), layout, camera and credits audits,
+and screenshots at 1600x900 of the fleet, the rain board, the horde, the boss falling at full size,
+the fortress gate, the rock in the air and the small blast, with 0 console errors.
+
+Next: the owner's call on the fleet board size, the puddle rule and whether the gate needs a bigger
+score, and on framing a fresh ship class for a later fleet board.

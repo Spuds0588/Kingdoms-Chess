@@ -1403,7 +1403,7 @@ export class Renderer {
     // The sheet is sixteen cells, one for each way a cell of land can face the sea.
     const mask = (wet(-1, 0) ? 1 : 0) | (wet(0, -1) ? 2 : 0) | (wet(1, 0) ? 4 : 0) | (wet(0, 1) ? 8 : 0);
     if (!mask) return;
-    const size = c * 2;
+    const size = c * 1.4;
     const px = this.sx(x) + c * 0.5 - size / 2;
     const py = this.sy(y) + c * 0.5 - size / 2;
     const cellW = img.width / 4;

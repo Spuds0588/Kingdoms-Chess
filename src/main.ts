@@ -1114,7 +1114,7 @@ async function boot(): Promise<void> {
     relics = [];
     startStage();
     // A demo opens on the middle of its board, so the rule it shows is on screen at once.
-    renderer.focus(world.state.w / 2, world.state.h / 2);
+    renderer.focus(world.state.w / 2, 3);
     beginBattle();
   }
 

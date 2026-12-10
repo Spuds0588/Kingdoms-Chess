@@ -1020,7 +1020,7 @@ for (const [i, def] of STAGES.entries()) {
   const w = new World(1, [], 5, DEMO_STAGES.siege);
   const pawn = w.state.units.find((u) => u.kind === 'pawn' && u.side === 'white')!;
   pawn.x = 3;
-  pawn.y = 5;
+  pawn.y = 4;
   const before = pawn.hp;
   w.endTurn([]);
   check('a cannon shoots down its row', pawn.hp === before - 2, `pawn ${pawn.hp}`);
@@ -1061,10 +1061,10 @@ for (const [i, def] of STAGES.entries()) {
     const w = new World(1, [], seed, DEMO_STAGES.rain);
     const pawn = w.state.units.find((u) => u.kind === 'pawn' && u.side === 'white')!;
     pawn.x = 4;
-    pawn.y = 6;
+    pawn.y = 4;
     w.state.actions = 9;
-    w.applyAction({ type: 'move', unitId: pawn.id, to: { x: 4, y: 5 } });
-    if (pawn.y === 4) {
+    w.applyAction({ type: 'move', unitId: pawn.id, to: { x: 4, y: 3 } });
+    if (pawn.y === 2) {
       slipped = true;
       check('a slip carries the piece one more square', true);
     }

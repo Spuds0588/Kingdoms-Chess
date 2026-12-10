@@ -936,6 +936,9 @@ export class Renderer {
     if (world.def.floor !== 'grid' && world.def.floor !== 'deck') {
       for (let y = ins; y < h; y++) for (let x = 0; x < w; x++) this.drawPuddle(world, x, y, 0);
       if (ins > 0) for (let y = 0; y < ins; y++) for (let x = 0; x < w; x++) this.drawPuddle(world, x, y, rowDy);
+      // The coast goes on after every cell is down: a shelf and its foam sit outside the sand, so a
+      // neighbour can never paint over the edge of it.
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) this.drawCoast(world, x, y);
     }
 
     // Path breadcrumbs.
@@ -1345,14 +1348,6 @@ export class Renderer {
     // a shelf, then foam, then the sand.
     if (t.terrain === 'water') {
       this.drawSea(px, py, now, world);
-      const land = (dx: number, dy: number): boolean => {
-        const n = world.tile(x + dx, y + dy);
-        return !!n && n.terrain !== 'water' && n.terrain !== 'void';
-      };
-      const shore = (land(-1, 0) ? 1 : 0) | (land(0, -1) ? 2 : 0) | (land(1, 0) ? 4 : 0) | (land(0, 1) ? 8 : 0);
-      if (shore && IMG.shore) {
-        ctx.drawImage(IMG.shore, (shore % 4) * 16, ((shore / 4) | 0) * 16, 16, 16, px, py, c, c);
-      }
       return;
     }
     // A plank bridge over a channel: the sea under it, then the boards of the fleet's gangplank, cut
@@ -1391,6 +1386,29 @@ export class Renderer {
       const ww = (hh * img.width) / img.height;
       ctx.drawImage(img, this.sx(x + 0.5) - ww / 2, this.sy(y + 1) - hh, ww, hh);
     }
+  }
+
+  /**
+   * A coast: deep sea, then a shelf of shallow water, then the foam that breaks on the sand. The
+   * sprite sits on every land cell that touches water and reaches a quarter of a cell out on each
+   * side, so the shelf lies on the sea and the sand shows through its middle. One rule paints a
+   * straight coast, a bay and a headland alike, and a narrow channel gets a shelf on both sides.
+   */
+  private drawCoast(world: World, x: number, y: number): void {
+    const t = world.tile(x, y);
+    const img = IMG.shore;
+    if (!t || !img || t.terrain === 'water' || t.terrain === 'void') return;
+    const c = this.cell;
+    const wet = (dx: number, dy: number): boolean => world.tile(x + dx, y + dy)?.terrain === 'water';
+    // The sheet is sixteen cells, one for each way a cell of land can face the sea.
+    const mask = (wet(-1, 0) ? 1 : 0) | (wet(0, -1) ? 2 : 0) | (wet(1, 0) ? 4 : 0) | (wet(0, 1) ? 8 : 0);
+    if (!mask) return;
+    const size = c * 2;
+    const px = this.sx(x) + c * 0.5 - size / 2;
+    const py = this.sy(y) + c * 0.5 - size / 2;
+    const cellW = img.width / 4;
+    const cellH = img.height / 4;
+    this.ctx.drawImage(img, (mask % 4) * cellW, ((mask / 4) | 0) * cellH, cellW, cellH, px, py, size, size);
   }
 
   /**

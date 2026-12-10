@@ -440,7 +440,7 @@
   {
    "file": "public/sprites/tiles/shore.png",
    "pack": 4,
-   "source": "the shallow shelf and its foam, drawn by tools/shore.py in the sea cell's own two tones: sixteen cells, one for each way a cell of sea touches land"
+   "source": "the coast: sixteen cells in the sea cell's own two tones, one for each way a cell of land can face the sea, drawn by tools/shore.py. Each carries the foam that breaks on the sand, the shelf it breaks over, and a dither into the deep sea"
   }
  ]
 }

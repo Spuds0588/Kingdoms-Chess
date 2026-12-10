@@ -1748,7 +1748,7 @@ death were walkable.
   and every demo for a piece that starts off walkable ground, a walkable water tile, rows that do not
   fill the board, and a piece that cannot walk to the rest of the board.
 - Docs: AGENTS rules for the three-hull fleet, the plank bridge, the castle and the map review;
-  CREDITS for the new arrangement, the bridge and the castle; TODO owner pass 16. Cache `kc-v45`.
+  CREDITS for the new arrangement, the bridge and the castle; TODO owner pass 16. Cache `kc-v46`.
 
 Checked: `tsc`, build, `simcheck` (SIM OK, including the new board checks on all 12 stages and 5
 demos), `pixelart.py credits` (68 credited, 72 shipped), screenshots at 1600x900 of the fleet at its

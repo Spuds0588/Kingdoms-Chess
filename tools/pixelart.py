@@ -8,7 +8,7 @@ hand-cropping so the source rects in src/render/assets.ts match the real pixels.
   python3 tools/pixelart.py crop <src> 32,48,16,16 out.png --zoom 8
   python3 tools/pixelart.py sheet <src> --cell 16 --out /tmp/tiles
   python3 tools/pixelart.py credits            # verify every shipped asset is credited
-  python3 tools/pixelart.py icons              # regenerate PWA icons from the chess knight
+  python3 tools/pixelart.py icons              # the rook mark: title crop, PWA icons, favicon
 
 Nearest-neighbour only. No smoothing, no AI art.
 """
@@ -114,25 +114,42 @@ def recolor(src: str, out: str, mode: str) -> None:
     save(im, out)
 
 
+ROOK_ART = (6, 7, 36, 67)  # the measured art box inside one 48 px chess frame
+
+
+def rook_marks() -> tuple[Image.Image, Image.Image]:
+    """The project mark: the top two thirds of the black rook, and the top third of the white one."""
+    src = Image.open(ROOT / "public/sprites/chess/rook.png").convert("RGBA")
+    x, y, w, h = ROOK_ART
+    big = src.crop((48 + x, y, 48 + x + w, y + (h * 2) // 3))
+    small = src.crop((x, y, x + w, y + h // 3))
+    return big, small
+
+
 def icons() -> None:
-    """PWA icons: the white knight frame on a dark board tile. Pure asset crop."""
-    src = Image.open(ROOT / "public/sprites/chess/knight.png").convert("RGBA")
-    frame = src.crop((0, 0, 48, src.height))
-    bbox = frame.getbbox() or (0, 0, 48, src.height)
-    frame = frame.crop(bbox)
-    for size in (192, 512):
-        icon = Image.new("RGBA", (size, size), (18, 22, 28, 255))
-        d = ImageDraw.Draw(icon)
-        step = size // 8
-        for i in range(8):
-            for j in range(8):
-                if (i + j) % 2:
-                    d.rectangle([i * step, j * step, (i + 1) * step - 1, (j + 1) * step - 1], fill=(28, 34, 42, 255))
-        inner = int(size * 0.66)
-        ratio = min(inner / frame.width, inner / frame.height)
-        scaled = frame.resize((max(1, int(frame.width * ratio)), max(1, int(frame.height * ratio))), Image.NEAREST)
+    """The title mark and every icon it feeds: the rook crown on the board's own dark tile."""
+    big, small = rook_marks()
+    save(big, str(ROOT / "public/sprites/ui/rook-title.png"))
+    # The app icons carry the title mark; the small favicon carries the white rook's crown, so it
+    # reads on a light tab as well as a dark one.
+    for size, art in ((180, big), (192, big), (512, big), (32, small)):
+        # A black piece needs a light board: the app icon sits on the pack's own pale board, and the
+        # small favicon is the white rook's crown on the dark tile.
+        light = size >= 64
+        icon = Image.new("RGBA", (size, size), (222, 214, 193, 255) if light else (20, 18, 14, 255))
+        if light:
+            d = ImageDraw.Draw(icon)
+            step = size // 8
+            for i in range(8):
+                for j in range(8):
+                    if (i + j) % 2:
+                        d.rectangle([i * step, j * step, (i + 1) * step - 1, (j + 1) * step - 1], fill=(203, 194, 171, 255))
+        inner = int(size * (0.72 if size >= 64 else 0.9))
+        ratio = min(inner / art.width, inner / art.height)
+        scaled = art.resize((max(1, int(art.width * ratio)), max(1, int(art.height * ratio))), Image.NEAREST)
         icon.alpha_composite(scaled, ((size - scaled.width) // 2, (size - scaled.height) // 2))
-        save(icon, str(ROOT / f"public/icons/icon-{size}.png"))
+        name = f"favicon-{size}.png" if size == 32 else f"icon-{size}.png"
+        save(icon, str(ROOT / f"public/icons/{name}"))
 
 
 def credits() -> None:

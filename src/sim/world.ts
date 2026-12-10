@@ -285,7 +285,7 @@ export class World {
           if (occ && occ.side === u.side) continue;
           // Two true L roads reach the same square: two tiles along one axis then one across, or
           // one across then two along. The horse takes the road with an enemy on it and tramples
-          // everyone it rides over.
+          // everyone it rides over. A friendly piece on the road is jumped, never landed on.
           const longX = Math.abs(dx) === 2;
           const roads: Coord[][] = longX
             ? [[{ x: u.x + sx, y: u.y }, { x: u.x + sx * 2, y: u.y }], [{ x: u.x, y: u.y + sy }, { x: u.x + sx, y: u.y + sy }]]
@@ -293,7 +293,6 @@ export class World {
           let best: { path: Coord[]; hits: number[] } | null = null;
           for (const road of roads) {
             if (!road.every((c) => this.isClear(c.x, c.y))) continue;
-            if (road.some((c) => this.occupied(c.x, c.y)?.side === u.side)) continue;
             const hits = field ? road.map((c) => this.occupied(c.x, c.y)).filter((o): o is Unit => !!o && o.side !== u.side).map((o) => o.id) : [];
             if (!best || hits.length > best.hits.length) best = { path: [...road, to], hits };
           }
@@ -474,10 +473,13 @@ export class World {
         foe.guard = false;
         events.push({ t: 'death', unitId: foe.id, kind: foe.kind, side: foe.side, at: { x: foe.x, y: foe.y } });
       } else if (st.mode === 'kingdoms') {
-        // A survivor is shoved off the road, away from the charge.
+        // A survivor is shoved off the road, across it: a charge that passed through you leaves you
+        // at its side, never back in front of it.
         const i = opt.path.findIndex((c) => c.x === foe.x && c.y === foe.y);
         const prev = i > 0 ? opt.path[i - 1] : from;
-        this.shove(foe, Math.sign(foe.x - prev.x), Math.sign(foe.y - prev.y), KNOCKBACK[u.kind] ?? 0, events);
+        const dx = Math.sign(foe.x - prev.x);
+        const dy = Math.sign(foe.y - prev.y);
+        this.shove(foe, -dy, dx, KNOCKBACK[u.kind] ?? 0, events, true);
       }
       if (!u.alive) break;
     }
@@ -590,7 +592,9 @@ export class World {
 
     if (st.turn === 'white') st.playerMoves++;
     this.spend(u, cost);
-    this.guardStrike(u, from, halted ? travelled : opt.path, events);
+    // A blow of this piece's own, whatever it landed on, is what lets a guard beside it answer.
+    const struck = events.some((e) => e.t === 'hit' && e.unitId === u.id);
+    this.guardStrike(u, from, halted ? travelled : opt.path, events, struck);
 
     this.checkStatus(events);
     if (st.actions <= 0 && st.status === 'playing') this.endTurn(events);
@@ -625,15 +629,16 @@ export class World {
     events.push({ t: 'death', unitId: by.id, kind: by.kind, side: by.side, at: { x: by.x, y: by.y } });
   }
 
-  /** Push a survivor away from a blow, over free ground only. */
-  private shove(foe: Unit, kx: number, ky: number, n: number, events: SimEvent[]): void {
+  /**
+   * Push a survivor away from a blow, over free ground only. A sweep pushes sideways: the blow went
+   * across the piece, so it leaves the road at right angles, on whichever side has more room.
+   */
+  private shove(foe: Unit, kx: number, ky: number, n: number, events: SimEvent[], sideways = false): void {
     if (!n) return;
-    const path: Coord[] = [];
-    for (let i = 0; i < n; i++) {
-      const nx = (path[i - 1]?.x ?? foe.x) + kx;
-      const ny = (path[i - 1]?.y ?? foe.y) + ky;
-      if (!this.tile(nx, ny) || !this.isWalkable(nx, ny) || this.occupied(nx, ny)) break;
-      path.push({ x: nx, y: ny });
+    let path = this.shovePath(foe, kx, ky, n);
+    if (sideways) {
+      const other = this.shovePath(foe, -kx, -ky, n);
+      if (other.length > path.length) path = other;
     }
     if (!path.length) return;
     foe.x = path[path.length - 1].x;
@@ -641,21 +646,57 @@ export class World {
     events.push({ t: 'move', unitId: foe.id, path });
   }
 
-  /** A piece on guard strikes the first enemy that steps into its eight squares, once a turn. */
-  private guardStrike(mover: Unit, from: Coord, path: Coord[], events: SimEvent[]): void {
+  /** The free road a pushed piece would take, up to `n` tiles. */
+  private shovePath(foe: Unit, kx: number, ky: number, n: number): Coord[] {
+    const path: Coord[] = [];
+    for (let i = 0; i < n; i++) {
+      const nx = (path[i - 1]?.x ?? foe.x) + kx;
+      const ny = (path[i - 1]?.y ?? foe.y) + ky;
+      if (!this.tile(nx, ny) || !this.isWalkable(nx, ny) || this.occupied(nx, ny)) break;
+      path.push({ x: nx, y: ny });
+    }
+    return path;
+  }
+
+  /**
+   * The squares a charging piece would push its target onto, for the move preview. Empty when the
+   * blow kills, the piece has no knockback, or the ground behind the target is blocked.
+   */
+  projectPush(unitId: number, to: Coord, lethal = false): Coord[] {
+    const u = this.unit(unitId);
+    if (!u || lethal || this.state.mode !== 'kingdoms') return [];
+    const knock = KNOCKBACK[u.kind] ?? 0;
+    const target = knock ? this.occupied(to.x, to.y) : undefined;
+    const opt = target ? this.queryMoves(unitId).find((o) => o.to.x === to.x && o.to.y === to.y && o.targetKind === 'enemy') : undefined;
+    if (!u || !target || !opt) return [];
+    // Where the charge ends: the last free tile of its road, never on the target.
+    const free = (c: Coord): boolean => {
+      const o = this.occupied(c.x, c.y);
+      return (!o || o.id === u.id) && this.isWalkable(c.x, c.y);
+    };
+    let bump: Coord = { x: u.x, y: u.y };
+    for (const c of [bump, ...opt.path.slice(0, -1)]) if (free(c)) bump = c;
+    return this.shovePath(target, Math.sign(target.x - bump.x), Math.sign(target.y - bump.y), knock);
+  }
+
+  /**
+   * A piece on guard strikes the first enemy that steps into its eight squares, once a turn. A piece
+   * that strikes a neighbour from inside those squares is in reach too: it never walked in, but the
+   * guard answers the blow, so a braced piece covers the ground beside it.
+   */
+  private guardStrike(mover: Unit, from: Coord, path: Coord[], events: SimEvent[], struck = false): void {
     const st = this.state;
     if (st.status !== 'playing' || !mover.alive) return;
     const near = (g: Unit, c: Coord): boolean => Math.max(Math.abs(g.x - c.x), Math.abs(g.y - c.y)) === 1;
+    const at = { x: mover.x, y: mover.y };
     for (const g of st.units) {
       if (!g.alive || !g.guard || g.guardSpent || g.side === mover.side) continue;
       // Every tile of the road counts, so a rook that sweeps past a braced pawn still takes its blow.
       let prev = from;
-      let stepped = false;
+      let stepped = struck && near(g, at);
       for (const step of path) {
-        if (near(g, step) && !near(g, prev)) {
-          stepped = true;
-          break;
-        }
+        if (stepped) break;
+        if (near(g, step) && !near(g, prev)) stepped = true;
         prev = step;
       }
       if (!stepped) continue;

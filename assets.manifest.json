@@ -26,6 +26,22 @@
       "url": "https://github.com/"
     },
     {
+      "name": "Chiptune Adventures",
+      "authors": [
+        "Juhani Junkala (SubspaceAudio)"
+      ],
+      "license": "CC0 1.0",
+      "url": "https://opengameart.org/content/4-chiptunes-adventure"
+    },
+    {
+      "name": "Water+ by SciGho",
+      "authors": [
+        "SciGho"
+      ],
+      "license": "CC BY 4.0, credit required",
+      "url": "https://ninjikin.itch.io/water"
+    },
+    {
       "name": "Press Start 2P and Silkscreen fonts",
       "authors": [
         "CodeMan38 (Press Start 2P)",
@@ -152,6 +168,31 @@
       "source": "Audio/Musics/28 - Tension.ogg"
     },
     {
+      "file": "public/audio/music/stage1.ogg",
+      "pack": 4,
+      "source": "Chiptune Adventures, Stage 1 (re-encoded to Ogg Vorbis)"
+    },
+    {
+      "file": "public/audio/music/stage2.ogg",
+      "pack": 4,
+      "source": "Chiptune Adventures, Stage 2 (re-encoded to Ogg Vorbis)"
+    },
+    {
+      "file": "public/audio/music/stage3.ogg",
+      "pack": 4,
+      "source": "Chiptune Adventures, Stage Select (re-encoded to Ogg Vorbis)"
+    },
+    {
+      "file": "public/audio/music/stage4.ogg",
+      "pack": 4,
+      "source": "Chiptune Adventures, Boss Fight (re-encoded to Ogg Vorbis)"
+    },
+    {
+      "file": "public/sprites/ui/rook-title.png",
+      "pack": 1,
+      "source": "CHESS/ROOK.png black frame, art box cropped to its top two thirds (pixelart.py icons)"
+    },
+    {
       "file": "public/sprites/ui/panel.png",
       "pack": 0,
       "source": "Ui/Theme/Theme Wood/nine_path_panel_2.png"
@@ -240,6 +281,11 @@
       "file": "public/sprites/ui/cell.png",
       "pack": 0,
       "source": "Ui/Theme/Theme Wood/inventory_cell.png"
+    },
+    {
+      "file": "public/sprites/tiles/water.png",
+      "pack": 5,
+      "source": "Water+.png open-water cell at column 3, row 1 (48,16), cropped with pixelart.py"
     },
     {
       "file": "public/sprites/tiles/TilesetHole.png",

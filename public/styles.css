@@ -296,6 +296,13 @@ body.boring .hud-log-wrap {
 
 /* ---------- screens ---------- */
 
+/* `?demo=1`: the game alone, so a share link or an iframe shows nothing but the fight. */
+body.demo .screen,
+body.demo #hud,
+body.demo #update-pop {
+  display: none !important;
+}
+
 .screen {
   position: fixed;
   inset: 0;
@@ -309,6 +316,11 @@ body.boring .hud-log-wrap {
 
 .screen.active {
   display: flex;
+}
+
+/* The title keeps the fight behind it: a lighter scrim, so the board reads under the card. */
+#screen-title {
+  background: rgba(6, 6, 5, 0.45);
 }
 
 .panel {
@@ -348,8 +360,26 @@ body.boring .panel.boring-panel {
 
 
 
+/* The title sits beside its own piece: the black rook's crown, wordmark left-aligned to it. */
+.title-lockup {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  margin: 10px 0 12px;
+  text-align: left;
+}
+
+.title-rook {
+  flex: 0 0 auto;
+  height: clamp(40px, 9vw, 52px);
+  width: auto;
+  image-rendering: pixelated;
+}
+
 .title-word {
-  margin: 8px 0 10px;
+  margin: 0;
+  text-align: left;
   font-family: 'Press Start 2P', 'Times New Roman', Georgia, serif;
   font-size: clamp(20px, 5vw, 30px);
   line-height: 1.35;
@@ -709,8 +739,10 @@ body.boring .toast {
 .hud-top {
   position: absolute;
   top: calc(14px + env(safe-area-inset-top));
-  left: calc(16px + env(safe-area-inset-left));
-  right: calc(16px + env(safe-area-inset-right));
+  /* The renderer writes the field's own margins to these two variables, so the HUD keeps to the
+     board on a wide screen instead of spreading to the window edges. */
+  left: calc(var(--field-left, 0px) + 16px + env(safe-area-inset-left));
+  right: calc(var(--field-right, 0px) + 16px + env(safe-area-inset-right));
   display: flex;
   align-items: flex-start;
   justify-content: flex-end;
@@ -800,8 +832,6 @@ body.boring .pip.on {
 @media (max-width: 900px) {
   .hud-top {
     top: calc(8px + env(safe-area-inset-top));
-    left: calc(8px + env(safe-area-inset-left));
-    right: calc(8px + env(safe-area-inset-right));
   }
 
   .btn-end {
@@ -854,8 +884,8 @@ body.boring .btn-end:disabled {
    window width, because they share one row and wrap instead. */
 .hud-bottom {
   position: absolute;
-  left: calc(14px + env(safe-area-inset-left));
-  right: calc(14px + env(safe-area-inset-right));
+  left: calc(var(--field-left, 0px) + 14px + env(safe-area-inset-left));
+  right: calc(var(--field-right, 0px) + 14px + env(safe-area-inset-right));
   bottom: calc(16px + env(safe-area-inset-bottom));
   display: flex;
   align-items: flex-end;

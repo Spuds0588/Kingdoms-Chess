@@ -46,11 +46,19 @@ This is a low-memory development machine. Every task leaves the machine idle:
 ## Core gameplay invariants (do not break)
 
 - **No teleporting.** Every move is a tile path. Knights use a path-checked 3-step L-move (long axis first).
+  A friendly piece on that road is jumped, not landed on and not hit; an enemy on it is trampled.
+  The sprite hops along the road (`hop` in `drawUnit`), so the jump reads on screen.
 - **Hazard on pass.** Hazards trigger in path order and halt the mover on that tile.
 - **A rock is rough ground, not a wall.** A piece may walk onto a rock tile; that step breaks the
   rock and ends the move, and the next step carries on. Only a tree, a banner, water and the map
   edge block. The old rock sprite never read as a barrier, so it no longer is one.
 - **Slide-back.** A non-lethal attack bounces the attacker back to the last free tile before the target.
+- **Knockback has two directions.** A charge that ends beside its target pushes it straight away from the
+  attacker (rook 2 tiles, bishop and knight 1). A charge that crosses a piece on its way pushes it
+  **sideways, across the road**, on the side with more room, so a sweep never hands the enemy back in
+  front of it. `shove` takes a `sideways` flag for this; `projectPush` returns the same road for the
+  UI, which draws it and tags it `PUSH` when the player looks at the move. A killing blow pushes
+  nothing, and the preview shows no push then.
 - **Check is warning-only.** The game never blocks a move because of check. You win only when the enemy King
   reaches 0 HP.
 - **The reveal is sacred.** Stage 1 reads as a plain, dry chess program for the first four player moves.
@@ -60,6 +68,14 @@ This is a low-memory development machine. Every task leaves the machine idle:
   field any mix of them. Every stage
   starts the player with the full complement: a line of eight pawns and a full back rank. The army is
   restored between stages and the dead walk back at the reveal, so stages never carry attrition.
+- **A sprite must show the thing it stands for.** `FLOOR_ART` names its cells by tileset column and
+  row, so one wrong pair draws the wrong ground. This pack's white-and-cyan pool cells look like sky
+  with clouds once they tile, and its ringed paving repeats like a rug. Never name a cell that carries
+  a white pool rim, a grass edge, a field mark or a carved ring, and never crop a prop from the middle
+  of a larger sprite. `SOIL`, `STONE` and `MARBLE` list plain mottled cells only. Props: `rock` is the
+  loose grey stone, `bush` the green shrub, `pillar` the tall mossy rock, `tree` the 48x48 canopy.
+  Check every crop at 6x before you name it: `python3 tools/pixelart.py grid <sheet> --zoom 4 --out
+  /tmp/grid.png`, then look at that image.
 - **The field stays zoomed in.** One tile is about 80 CSS px on a desktop and 64 on a phone. The player
   drags to look around and pinches with two fingers to zoom (28-160 px per tile); the camera never zooms
   out to fit the whole board on its own. The camera may pull a far edge two tiles inside the screen, so
@@ -78,8 +94,26 @@ This is a low-memory development machine. Every task leaves the machine idle:
   exists; it greys out with a one-line `title` reason (chess board, no piece picked, already braced,
   no action left). On the boring board the board rides 26 px high so its file labels stay clear. No
   side panel, no unit card, no permanent stage name, no move log.
+- **The HUD follows the field.** The renderer writes the field's own margins to `--field-left` and
+  `--field-right`, and `.hud-top` and `.hud-bottom` use them. On a wide screen the tools, the steps,
+  the turn buttons and the minimap stay by the board instead of spreading to the window edges; the
+  minimap is also placed from the field's left edge in `drawMinimap`. The boring chess board keeps the
+  plain screen edges, because its file labels run under the strip.
 - **The title is one button.** KINGDOMS CHESS, NEW GAME, CONTINUE when a save exists, and one CREDITS
   link. No menu bar, no tagline block, no version footer. More words did not make the joke land.
+- **The title is a window on the game.** The top two thirds of the black rook sits left of the
+  wordmark, and the wordmark is left-aligned beside it. The same crop is the app icon and favicon
+  source: `python3 tools/pixelart.py icons` builds `public/sprites/ui/rook-title.png`, the 180/192/512
+  icons (black rook on the pack's pale board) and `favicon-32.png` (the white rook's top third on a
+  dark tile, so it reads on a light tab). Never hand-crop these: rerun the tool.
+- **A demo plays behind the title.** The card sits over a real board from stage 2 on, with the AI
+  playing both sides and a few random relics. It is presentation only: it never saves, never scores
+  and never touches the run, and NEW GAME, CONTINUE, the map or a stage start stops it
+  (`startDemo`/`stopDemo` in `src/main.ts`). The camera drifts to whoever acts, and the board restarts
+  on a new stage when it is won, lost or has run 240 turns. `?demo=1` (also `true`) plays the same
+  demo alone: no screens, no HUD, no minimap, so the page can be shared or iframed.
+  `renderer.setDemoFrame(true)` is what makes it a window: a wider cell (40-72 px), no turn band and
+  no minimap, re-framed by the `reset` that follows. Turn it off in `startStage`.
 - **A move is a step count.** A piece with actions left shows its whole reach for those actions:
   foot soldiers, knights and kings stack steps, and one click walks the whole road and spends one
   action per step. The shortest road to a square wins. Line pieces do not stack; their reach is
@@ -87,13 +121,16 @@ This is a low-memory development machine. Every task leaves the machine idle:
 - **Guard is a stance, set once, and it is a field rule from the reveal on.** The GUARD button braces
   the selected piece for one action (a queen or king spends one of its three). It is a button because a
   second tap on a piece slipped too easily on a phone. It works on every field stage and never on the
-  chess board. A braced piece strikes the first enemy that steps
-  into its eight squares, once per turn, for its own attack and with no knockback. Moving or striking
-  drops the stance. A braced piece answers the blow that attacks it, even when the blow kills it: a
-  rook that kills a guarding pawn still takes the pawn's damage. Every tile of the road counts, so a
-  rook that sweeps past a braced pawn still takes its blow. A pale blue box and a small mark show
-  a guarded piece. `simcheck` guards the rules: the step-in hit, one hit a turn, no hit for an enemy
-  that only shuffles beside it, a move that drops it, and the answer to a killing blow.
+  chess board. A braced piece strikes the first enemy that comes into its eight squares, once per turn,
+  for its own attack and with no knockback. Moving or striking drops the stance. A piece that **strikes
+  a neighbour while standing inside those eight squares** is in reach too, so a braced pawn covers the
+  piece beside it and a rook that hits from beside a guard takes the guard's blow. Every braced piece
+  in reach answers that same blow, each once. A braced piece also answers the blow that attacks it,
+  even when the blow kills it: a rook that kills a guarding pawn still takes the pawn's damage. Every
+  tile of the road counts, so a rook that sweeps past a braced pawn still takes its blow. A pale blue
+  box and a small mark show a guarded piece. `simcheck` guards the rules: the step-in hit, one hit a
+  turn, the answer to a blow struck beside a guard by two guards at once, no hit for an enemy that only
+  shuffles beside it, a move that drops it, and the answer to a killing blow.
 - **Touch is the first-class second control.** A tap selects; a tap on a target square only previews
   what it hits (there is no hover); the next tap on the same square plays the move. Never require hover
   for information a player needs before a move. A touch tap may land within 0.7 of a tile of its target:
@@ -134,7 +171,12 @@ This is a low-memory development machine. Every task leaves the machine idle:
   four tiles wide and never one row deep; the sea walls are the map edge, never a lane the army can
   be funnelled into. `simcheck` proves it for every stage: rows are the stage width, every land square
   has two land neighbours, and no single square cuts the field in two. Floor tiles always carry a
-  pack texture; water animates between the pack's foam cells, washed cold so it reads as sea.
+  pack texture.
+- **The sea is a water tile, not a cloud tile.** Open water comes from SciGho's Water+ pack
+  (`public/sprites/tiles/water.png`, one seamless 16 px cell at column 3 row 1, CC BY 4.0, credit in
+  `CREDITS.md` and the credits screen). It scrolls a pixel every 150 ms, so the sea moves as one tide
+  with no seam. The Ninja pack's pale blue water cells are **not used**: they read as clouds. No floor
+  set names its own water any more; `FloorSet` holds grass, dirt, stone and an optional road.
 - **The court is not a chess set after the first board.** Stage 1 is a real opening. From stage 2 the
   enemy is a court: any mix of pieces that makes a good fight, with more foot soldiers the deeper the
   run goes. The player keeps the full chess complement every stage. A new mix is data in `stages.ts`
@@ -207,7 +249,8 @@ HUD chrome is sprites: nine-slice panels and buttons from the theme pack in `pub
 **Never** generate art with AI image tools.
 
 - Every new asset needs an `assets.manifest.json` row (file, pack, source) and `python3 tools/pixelart.py credits`
-  must pass. `CREDITS.md` lists the packs, authors, licences and URLs.
+  must pass. `CREDITS.md` lists the packs, authors, licences and URLs. The stage music is credited
+  under its own pack row (Chiptune Adventures, CC0), so the audit covers all four `.ogg` files.
 - Record new sprite rects in `src/render/assets.ts` (`PROP_ART`, `FLOOR_ART`) so nobody hand-crops twice.
 - Attribution is required in-game (title screen CREDITS and the end screen link).
 

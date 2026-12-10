@@ -14,6 +14,7 @@ const FILES = {
   floorTiles: 'sprites/tiles/TilesetFloor.png',
   spikes: 'sprites/tiles/spikes.png',
   floorCarpet: 'sprites/tiles/floor-carpet.png',
+  water: 'sprites/tiles/water.png',
   flagRed: 'sprites/props/flag-red.png',
   flagBlack: 'sprites/props/flag-black.png',
   markSkull: 'sprites/marks/skull.png',
@@ -91,60 +92,62 @@ export type FloorSet = {
   grass: [number, number][];
   dirt: [number, number][];
   stone: [number, number][];
-  water: [number, number][];
   /** A floor with grass beside its track names the turned pieces. A solid floor has none. */
   road?: RoadSet;
 };
-// Open sea with a little foam: the low-foam cells only, so no tile is half white. The foam moves
-// between them on a timer, which is what makes the sea move.
-const WATER: [number, number][] = [[5, 22], [6, 22], [8, 22], [9, 22], [5, 23], [8, 25]];
-// Grey stone from the pack's own block: every cell is mottled, so no floor is a flat colour.
-const STONE: [number, number][] = [[11, 16], [13, 15], [16, 17], [18, 14], [19, 16]];
+// Open sea comes from SciGho's Water+ pack as one seamless 16 px cell (`sprites/tiles/water.png`),
+// so no floor set names its own water any more.
+// Bare tilled earth: plain brown cells only. Cells that carry a grass edge or a white pool rim read
+// as a wrong floor once they tile, so the floor sets never name them.
+const SOIL: [number, number][] = [[6, 8], [7, 8], [5, 9], [9, 9]];
+// Brown granite paving from the pack's stone block: plain mottled cells only, so no carved ring or
+// cross repeats across the board like a pattern and no cell sits half over the block edge.
+const STONE: [number, number][] = [[14, 16], [15, 16], [16, 16], [17, 16], [16, 15]];
+// Pale marble, for hall edges and for stone that stands above the ground.
+const MARBLE: [number, number][] = [[5, 16], [6, 16], [7, 16], [6, 15]];
 
 export const FLOOR_ART: Record<Exclude<FloorName, 'grid'>, FloorSet> = {
   meadow: {
     grass: [[0, 12], [1, 12], [2, 12], [3, 12], [4, 12]],
-    dirt: [[1, 9], [3, 9], [5, 10], [7, 10]],
+    dirt: SOIL,
     stone: STONE,
-    water: WATER,
     // The track block: columns 0-3 by left/right join, rows 7-10 by top/bottom join.
     road: { col: 0, row: 7 },
   },
   trampled: {
     grass: [[11, 12], [12, 12], [13, 12], [14, 12], [15, 12]],
-    dirt: [[12, 23], [14, 23], [16, 23], [18, 23]],
+    dirt: SOIL,
     stone: STONE,
-    water: WATER,
   },
+  // The hall: granite flags underfoot, a carpet on its track, pale marble at the edges.
   throne: {
-    grass: [[1, 23], [3, 23], [5, 24], [7, 23]],
-    dirt: [[12, 23], [14, 23], [16, 23], [18, 23]],
-    stone: STONE,
-    water: WATER,
+    grass: STONE,
+    dirt: SOIL,
+    stone: MARBLE,
   },
   // The salt kingdom: beach grass, a sandy track, pale stone piers and cold sea.
   island: {
     grass: [[1, 12], [2, 12], [3, 12], [4, 12], [0, 12]],
-    dirt: [[1, 9], [2, 9], [3, 9], [5, 10]],
-    stone: [[1, 23], [2, 23], [3, 23], [5, 24]],
-    water: WATER,
+    dirt: SOIL,
+    stone: MARBLE,
     road: { col: 0, row: 7 },
   },
-  // The iron fleet: brown decks, plank walks, pale stone and the same sea.
+  // The iron fleet: a deck of ridged brown boards with peg holes. Both ground lists name the same two
+  // clean cells, so no grass edge, field mark or pale pool dot shows up between the boards.
   ship: {
-    grass: [[12, 8], [1, 8], [11, 11], [0, 11], [1, 11]],
-    dirt: [[14, 11], [12, 11], [12, 8], [1, 8]],
+    grass: [[12, 8], [1, 8]],
+    dirt: [[1, 8], [12, 8]],
     stone: STONE,
-    water: WATER,
   },
 };
 
 /** Prop crops, all 16 px grid source rects from TilesetNature (PNG coordinates). */
 export const PROP_ART: Record<PropKind, { x: number; y: number; w: number; h: number } | null> = {
   tree: { x: 48, y: 288, w: 48, h: 48 },
-  rock: { x: 256, y: 288, w: 16, h: 16 },
-  bush: { x: 240, y: 272, w: 16, h: 16 },
-  pillar: { x: 240, y: 224, w: 48, h: 64 },
+  // A loose grey stone, a green shrub and a tall mossy rock: each crop is the sprite it claims to be.
+  rock: { x: 240, y: 272, w: 16, h: 16 },
+  bush: { x: 16, y: 128, w: 16, h: 16 },
+  pillar: { x: 336, y: 224, w: 48, h: 48 },
   rubble: { x: 240, y: 288, w: 16, h: 16 },
   banner: { x: 0, y: 0, w: 16, h: 16 },
 };

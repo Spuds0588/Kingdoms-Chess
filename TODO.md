@@ -371,3 +371,57 @@
       rafts or portals on the widest channels?
 - [ ] A fresh stage 6 and stage 9 are lost by the simple AI in seven of eight runs with no relics. They
       arrive with twenty-four relics in a real run, but is that too spiky?
+
+## Owner pass 17: a demo behind the title, and the rook mark (done 2026-12-10)
+
+- [x] The title card sits over a live board from stage 2 on, played by the AI on both sides
+- [x] `?demo=1` plays the demo alone, with no screens, HUD or minimap, for a share link or an iframe
+- [x] The demo never saves, scores or touches the run, and every way off the title stops it
+- [x] The top two thirds of the black rook sits left of the wordmark, which is left-aligned to it
+- [x] That crop is the app icon; the white rook's top third is the 32 px favicon
+- [x] `python3 tools/pixelart.py icons` builds all of them, and the credits audit passes again
+
+## Owner pass 17: open questions
+
+- [ ] Should the demo keep the menu loop, or start the stage's own track once a board is rolling?
+- [ ] Does the demo read from the title on a phone, where the card covers most of the board?
+
+## Owner pass 18: wide-screen HUD and the guard's reach (done 2026-12-10)
+
+- [x] On a wide screen the minimap, the steps, the tools and the turn buttons stay by the board
+- [x] The field's own margins drive the HUD, so it follows at any window width
+- [x] A braced piece answers an enemy that strikes a neighbour from inside its eight squares
+- [x] Every braced piece in reach answers that same blow, each once, and `simcheck` proves it
+
+## Owner pass 18: open questions
+
+- [ ] Should the minimap sit on the field's bottom edge rather than hang below it?
+
+## Owner pass 19: knights jump their own pieces (done 2026-12-10)
+
+- [x] A knight may cross a friendly piece on its L road, and never lands on it
+- [x] The sprite hops the road, so the jump is visible
+- [x] `simcheck` proves both the jump and the blocked landing
+
+## Owner pass 20: knockback across the blow, and the push on screen (done 2026-12-10)
+
+- [x] A sweep pushes the piece across its road, never further down it
+- [x] A charge that ends beside a piece still pushes it straight away
+- [x] The move preview boxes the push road and tags it PUSH, and a killing blow shows none
+- [x] `simcheck` covers the sideways shove, the previewed road and the updated crossed-piece case
+
+## Owner pass 21: the sea is water, not clouds (done 2026-12-10)
+
+- [x] Found a free water pack on itch.io (Water+ by SciGho, CC BY 4.0, 16x16, no AI)
+- [x] One seamless open-water cell replaces the Ninja pack's cloud-like water everywhere
+- [x] The sea scrolls a pixel at a time, so it moves without a seam
+- [x] Credited in CREDITS.md, the manifest and the in-game credits screen
+
+## Owner pass 22: every land sprite checked against what it draws (done 2026-12-10)
+
+- [x] Grid and contact sheets of every floor cell and prop in use, read at 4-6x
+- [x] The cyan/orange pool cells that read as sky and clouds are gone from every floor set
+- [x] Plain soil, granite and marble lists replace them; no carved ring or grass edge tiles
+- [x] Rock, bush and pillar crops now show a stone, a shrub and a tall rock
+- [x] Ship deck is two clean board cells, so no grass splodge or field mark shows
+- [x] `AGENTS.md` names the rule and the check, so the next pass does not repeat the mistake

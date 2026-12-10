@@ -28,7 +28,7 @@ const clearPreview = (): void => {
   view.threats = [];
 };
 let world = new World(0);
-let phase: 'title' | 'map' | 'battle' | 'relic' | 'defeat' | 'victory' | 'credits' = 'title';
+let phase: 'title' | 'map' | 'battle' | 'relic' | 'defeat' | 'victory' | 'credits' | 'demo' = 'title';
 let stageIndex = 0;
 let relics: string[] = [];
 let busy = false;
@@ -59,7 +59,87 @@ const writeSave = (): void => {
 };
 let save = readSave();
 
+// ---------- the demo that plays itself ----------
+
+/**
+ * The fight on the title screen: a random field board from the second on, played by the AI for both
+ * sides. Presentation only. It never saves, never scores and never touches the run.
+ * `?demo=1` plays the same thing alone, with no title and no HUD, so it can be shared or iframed.
+ */
+const DEMO_FROM = 1;
+let demoOn = false;
+let demoKiosk = false;
+let demoBoards = 0;
+let demoTimer = 0;
+
+/** A few relics, so a late board in the demo shows the army the campaign actually builds. */
+function demoRelics(): string[] {
+  const out: string[] = [];
+  const n = 2 + Math.floor(Math.random() * 4);
+  for (let i = 0; i < n; i++) out.push(RELICS[Math.floor(Math.random() * RELICS.length)].id);
+  return out;
+}
+
+/** One demo board, set up the way a real board is: field, fog, the army's own relics. */
+function demoBoard(): void {
+  stageIndex = DEMO_FROM + Math.floor(Math.random() * (STAGES.length - DEMO_FROM));
+  relics = demoRelics();
+  world = new World(stageIndex, relics, 101 + demoBoards * 37);
+  demoBoards++;
+  renderer.setDemoFrame(true);
+  renderer.reset(world);
+  renderer.clearFog();
+  view.visualMode = 'kingdoms';
+  view.selected = null;
+  view.moves = [];
+  clearPreview();
+  view.hover = null;
+  view.telegraph = null;
+  view.dim = 0;
+  // The title keeps its beige card; the kiosk link shows the field with nothing over it.
+  setBodyMode(!demoKiosk);
+}
+
+/** One action, then a beat. The camera drifts to whoever acts, so the fight stays in view. */
+function demoRun(): void {
+  if (!demoOn) return;
+  if (world.state.status !== 'playing' || world.state.turnNo > 240) {
+    demoBoard();
+    demoTimer = window.setTimeout(demoRun, 900);
+    return;
+  }
+  const intent = chooseAction(world);
+  if (!intent) {
+    world.endTurn();
+    demoTimer = window.setTimeout(demoRun, 200);
+    return;
+  }
+  const res = world.applyAction(intent);
+  if (!res.ok) {
+    world.endTurn();
+    demoTimer = window.setTimeout(demoRun, 200);
+    return;
+  }
+  const wait = renderer.play(world, res.events);
+  const u = world.unit(intent.unitId);
+  if (u) renderer.ensureVisible(u.x, u.y);
+  demoTimer = window.setTimeout(demoRun, Math.min(1000, wait + 140));
+}
+
+function startDemo(): void {
+  if (demoOn) return;
+  demoOn = true;
+  demoBoard();
+  demoTimer = window.setTimeout(demoRun, 700);
+}
+
+function stopDemo(): void {
+  demoOn = false;
+  window.clearTimeout(demoTimer);
+}
+
 // ---------- screens ----------
+
 
 const SCREENS = ['title', 'map', 'relic', 'defeat', 'victory', 'credits', 'menu'] as const;
 function showScreen(name: (typeof SCREENS)[number] | null): void {
@@ -96,6 +176,8 @@ function setBodyMode(boring: boolean): void {
 // ---------- game flow ----------
 
 function startStage(): void {
+  stopDemo();
+  renderer.setDemoFrame(false);
   world = new World(stageIndex, relics, 11 + stageIndex * 7);
   renderer.reset(world);
   renderer.clearFog();
@@ -249,6 +331,7 @@ const MAP_NODES = STAGES.map((_, i) => {
 
 /** The campaign map: a line of numbered squares. Pick the next board and the fight starts there. */
 function showMap(): void {
+  stopDemo();
   phase = 'map';
   setBodyMode(false);
   sfx.startMusic('menu');
@@ -621,6 +704,7 @@ function bind(): void {
     sfx.play('accept', 0.4);
     const s = readSave();
     if (!s) return;
+    stopDemo();
     stageIndex = s.stage;
     relics = s.relics;
     showMap();
@@ -638,6 +722,7 @@ function bind(): void {
   $('btn-credits-back').addEventListener('click', () => {
     phase = 'title';
     showScreen('title');
+    startDemo();
   });
   // The king fell, so the run is over. A new run starts from the first board.
   $('btn-retry').addEventListener('click', () => {
@@ -735,6 +820,8 @@ function goTitle(): void {
   sfx.startMusic('menu');
   updateHud();
   showScreen('title');
+  // Back on the title, the fight picks up again behind the card.
+  startDemo();
 }
 
 async function click(px: number, py: number, touch = false): Promise<void> {
@@ -817,13 +904,17 @@ function setPreview(c: { x: number; y: number } | null): void {
   const tgt = mv.targetKind === 'enemy' ? world.occupied(mv.to.x, mv.to.y) : undefined;
   const lethal = !!tgt && (world.state.mode === 'chess' || tgt.hp <= u.atk);
   const rest = !tgt || lethal ? mv.to : mv.path.length > 1 ? mv.path[mv.path.length - 2] : { x: u.x, y: u.y };
-  view.previewHit = tgt ? { x: mv.to.x, y: mv.to.y, dmg: u.atk, lethal } : null;
+  // A charge that ends on an enemy pushes it: the preview shows the road, before the move is made.
+  const push = tgt && !lethal ? world.projectPush(u.id, mv.to) : [];
+  view.previewHit = tgt ? { x: mv.to.x, y: mv.to.y, dmg: u.atk, lethal, push } : null;
   view.threats = world.threatsAt(rest.x, rest.y, 'white');
 }
 
 async function boot(): Promise<void> {
   const params = new URLSearchParams(location.search);
   if (params.get('debug') === '1') setSimDebug(true);
+  const demoParam = params.get('demo');
+  demoKiosk = demoParam === '1' || demoParam === 'true';
   await loadAssets();
   bind();
   const continueBtn = $('btn-continue') as HTMLButtonElement;
@@ -836,6 +927,17 @@ async function boot(): Promise<void> {
   updateHud();
   showScreen('title');
   requestAnimationFrame(frame);
+
+  // The title never shows a plain board: a fight for one of the later boards runs behind the card.
+  // `?demo=1` is the same fight alone, for a share link or an iframe. QA drives the game itself.
+  if (demoKiosk) {
+    document.body.classList.add('demo');
+    phase = 'demo';
+    showScreen(null);
+    startDemo();
+  } else if (params.get('qa') !== '1') {
+    startDemo();
+  }
 
   if (params.get('qa') === '1') {
     (window as unknown as { __kc: unknown }).__kc = {

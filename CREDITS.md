@@ -6,6 +6,7 @@ Kingdoms Chess uses these free asset packs. Thank you to the artists.
 | --- | --- | --- | --- |
 | Ninja Adventure Asset Pack — tilesets, UI theme, item and FX sprites, flags, SFX, music | Pixel-boy (and AAA) | CC0 1.0 | https://pixel-boy.itch.io/ninja-adventure-asset-pack |
 | Chess pieces and board | FromEarthDev | Free to use (see pack page) | https://fromearthdev.itch.io/chess |
+| Open sea tile — "Water+" | SciGho | CC BY 4.0 (credit required) | https://ninjikin.itch.io/water |
 | Stage music — "Chiptune Adventures" (Stage 1, Stage 2, Stage Select, Boss Fight) | Juhani Junkala (SubspaceAudio) | CC0 1.0 | https://opengameart.org/content/4-chiptunes-adventure · https://subspaceaudio.itch.io/indie-game-music-loops |
 | Press Start 2P (title and menu art text) | CodeMan38 | SIL Open Font License 1.1 | https://fonts.google.com/specimen/Press+Start+2P |
 | Silkscreen (buttons and links) | Jason Kottke | SIL Open Font License 1.1 | https://fonts.google.com/specimen/Silkscreen |
@@ -23,6 +24,8 @@ them: `public/fonts/press-start-2p-OFL.txt` and `public/fonts/silkscreen-OFL.txt
 - Hazard: `Backgrounds/Tilesets/TilesetHole.png`, spike cells on a 6×1 strip.
 - Marks: `Items/Object/Skull.png` (a killing blow), `Items/Action/Hit.png` (a hit), `Items/Symbol/Downgrade.png` (an enemy that can answer).
 - Effects: `FX/Magic/Circle/SpriteSheetWhite.png` and `SpriteSheetOrange.png` (move markers, the enemy telegraph).
+- Sea: one open-water cell from `Water+.png` in SciGho's Water+ pack, cropped by `pixelart.py` to
+  `public/sprites/tiles/water.png`. The pack's water replaces the Ninja pack's cloud-like water tiles entirely.
 - Menu art: `Ui/Theme/Theme Wood/` nine-slice panel, buttons and inventory cell.
 - Runtime music: "Story (Short)" (menu) and "Tension". Runtime SFX: hit, move, coin, power-up,
   accept, explosion, alert and slash cues.

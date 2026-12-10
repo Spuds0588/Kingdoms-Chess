@@ -74,6 +74,24 @@ for (const [i] of STAGES.entries()) {
   check('knight picks the L that tramples', !!road && (road.hits ?? []).includes(foe.id), road ? `hits ${(road.hits ?? []).join(',')} via ${road.path.map((p) => `${p.x},${p.y}`).join(' ')}` : 'no L');
 }
 
+// 2b2. The knight jumps a friendly piece on its road, and never lands on one.
+{
+  const w = new World(1);
+  const knight = w.state.units.find((u) => u.kind === 'knight' && u.side === 'white')!;
+  knight.x = 4;
+  knight.y = 4;
+  const friends = w.state.units.filter((u) => u.side === 'white' && u.id !== knight.id);
+  const road = friends[0];
+  road.x = 5;
+  road.y = 4;
+  const landing = friends[1];
+  landing.x = 6;
+  landing.y = 5;
+  const opts = w.queryMoves(knight.id);
+  check('a knight jumps a friendly piece on its road', opts.some((o) => o.to.x === 6 && o.to.y === 3), `${opts.length} options`);
+  check('a knight never lands on a friendly piece', !opts.some((o) => o.to.x === 6 && o.to.y === 5));
+}
+
 // 2c. Every piece can strike an enemy in the eight squares beside it, without moving.
 {
   const w = new World(1);
@@ -123,6 +141,87 @@ for (const [i] of STAGES.entries()) {
   check('a rook knocks the survivor two tiles back', !!strike && target.x === 4 && target.y === 7, `${target.x},${target.y}`);
   const me = w.state.units.find((u) => u.id === rook.id)!;
   check('the attacker stays put on a strike', me.x === 4 && me.y === 4, `${me.x},${me.y}`);
+}
+
+// 2e. A sweep shoves the survivor across the road, so a charge never hands it back along its line.
+{
+  const w = new World(1);
+  w.state.actions = 9;
+  const rook = w.state.units.find((u) => u.kind === 'rook' && u.side === 'black')!;
+  const pawn = w.state.units.find((u) => u.kind === 'pawn' && u.side === 'white')!;
+  const kings = [w.king('white')!, w.king('black')!];
+  const keep = new Set([rook.id, pawn.id, ...kings.map((u) => u.id)]);
+  for (const u of w.state.units) {
+    if (keep.has(u.id)) continue;
+    u.alive = false;
+    u.hp = 0;
+  }
+  kings[0].x = 0;
+  kings[0].y = 0;
+  kings[1].x = 0;
+  kings[1].y = 1;
+  // A clear cross: the charge runs left to right, so the shove has room up and down.
+  let spot: { x: number; y: number } | null = null;
+  const free = (x: number, y: number): boolean => w.isClear(x, y) && !w.tile(x, y)?.hazard && !w.occupied(x, y);
+  for (let y = 2; y < w.state.h - 2 && !spot; y++) {
+    for (let x = 3; x < w.state.w - 3 && !spot; x++) {
+      const row = [-3, -2, -1, 0, 1, 2].every((dx) => free(x + dx, y));
+      const col = [-2, -1, 1, 2].every((dy) => free(x, y + dy));
+      if (row && col) spot = { x, y };
+    }
+  }
+  check('a clear cross exists for the sweep test', !!spot);
+  if (spot) {
+    pawn.x = spot.x;
+    pawn.y = spot.y;
+    pawn.hp = pawn.maxHp = 99;
+    rook.x = spot.x - 3;
+    rook.y = spot.y;
+    rook.hp = rook.maxHp = 99;
+    w.state.turn = 'black';
+    w.state.actions = 2;
+    const res = w.applyAction({ type: 'move', unitId: rook.id, to: { x: spot.x + 2, y: spot.y } });
+    check('a sweep shoves the survivor across the road', res.ok && Math.abs(pawn.y - spot.y) >= 1, `from ${spot.x},${spot.y} to ${pawn.x},${pawn.y}`);
+    check('a sweep never shoves the survivor down its own road', pawn.x === spot.x, `x ${pawn.x} of ${spot.x}`);
+  }
+}
+
+// 2e2. The push of a charge is known before the move, so the UI can draw its road.
+{
+  const w = new World(1);
+  w.state.actions = 9;
+  const rook = w.state.units.find((u) => u.kind === 'rook' && u.side === 'white')!;
+  const pawn = w.state.units.find((u) => u.kind === 'pawn' && u.side === 'black')!;
+  const kings = [w.king('white')!, w.king('black')!];
+  const keep = new Set([rook.id, pawn.id, ...kings.map((u) => u.id)]);
+  for (const u of w.state.units) {
+    if (keep.has(u.id)) continue;
+    u.alive = false;
+    u.hp = 0;
+  }
+  kings[0].x = 0;
+  kings[0].y = 0;
+  kings[1].x = 0;
+  kings[1].y = 1;
+  let spot: { x: number; y: number } | null = null;
+  const free = (x: number, y: number): boolean => w.isClear(x, y) && !w.tile(x, y)?.hazard && !w.occupied(x, y);
+  for (let y = 3; y < w.state.h - 2 && !spot; y++) {
+    for (let x = 2; x < w.state.w - 2 && !spot; x++) {
+      // The rook stands below, the pawn on the target square, and the road up is clear.
+      if (free(x, y) && free(x, y - 1) && free(x, y - 2) && free(x, y + 1)) spot = { x, y };
+    }
+  }
+  check('a clear column exists for the push preview', !!spot);
+  if (spot) {
+    pawn.x = spot.x;
+    pawn.y = spot.y;
+    pawn.hp = pawn.maxHp = 99;
+    rook.x = spot.x;
+    rook.y = spot.y + 1;
+    const push = w.projectPush(rook.id, { x: spot.x, y: spot.y });
+    check('a charge shows the road its push will take', push.length === 2 && push[0].y === spot.y - 1 && push[1].y === spot.y - 2, push.map((p) => `${p.x},${p.y}`).join(' '));
+    check('a killing blow shows no push', w.projectPush(rook.id, { x: spot.x, y: spot.y }, true).length === 0);
+  }
 }
 
 // 2h. A pawn that acts strikes every enemy in the eight squares around it.
@@ -266,6 +365,50 @@ for (const [i] of STAGES.entries()) {
   check('a guard stops a charge: the square behind it is out of reach', stopped && through);
   check('a guard is still a target', target);
 
+}
+
+// 2m2. A guard answers a blow struck beside it, and every guard in reach answers that same blow.
+{
+  const w = new World(2);
+  w.state.actions = 9;
+  const pawns = w.state.units.filter((u) => u.kind === 'pawn' && u.side === 'white');
+  const guards = [pawns[0], pawns[1]];
+  const victim = pawns[2];
+  const rook = w.state.units.find((u) => u.kind === 'rook' && u.side === 'black')!;
+  const kings = [w.king('white')!, w.king('black')!];
+  // A clean board: two guards, the piece they cover, the attacker and both kings.
+  const keep = new Set([...guards, victim, rook, ...kings].map((u) => u.id));
+  for (const u of w.state.units) {
+    if (keep.has(u.id)) continue;
+    u.alive = false;
+    u.hp = 0;
+  }
+  kings[0].x = 1;
+  kings[0].y = 1;
+  kings[1].x = 1;
+  kings[1].y = 2;
+  guards[0].x = 5;
+  guards[0].y = 11;
+  guards[1].x = 7;
+  guards[1].y = 11;
+  for (const g of guards) w.applyAction({ type: 'guard', unitId: g.id, to: { x: g.x, y: g.y } });
+  victim.x = 6;
+  victim.y = 12;
+  victim.hp = victim.maxHp = 30;
+  rook.x = 6;
+  rook.y = 11;
+  rook.hp = rook.maxHp = 60;
+  w.state.turn = 'black';
+  w.state.actions = 2;
+  const before = rook.hp;
+  const res = w.applyAction({ type: 'move', unitId: rook.id, to: { x: 6, y: 12 } });
+  const answers = guards.reduce((n, g) => n + g.atk, 0);
+  check(
+    'a guard answers a blow struck beside it',
+    res.ok && w.unit(rook.id)!.hp === before - answers,
+    `hp ${w.unit(rook.id)!.hp} of ${before}, two guards answer ${answers}`,
+  );
+  check('the covered piece still takes the blow', w.unit(victim.id)!.hp === 30 - rook.atk, `hp ${w.unit(victim.id)!.hp}`);
 }
 
 // 2n. A returned pawn announces itself, so the player sees where it came from.
@@ -424,7 +567,9 @@ for (const [i, def] of STAGES.entries()) {
 for (const [i] of STAGES.entries()) {
   const w = new World(i, [], 7);
   let guard = 0;
-  while (w.state.status === 'playing' && guard++ < 900) {
+  // 1400 actions: a one-tile corridor can turn a lone king against a court of pawns into a long
+  // grind. Stage 12 with seed 7 resolves at turn 594, so the bound stays well clear of a real stall.
+  while (w.state.status === 'playing' && guard++ < 1400) {
     const intent = chooseAction(w);
     if (!intent) w.endTurn();
     else if (!w.applyAction(intent).ok) break;
@@ -574,7 +719,8 @@ for (const [i] of STAGES.entries()) {
   pawn.hp = 6;
   pawn.maxHp = 6;
   const res = w.applyAction({ type: 'move', unitId: rook.id, to: { x: 6, y: 15 } });
-  check('a charge shoves the enemy it crosses', res.ok && pawn.x === 4 && pawn.y === 15, `pawn at ${pawn.x},${pawn.y}`);
+  // The shove goes across the charge, so the pawn leaves the rook's road to its side.
+  check('a charge shoves the enemy it crosses off the road', res.ok && pawn.x === 2 && Math.abs(pawn.y - 15) === 2, `pawn at ${pawn.x},${pawn.y}`);
 }
 
 // 8h. A braced piece strikes a piece that sweeps past it, not only one that stops beside it.

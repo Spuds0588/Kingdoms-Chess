@@ -1275,3 +1275,172 @@ too high and the player's whole back rank sat under the turn buttons (the King's
 `layout()` now re-frames once per mode and board size (`frameKey`) and never on a pinch. Read back at
 1280x720 on stage 12: camera settles at the clamp, the King's rect is 84 px tall at y 333, the whole army
 is above the strip. Cache bumped to `kc-v29`.
+
+## 2026-12-10 — pass 35: the title shows the game, and a demo link
+
+Goal: the owner asked for a demo of stage 2 onward playing behind the menu, a `demo` URL parameter to
+share or iframe that, a title with the top two thirds of the black rook left of the wordmark (left
+aligned), and the same rook as the app icon and favicon.
+
+Built:
+- The attract demo (`src/main.ts`): `startDemo` picks a random board from stage 2 on, gives it two to
+  five random relics and lets the AI play both sides. It never saves, never scores and never touches
+  the run. A won, lost or 240-turn board rolls a new stage after a beat. `stopDemo` runs on NEW GAME,
+  CONTINUE, the map, credits back, quit to menu and every stage start; the title starts it again.
+- `?demo=1` (also `true`): the same demo alone. `body.demo` hides every screen, the HUD and the update
+  card, so a share link or an iframe shows nothing but the fight. QA (`?qa=1`) never starts the demo.
+- `renderer.setDemoFrame(true)`: a wider cell (40-72 px), no turn band and no minimap, so the fight
+  reads as a window instead of a board to play. `startStage` turns it off before its `reset`.
+- The title: `.title-lockup` puts `sprites/ui/rook-title.png` (36x44, the black rook's top two thirds)
+  left of the wordmark, which is now left-aligned beside it. The title scrim is 0.45, so the board
+  shows behind the card.
+- `python3 tools/pixelart.py icons` now builds that crop and every icon from it: 180/192/512 (black
+  rook on the pack's pale board, maskable-safe margins) and `favicon-32.png` (the white rook's top
+  third on a dark tile). `index.html` links the 32 and 192 icons and a 180 apple-touch icon, which
+  did not exist before.
+- `assets.manifest.json` gained the rook row and the four stage tracks under a Chiptune Adventures
+  pack row; the credits audit had been failing on those tracks and now passes.
+
+Checks: `tsc`, build, `simcheck` SIM OK, `behaviourcheck` BEHAVIOUR OK, `overlap-check` LAYOUT OK,
+`camera-check` CAMERA OK, `edge-check` 0 console errors, credits audit clean. Read back at 1440x900,
+1280x800 and 390x844: the title card sits over a live meadow board with fog and marching pawns, the
+rook mark reads beside the wordmark, `?demo=1` shows no DOM chrome, 25 s of the kiosk changed 2.0M
+pixel samples, and NEW GAME still opens stage 1. Cache bumped to `kc-v30`.
+
+Next: watch the demo at kiosk distance for a full board, and decide if it should keep the menu music
+or take the stage's own track.
+
+## 2026-12-10 — pass 36: the HUD keeps to the field, and a guard covers its neighbour
+
+Goal: the owner reported two things on a wide screen: the minimap, the steps and the turn buttons sat
+out at the window edges, away from the centred board; and an enemy King or rook that came up beside
+braced pawns did not take their blows.
+
+Built (HUD):
+- The renderer writes the field's own margins to `--field-left` and `--field-right` in `layout()`.
+  `.hud-top` and `.hud-bottom` use them, so the tools, the steps and the turn buttons stay by the board
+  at any window width. The values only change when they move.
+- `drawMinimap` now starts from `this.ox + 14` instead of the screen edge, so the map sits by the
+  board. A field wider than the window still pins it 14 px from the screen edge.
+- The boring chess board keeps `0px`, because its file labels run under the bottom strip.
+- Read back at 1600x900: board 360..1240, steps at 374, GUARD and END TURN at 796..1226, menu at 1172,
+  minimap at the board's left edge. 1280x800 and 390x844 unchanged in shape. LAYOUT OK, CAMERA OK.
+
+Built (guard):
+- `guardStrike` took no notice of an enemy that struck a neighbour while standing inside the guard's
+  eight squares: it never walked in, so nothing fired. It now takes a `struck` flag (the action landed
+  a hit of its own) and fires when the attacker's final tile is in reach. Every braced piece in reach
+  answers the same blow, each once.
+- New `simcheck` case 2m2: two braced pawns beside a black rook that kills the pawn between them. Both
+  answer (60 -> 58 hp), the covered pawn still takes the hit, and the old "an enemy that only shuffles
+  beside a guard takes nothing" case still passes.
+
+Checks: `tsc`, build, SIM OK, BEHAVIOUR OK, LAYOUT OK, CAMERA OK, `edge-check` 0 console errors.
+Cache bumped to `kc-v31`.
+
+Next: watch a real run where the enemy King walks the line of braced pawns.
+
+## 2026-12-10 — pass 37: a knight jumps its own pieces
+
+Goal: the owner asked for knights to jump over friendly pieces that stand on their road.
+
+Built:
+- `singleMoves` no longer rejects an L road that holds a friendly piece. The road must still be clear
+  ground, and a knight still never lands on a piece of either side; an enemy on the road is trampled
+  as before. The road with an enemy on it is still preferred, because it collects more hits.
+- `drawUnit` hops a knight along its road (`sin` lift of half a tile), so the pass reads as a jump,
+  not a slide through the piece.
+- New `simcheck` case 2b2: a white pawn on the long road and a white piece on an L landing square. The
+  knight reaches the square beyond the pawn and has no move onto the friendly piece.
+
+Checks: `tsc`, build, SIM OK, BEHAVIOUR OK. Cache bumped to `kc-v32`.
+
+Next: watch a knight cross a full back rank on screen and judge the hop height.
+
+## 2026-12-10 — pass 38: knockback across the charge, and the push is shown
+
+Goal: the owner asked for the knockback of a sweeping rook or bishop to go across its line of travel,
+not along it, because the old shove pushed the piece further into the attacker's path for a free second
+hit. They also asked the UI to name a push and show the road the enemy will take.
+
+Built:
+- `applyAction` now shoves a piece that a charge crosses along the **perpendicular**: `(-dy, dx)` of the
+  road, on the side with more free ground (`shove(..., sideways)`). A charge that ends beside its target
+  still pushes straight away from the attacker, which is the push the owner likes.
+- `shovePath` is the one place the push road is worked out. `projectPush(unitId, to)` returns the same
+  road for a charge that ends on an enemy, and nothing for a killing blow or a piece with no knockback.
+- The move preview carries that road (`view.previewHit.push`). `drawHints` boxes the squares, and a
+  `PUSH` tag sits above the last one, so the player sees the push before the click.
+- Read back at 1280x800 on stage 2: a white rook beside the black King shows the red hit box, two white
+  push boxes and the PUSH tag above them; the click moved the King two tiles across, not toward the rook.
+- `simcheck` cases 2e and 2e2 cover the sideways shove and the previewed road; 8g now expects the
+  crossed pawn to leave the road to its side. Stage 12 with seed 7 now resolves at turn 594 (was 98), so
+  the "every stage terminates" bound moved from 900 to 1400 actions; all twelve still end.
+
+Checks: `tsc`, build, SIM OK, BEHAVIOUR OK, LAYOUT OK, CAMERA OK, `edge-check` 0 console errors.
+Cache bumped to `kc-v33`.
+
+Next: watch a real board where a black rook sweeps a line of white pawns, and judge the sideways shove.
+
+## 2026-12-10 — pass 39: real sea water from an itch.io pack
+
+Goal: the owner saw the blue-and-white channel tiles read as clouds and asked for a different water
+tile from an itch.io pack, browsed in the browser.
+
+Found and downloaded (Chrome, itch.io download flow): **Water+ by SciGho** — <https://ninjikin.itch.io/water>,
+16x16, CC BY 4.0, "no generative AI", free with a name-your-own-price download. Its `Water+.png` sheet
+holds deep water, breaking crests, ice, pipes and underwater props. The open-water cell at column 3
+row 1 (48,16) tiles seamlessly and reads as sea at 80 px.
+
+Built:
+- `public/sprites/tiles/water.png`: that one 16x16 cell, cropped with `pixelart.py crop`.
+- `IMG.water` in `assets.ts`; `FloorSet` lost its `water` list and the `WATER` const (the old pale
+  cells) is gone. The renderer draws the new cell for every water tile and scrolls it vertically a
+  pixel at a time (150 ms), wrapping inside the tile, so the tide moves without a seam. The old
+  `rgba(18,72,108,0.5)` wash is not needed and is gone.
+- Credit in three places: `CREDITS.md` table and notes, `assets.manifest.json` (pack 5 + the asset
+  row, so the credits audit passes), and the in-game credits screen.
+- Read back at 1280x800 on stages 5, 6 and 9: the side channels and pools show blue water with wave
+  lines, the fog bank over unseen ground is unchanged, 0 console errors, and 1823 of 4900 pixels in a
+  sea channel changed over 400 ms (the tide is moving).
+
+Checks: `tsc`, build, credits audit clean, SIM OK, BEHAVIOUR OK, LAYOUT OK, CAMERA OK, `edge-check`
+0 console errors. Cache bumped to `kc-v34`.
+
+Next: the owner's call on whether the sea wants a foam edge where it meets grass.
+
+## 2026-12-10 — pass 40: every floor cell checked against what it draws
+
+Goal: the owner kept seeing cloud-like sprites used as land, and asked for an audit of what the
+shipped sprites really show before any replacement.
+
+Method: `python3 tools/pixelart.py grid` on `TilesetFloor.png` and `TilesetNature.png` (labels over the
+art, 4-6x), then a labelled contact sheet of every cell the floor sets and `PROP_ART` name.
+
+Found:
+- `meadow.dirt`, `trampled.dirt`, `throne.grass`, `throne.dirt` and `island.dirt` named cells from the
+  pack's **pool blocks**: pale cyan with a white blob rim, or orange with a white rim. Tiled at 80 px
+  they read as sky with clouds, which is the report. `island.stone` was the same cyan block.
+- `STONE` named cells with a carved ring or cross, so the throne hall and the iron gate tiled into a
+  repeating circle pattern.
+- `PROP_ART.rock` was a beige pebble cell and `bush` was the loose grey stone, so bushes looked like
+  stones and rocks looked like sand piles. `pillar` was cropped from the middle of a rock field.
+- `ship.grass`/`dirt` named cells with a grass edge or a grey field mark, so the deck showed green
+  splodges and farm symbols.
+
+Fixed inside the packs already on hand, no new download:
+- `SOIL` (new): plain brown tilled earth, (6,8) (7,8) (5,9) (9,9) — meadow, trampled, throne, island dirt.
+- `STONE`: plain brown granite, (14,16) (15,16) (16,16) (17,16) (16,15) — meadow, trampled, ship stone.
+- `MARBLE` (new): pale marble, (5,16) (6,16) (7,16) (6,15) — throne and island stone that stands up.
+- `throne.grass` is granite flags; its dirt keeps the blue carpet the renderer already draws.
+- `ship.grass`/`dirt` are the two clean board cells (12,8) (1,8) with ridges and peg holes.
+- `rock` is now the loose grey stone (240,272), `bush` the green shrub (16,128), `pillar` the tall
+  mossy rock (336,224,48,48). The `banner` rect is never drawn: `drawProp` draws the red flag sprite.
+
+Checked by eye at 1024x900 on stages 2-6, 9 and 11: no cyan pool or white cloud rim anywhere, the
+butterfly-paving pattern is gone, the deck is uniform brown board, no console errors.
+
+Checks: `tsc`, build, credits audit clean (56 assets), SIM OK, `edge-check` 0 console errors. Cache
+bumped to `kc-v35`.
+
+Next: the owner's call on whether stone should stay brown or move to the pack's pale marble.

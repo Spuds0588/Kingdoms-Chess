@@ -24,7 +24,7 @@ export interface ViewState {
   telegraph: Coord[] | null;
   dim: number;
   /** What the hovered move would do to the enemy under it. */
-  previewHit: { x: number; y: number; dmg: number; lethal: boolean } | null;
+  previewHit: { x: number; y: number; dmg: number; lethal: boolean; push: Coord[] } | null;
   /** Enemy units that could hit the square the move ends on. */
   threats: number[];
 }
@@ -111,6 +111,8 @@ export class Renderer {
   private neonStep = 0;
   /** The mode and board size the framing was last chosen for. */
   private frameKey = '';
+  /** The attract demo: a wider frame with no turn band and no minimap, because nobody plays it. */
+  private demoFrame = false;
   /** The bottom edge of the field in screen px: a piece rising in is clipped there, from the ground. */
   private boardBottomY = 0;
   /** Ground the army has opened: fog never returns to it. */
@@ -162,15 +164,17 @@ export class Renderer {
       this.cellH = Math.round(this.cellW / 1.2);
     } else {
       // The field stays zoomed in. A phone starts closer, so a piece is a finger wide.
-      const z = Math.round(Math.min(this.w, this.h) / (phone ? 6 : 9) / 8) * 8;
-      this.cellW = this.cellH = clamp(z, 56, 88);
+      const z = this.demoFrame
+        ? Math.round(Math.min(this.w, this.h) / 13 / 8) * 8
+        : Math.round(Math.min(this.w, this.h) / (phone ? 6 : 9) / 8) * 8;
+      this.cellW = this.cellH = this.demoFrame ? clamp(z, 40, 72) : clamp(z, 56, 88);
     }
     // A pinch scales whatever the screen picked, on the board and on the field alike.
     this.cellW = clamp(Math.round(this.cellW * this.zoom), 28, 160);
     this.cellH = clamp(Math.round(this.cellH * this.zoom), 28, 160);
     this.cell = this.cellH;
     // The field keeps a clear strip at the bottom for the turn buttons, so no piece sits under them.
-    this.band = chess ? 0 : Math.min(124, Math.round(this.h * 0.17));
+    this.band = chess || this.demoFrame ? 0 : Math.min(124, Math.round(this.h * 0.17));
     // A new stage frames the army once its own cell size and band are known. The reset that starts a
     // stage runs before this, still holding the chess board's geometry, and that framing put the back
     // rank under the turn buttons. A pinch is not a new stage, so it never re-frames.
@@ -202,6 +206,14 @@ export class Renderer {
     this.ox = overX ? this.camX : (this.w - bw) / 2;
     // The boring board rides high, so its file labels stay clear of the turn buttons at the bottom right.
     this.oy = overY ? this.camY : (vh - bh) / 2 - (chess ? 26 : 0);
+    // The HUD follows the field, not the window: on a wide screen the tools, the steps, the turn
+    // buttons and the minimap stay by the board instead of drifting out to the screen edges. The
+    // boring chess board keeps the plain screen edges, because its file labels run under the strip.
+    const root = document.documentElement.style;
+    const fieldLeft = chess ? '0px' : `${Math.max(0, Math.round(this.ox))}px`;
+    const fieldRight = chess ? '0px' : `${Math.max(0, Math.round(this.w - this.ox - bw))}px`;
+    if (root.getPropertyValue('--field-left') !== fieldLeft) root.setProperty('--field-left', fieldLeft);
+    if (root.getPropertyValue('--field-right') !== fieldRight) root.setProperty('--field-right', fieldRight);
 
     // The crack never moves the camera: the board changes, the framing does not.
   }
@@ -312,6 +324,16 @@ export class Renderer {
   /** How long a piece has been popping in, in ms, or undefined once it has settled. */
   spawnAge(id: number): number | undefined {
     return this.spawns.get(id);
+  }
+
+  /**
+   * The attract demo shows the fight as a window on the game: wider framing, no band for the turn
+   * buttons and no minimap. Call `reset` after, so the new cell size frames the board.
+   */
+  setDemoFrame(on: boolean): void {
+    if (this.demoFrame === on) return;
+    this.demoFrame = on;
+    this.frameKey = '';
   }
 
   /** The minimap box in CSS px, so the HUD can be checked for overlap. */
@@ -865,7 +887,7 @@ export class Renderer {
     }
 
     // The minimap draws last and always on top, so it reads the same over every piece.
-    this.drawMinimap(world);
+    if (!this.demoFrame) this.drawMinimap(world);
   }
 
   /**
@@ -931,7 +953,8 @@ export class Renderer {
     // A wide screen has room for the map at the bottom left, over the clear strip. A narrow one does
     // not, and the bottom of the field is where your army stands: it goes under the menu instead.
     const narrow = this.w < 700;
-    const x0 = narrow ? this.w - 14 - bw : 14;
+    // It sits at the field's own left edge, so on a wide screen it stays by the board.
+    const x0 = narrow ? this.w - 14 - bw : clamp(Math.round(this.ox) + 14, 14, this.w - 14 - bw);
     const y0 = narrow ? 78 : this.h - this.band - 32 - bh;
     this.mini = { x: x0 - 5, y: y0 - 5, w: bw + 10, h: bh + 10 };
     ctx.save();
@@ -1012,14 +1035,14 @@ export class Renderer {
       return;
     }
     const set = FLOOR_ART[floor];
-    // Sea: open water cells only, and the foam steps between them, so the sea is always moving.
+    // Sea: SciGho's Water+ open water. One seamless cell, scrolled a pixel at a time, so the whole
+    // sea moves as one tide and no tile ever shows a seam.
     if (t.terrain === 'water') {
-      const [wc, wr] = set.water[(s + Math.floor(now / 480)) % set.water.length];
-      if (IMG.floorTiles) {
-        ctx.drawImage(IMG.floorTiles, wc * 16, wr * 16, 16, 16, px, py, c, c);
-        // The pack's water is a pale sky blue. A cold wash over it reads as sea, not as cloud.
-        ctx.fillStyle = 'rgba(18,72,108,0.5)';
-        ctx.fillRect(px, py, c, c);
+      if (IMG.water) {
+        const step = c / 16;
+        const shift = Math.floor(now / 150) % 16;
+        ctx.drawImage(IMG.water, 0, 0, 16, 16 - shift, px, py + shift * step, c, (16 - shift) * step);
+        if (shift) ctx.drawImage(IMG.water, 0, 16 - shift, 16, shift, px, py, c, shift * step);
       } else {
         ctx.fillStyle = world.def.ground;
         ctx.fillRect(px, py, c, c);
@@ -1180,7 +1203,15 @@ export class Renderer {
       else this.drawDamage(cx, cy + c * 0.34, dmg);
     }
     const hit = view.previewHit;
-    if (hit) box(hit.x, hit.y, 'rgba(214,74,60,0.9)', 3);
+    if (hit) {
+      box(hit.x, hit.y, 'rgba(214,74,60,0.9)', 3);
+      // A charge that ends on the piece pushes it: show the road it takes and name the push.
+      if (hit.push.length) {
+        for (const p of hit.push) box(p.x, p.y, 'rgba(232,224,205,0.55)', 2);
+        const end = hit.push[hit.push.length - 1];
+        this.drawCostTag(this.sx(end.x + 0.5), this.sy(end.y) - 4, 'PUSH');
+      }
+    }
 
     // A move that walks more than one step spends more than one action. Say the price up front.
     const pick = this.picked(view);
@@ -1273,7 +1304,9 @@ export class Renderer {
     // is never a sprite that blinks into place.
     const sp = this.spawns.get(u.id);
     const rise = sp === undefined ? 0 : (1 - Math.min(1, sp / 520)) * this.cell;
-    const foot = this.sy(p.y + 1) - this.cell * 0.06 + dy + rise;
+    // A knight hops along its road, so a piece it jumps reads as a jump, not a slide over it.
+    const hop = a && u.kind === 'knight' ? Math.sin((a.t / a.dur) * Math.PI) * this.cell * 0.5 : 0;
+    const foot = this.sy(p.y + 1) - this.cell * 0.06 + dy + rise - hop;
     const bob = a ? 0 : Math.sin(now * 0.004 + u.id * 1.7) * this.cell * 0.014;
     const size = this.cell * 1.05;
     ctx.globalAlpha = sp === undefined ? 1 : Math.min(1, 0.2 + sp / 160);

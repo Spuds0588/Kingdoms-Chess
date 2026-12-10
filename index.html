@@ -8,8 +8,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <link rel="icon" href="./icons/icon-192.png" sizes="192x192" />
-    <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png" />
     <link rel="stylesheet" href="/styles.css" />
     <title>Kingdoms Chess</title>
   </head>
@@ -49,7 +50,10 @@
     <!-- title -->
     <section id="screen-title" class="screen active">
       <div class="panel boring-panel">
-        <h1 class="title-word">KINGDOMS<br />CHESS</h1>
+        <div class="title-lockup">
+          <img class="title-rook" src="./sprites/ui/rook-title.png" alt="" width="36" height="44" />
+          <h1 class="title-word">KINGDOMS<br />CHESS</h1>
+        </div>
         <div class="title-actions">
           <button id="btn-new" class="btn">NEW GAME</button>
           <button id="btn-continue" class="btn" style="display: none">CONTINUE</button>
@@ -133,6 +137,8 @@
             <a href="https://pixel-boy.itch.io/ninja-adventure-asset-pack" target="_blank" rel="noopener">pixel-boy.itch.io/ninja-adventure-asset-pack</a></p>
           <p><strong>Chess pieces and board</strong> — FromEarthDev<br />
             <a href="https://fromearthdev.itch.io/chess" target="_blank" rel="noopener">fromearthdev.itch.io/chess</a></p>
+          <p><strong>Sea water tile</strong> — SciGho · CC BY 4.0<br />
+            <a href="https://ninjikin.itch.io/water" target="_blank" rel="noopener">ninjikin.itch.io/water</a></p>
           <p><strong>Stage music</strong> — <span id="music-stage">Chiptune Adventures</span></p>
           <p><strong>Menu music</strong> — <span id="music-menu">Ninja Adventure</span></p>
           <p><strong>Pixel fonts</strong> — Press Start 2P by CodeMan38, Silkscreen by Jason Kottke · SIL OFL 1.1<br />

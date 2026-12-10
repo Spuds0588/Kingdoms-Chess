@@ -4,6 +4,9 @@
 
 **[▶ PLAY NOW](https://spuds0588.github.io/Kingdoms-Chess/)** — opens the game in your browser.
 
+**[▶ WATCH IT PLAY](https://spuds0588.github.io/Kingdoms-Chess/?demo=1)** — no menu: a stage from
+board 2 on plays itself. Add `?demo=1` to any URL, or iframe it, to show the game running.
+
 A turn-based tactics roguelike that begins as a familiar chess program and escalates, stage by stage,
 into a terrain-warping, rule-breaking army skirmish.
 

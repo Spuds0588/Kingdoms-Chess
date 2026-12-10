@@ -175,11 +175,13 @@ export const FLOOR_ART: Record<Exclude<FloorName, 'grid'>, FloorSet> = {
     dirt: SOIL,
     stone: MARBLE,
   },
-  // The salt kingdom: beach grass, a sandy track, pale stone piers and cold sea.
+  // The salt kingdom: beach grass, a sandy track, granite piers and cold sea. The pale stone list
+  // below is the pack's snow block, not marble: on a salt island it tiles into a white band with snow
+  // lumps on it, so the shore is granite instead.
   island: {
     grass: [[1, 12], [2, 12], [3, 12], [4, 12], [0, 12]],
     dirt: SOIL,
-    stone: MARBLE,
+    stone: STONE,
     road: true,
   },
   // The iron fleet: a deck of ridged brown boards with peg holes. Both ground lists name the same two

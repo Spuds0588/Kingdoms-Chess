@@ -206,12 +206,9 @@ function relicIcon(kind: PieceKind, h: number, cls = 'relic-icon'): HTMLCanvasEl
 }
 
 function showRelicChoice(): void {
-  const pool = RELICS.filter((r) => !relics.includes(r.id)).sort(() => Math.random() - 0.5).slice(0, 3);
-  // Every relic already taken: there is nothing to pick, so go straight to the map.
-  if (pool.length === 0) {
-    showMap();
-    return;
-  }
+  // Relics stack, so every stage offers three picks from the whole set: a repeat is a real upgrade,
+  // and the army can never run out of choices.
+  const pool = [...RELICS].sort(() => Math.random() - 0.5).slice(0, 3);
   phase = 'relic';
   setBodyMode(false);
   const wrap = $('relic-cards');
@@ -496,11 +493,24 @@ function updateHud(): void {
   const row = $('hud-relics');
   row.hidden = relics.length === 0;
   row.innerHTML = '';
-  for (const id of relics) {
+  // One chip a relic, with a count when it stacks: ten of one relic still reads as one chip.
+  const counts = new Map<string, number>();
+  for (const id of relics) counts.set(id, (counts.get(id) ?? 0) + 1);
+  for (const [id, n] of counts) {
     const r = RELICS.find((x) => x.id === id);
     if (!r) continue;
     const chip = relicIcon(r.sprite, 20, 'relic-chip');
-    chip.title = r.name;
+    chip.title = n > 1 ? `${r.name} x${n}` : r.name;
+    if (n > 1) {
+      const tag = document.createElement('b');
+      tag.className = 'relic-count';
+      tag.textContent = String(n);
+      const wrap = document.createElement('span');
+      wrap.className = 'relic-stack';
+      wrap.append(chip, tag);
+      row.appendChild(wrap);
+      continue;
+    }
     row.appendChild(chip);
   }
 

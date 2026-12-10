@@ -38,20 +38,23 @@ export const recruits = (state: GameState): { kind: PieceKind; n: number }[] =>
 const byId = new Map(RELICS.map((r) => [r.id, r]));
 export const relic = (id: string): Relic => byId.get(id as RelicId) ?? RELICS[0];
 
+/** How many copies of one relic the army holds. Relics stack, so ten of one is a real build. */
+export const held = (state: GameState, id: RelicId): number => state.relics.filter((r) => r === id).length;
+
 /** Stage-start hooks. Kept as plain functions: a hook pipeline with six relics is over-engineering. */
 export function relicStats(state: GameState, kind: PieceKind, side: Side): { hp: number; atk: number } {
   return {
     // Relics are the player's: the black army never gains from them.
     hp:
-      (state.relics.includes('banner') && side === 'white' ? 1 : 0) +
+      (side === 'white' ? held(state, 'banner') : 0) +
       // Your King toughens with the campaign: the enemy Kings grow to 44 HP, so 12 does not last a run.
       (kind === 'king' && side === 'white' ? Math.max(0, state.stage - 1) * 2 : 0),
     atk:
-      (state.relics.includes('whetstone') && (kind === 'knight' || kind === 'bishop') && side === 'white' ? 1 : 0) +
-      (state.relics.includes('thorns') && kind === 'king' && side === 'white' ? 2 : 0),
+      (state.relics.includes('whetstone') && (kind === 'knight' || kind === 'bishop') && side === 'white' ? held(state, 'whetstone') : 0) +
+      (kind === 'king' && side === 'white' ? held(state, 'thorns') * 2 : 0),
   };
 }
 
-export const extraActions = (state: GameState): number => (state.relics.includes('boots') ? 1 : 0);
-export const guardKnockback = (state: GameState): boolean => state.relics.includes('bash');
+export const extraActions = (state: GameState): number => held(state, 'boots');
+export const guardKnockback = (state: GameState): boolean => held(state, 'bash') > 0;
 

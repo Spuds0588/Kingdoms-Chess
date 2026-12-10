@@ -33,7 +33,8 @@ export function chooseAction(world: World): ActionIntent | null {
   // enemy clears the field with it, so lords stay behind the soldiers and off any square the foe
   // can hit.
   const timid = (u: Unit, x: number, y: number): number => {
-    if (lone || (u.kind !== 'queen' && u.kind !== 'king')) return 0;
+    // No soldiers left means no line to hide behind: the lords hunt, or the board never ends.
+    if (lone || !soldiers.length || (u.kind !== 'queen' && u.kind !== 'king')) return 0;
     let near = Infinity;
     for (const s of soldiers) near = Math.min(near, Math.hypot(s.x - x, s.y - y));
     const behind = near > 3 ? (near - 3) * 6 : 0;

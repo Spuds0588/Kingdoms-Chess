@@ -1,4 +1,4 @@
-import { BISHOP_DIRS, KING_DIRS, KNIGHT_STEPS, KNOCKBACK, LINE_ACTION_CAP, LORD_ACTIONS, PIECES, ROOK_DIRS, SLIDE_RANGE } from './pieces';
+import { BISHOP_DIRS, KING_DIRS, KING_STEPS, KNIGHT_STEPS, KNOCKBACK, LINE_ACTION_CAP, LORD_ACTIONS, PIECES, ROOK_DIRS, SLIDE_RANGE } from './pieces';
 import { extraActions, guardKnockback, recruits, relicStats } from './relics';
 import { rng } from './rng';
 import { STAGES, terrainFor, type StageDef } from './stages';
@@ -37,8 +37,9 @@ export class World {
       tiles,
       units: [],
       turn: 'white',
-      actions: def.mode === 'chess' ? 1 : def.actions + (relics.includes('boots') ? 1 : 0),
+      actions: def.mode === 'chess' ? 1 : def.actions + relics.filter((r) => r === 'boots').length,
       lordUsed: {},
+      walked: {},
       turnNo: 1,
       playerMoves: 0,
       relics,
@@ -342,6 +343,18 @@ export class World {
         if (out.some((o) => o.to.x === x && o.to.y === y)) continue;
         out.push({ unitId: u.id, to: { x, y }, path: [], targetKind: 'enemy', attackOnly: true });
       }
+      // The rogue court hacks the grid: on its board a black foot soldier strikes two tiles away.
+      // Only the enemy has the skill, so the player meets a wall of daemons, not untouchable ones.
+      if (this.def.glitch && u.side === 'black' && u.kind === 'pawn') {
+        for (let dx = -2; dx <= 2; dx++) {
+          for (let dy = -2; dy <= 2; dy++) {
+            if (Math.max(Math.abs(dx), Math.abs(dy)) !== 2) continue;
+            const occ = this.occupied(u.x + dx, u.y + dy);
+            if (!occ || occ.side === u.side) continue;
+            out.push({ unitId: u.id, to: { x: occ.x, y: occ.y }, path: [], targetKind: 'enemy', attackOnly: true });
+          }
+        }
+      }
     }
     return out;
   }
@@ -354,9 +367,14 @@ export class World {
     const u = this.unit(unitId);
     if (!u || !u.alive || this.state.status !== 'playing') return [];
     const first = this.singleMoves(u);
-    const budget = Math.min(this.actionsLeft(u.id), 3);
+    // A king walks two tiles a turn at most, even with a third action left: a slower king can be run
+    // down, and a caught king is the whole game. He may still strike with every action from where he
+    // stands, so the cap is on the road, not on the blows.
+    const left = u.kind === 'king' ? Math.max(0, KING_STEPS - (this.state.walked[u.id] ?? 0)) : 3;
+    const budget = Math.min(this.actionsLeft(u.id), left);
     // Line pieces already reach across the field in one action. The short walkers stack steps.
     const stacks = u.kind === 'pawn' || u.kind === 'king' || u.kind === 'knight';
+    if (budget < 1) return first.filter((o) => o.targetKind === 'enemy');
     if (budget < 2 || !stacks) return first;
     const best = new Map<string, MoveOption>();
     for (const o of first) best.set(key(o.to.x, o.to.y), o);
@@ -430,6 +448,7 @@ export class World {
 
     // The body walks the road first, so a blow lands when the piece arrives, not before.
     const walkPath = target ? opt.path.slice(0, -1) : opt.path;
+    if (st.mode === 'kingdoms' && u.kind === 'king') st.walked[u.id] = (st.walked[u.id] ?? 0) + walkPath.length;
     let moveEmitted = false;
     const emitMove = (path: Coord[]): void => {
       if (moveEmitted || !path.length) return;
@@ -710,6 +729,7 @@ export class World {
     if (st.mode === 'chess' && st.playerMoves >= (this.def.revealAfter ?? 4)) this.enterKingdoms(events);
     st.turn = st.turn === 'white' ? 'black' : 'white';
     st.lordUsed = {};
+    st.walked = {};
     for (const u of st.units) u.guardSpent = false;
     st.turnNo++;
     st.actions = this.actionsFor(st.turn);

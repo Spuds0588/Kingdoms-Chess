@@ -1,4 +1,4 @@
-import type { PieceKind, PropKind } from '../sim/types';
+import type { FloorName, PieceKind, PropKind } from '../sim/types';
 
 const BASE = import.meta.env.BASE_URL;
 
@@ -13,7 +13,6 @@ const FILES = {
   nature: 'sprites/tiles/TilesetNature.png',
   floorTiles: 'sprites/tiles/TilesetFloor.png',
   spikes: 'sprites/tiles/spikes.png',
-  floorStone: 'sprites/tiles/floor-stone.png',
   floorCarpet: 'sprites/tiles/floor-carpet.png',
   flagRed: 'sprites/props/flag-red.png',
   flagBlack: 'sprites/props/flag-black.png',
@@ -96,13 +95,17 @@ export type FloorSet = {
   /** A floor with grass beside its track names the turned pieces. A solid floor has none. */
   road?: RoadSet;
 };
-const WATER: [number, number][] = [[0, 22], [1, 22], [4, 22], [5, 22], [8, 22], [9, 22]];
+// Open sea with a little foam: the low-foam cells only, so no tile is half white. The foam moves
+// between them on a timer, which is what makes the sea move.
+const WATER: [number, number][] = [[5, 22], [6, 22], [8, 22], [9, 22], [5, 23], [8, 25]];
+// Grey stone from the pack's own block: every cell is mottled, so no floor is a flat colour.
+const STONE: [number, number][] = [[11, 16], [13, 15], [16, 17], [18, 14], [19, 16]];
 
-export const FLOOR_ART: Record<'meadow' | 'trampled' | 'throne' | 'island' | 'ship', FloorSet> = {
+export const FLOOR_ART: Record<Exclude<FloorName, 'grid'>, FloorSet> = {
   meadow: {
     grass: [[0, 12], [1, 12], [2, 12], [3, 12], [4, 12]],
     dirt: [[1, 9], [3, 9], [5, 10], [7, 10]],
-    stone: [[1, 23], [3, 23], [5, 24], [7, 23]],
+    stone: STONE,
     water: WATER,
     // The track block: columns 0-3 by left/right join, rows 7-10 by top/bottom join.
     road: { col: 0, row: 7 },
@@ -110,13 +113,13 @@ export const FLOOR_ART: Record<'meadow' | 'trampled' | 'throne' | 'island' | 'sh
   trampled: {
     grass: [[11, 12], [12, 12], [13, 12], [14, 12], [15, 12]],
     dirt: [[12, 23], [14, 23], [16, 23], [18, 23]],
-    stone: [[1, 23], [3, 23], [5, 24], [7, 23]],
+    stone: STONE,
     water: WATER,
   },
   throne: {
     grass: [[1, 23], [3, 23], [5, 24], [7, 23]],
     dirt: [[12, 23], [14, 23], [16, 23], [18, 23]],
-    stone: [[1, 23], [3, 23], [5, 24], [7, 23]],
+    stone: STONE,
     water: WATER,
   },
   // The salt kingdom: beach grass, a sandy track, pale stone piers and cold sea.
@@ -131,7 +134,7 @@ export const FLOOR_ART: Record<'meadow' | 'trampled' | 'throne' | 'island' | 'sh
   ship: {
     grass: [[12, 8], [1, 8], [11, 11], [0, 11], [1, 11]],
     dirt: [[14, 11], [12, 11], [12, 8], [1, 8]],
-    stone: [[1, 23], [3, 23], [5, 24], [7, 23]],
+    stone: STONE,
     water: WATER,
   },
 };

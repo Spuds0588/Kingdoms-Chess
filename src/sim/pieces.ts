@@ -22,6 +22,9 @@ export const SLIDE_RANGE: Record<string, number> = { rook: 5, bishop: 4, queen: 
 /** A queen or a king may act three times in one turn. Every other piece is limited by the turn. */
 export const LORD_ACTIONS = 3;
 
+/** A king walks at most two tiles a turn, so a fleeing king can always be caught. */
+export const KING_STEPS = 2;
+
 /** A rook or a bishop may act twice a turn at most, even when the turn offers three actions. */
 export const LINE_ACTION_CAP = 2;
 

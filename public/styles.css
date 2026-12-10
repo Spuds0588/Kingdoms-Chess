@@ -898,6 +898,26 @@ body.boring .btn-end:disabled {
   opacity: 0.95;
 }
 
+/* A relic held more than once shows how many, so a stack is never a mystery. */
+.relic-stack {
+  position: relative;
+  display: inline-flex;
+}
+
+.relic-count {
+  position: absolute;
+  right: -4px;
+  bottom: -2px;
+  min-width: 12px;
+  padding: 0 2px;
+  font: 700 9px ui-monospace, monospace;
+  line-height: 12px;
+  text-align: center;
+  color: #14110c;
+  background: #e0b34c;
+  border-radius: 6px;
+}
+
 /* Steps: the turn's actions and the picked piece's own, in plain black and white, at the bottom. */
 .hud-steps {
   position: static;

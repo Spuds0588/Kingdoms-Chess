@@ -1,4 +1,17 @@
-import { BOARD, FLOOR_ART, IMG, PIECE_ART, PROP_ART, chessKey, type AssetKey, type RoadSet } from './assets';
+import { BOARD, CHESS_FRAME, FLOOR_ART, IMG, PIECE_ART, PROP_ART, chessKey, type AssetKey, type RoadSet } from './assets';
+
+/**
+ * A neon colour for one step of the cycle: bright, full saturation, a step every 30 degrees. Step 0
+ * is cyan, the rogue court's own colour, so the light starts where the court's badge is.
+ */
+const neonRgb = (step: number): [number, number, number] => {
+  const h = ((180 + step * 30) % 360) / 30;
+  const f = (n: number): number => {
+    const k = (n + h) % 12;
+    return Math.round(255 * (0.5 - 0.5 * Math.max(-1, Math.min(k - 3, 9 - k, 1))));
+  };
+  return [f(0), f(8), f(4)];
+};
 import { key, type Coord, type MoveOption, type PieceKind, type Side, type SimEvent, type Unit } from '../sim/types';
 import type { World } from '../sim/world';
 
@@ -92,6 +105,10 @@ export class Renderer {
   private rowDy = 0;
   /** Enemy courts that are not black: the white art, tinted once per kingdom and kept. */
   private tints = new Map<string, HTMLCanvasElement>();
+  /** The rogue court's neon wireframes: one canvas per piece and step of the colour cycle. */
+  private neon = new Map<PieceKind, HTMLCanvasElement[]>();
+  /** Which step of the colour cycle is lit now. */
+  private neonStep = 0;
   /** The bottom edge of the field in screen px: a piece rising in is clipped there, from the ground. */
   private boardBottomY = 0;
   /** Ground the army has opened: fog never returns to it. */
@@ -466,6 +483,8 @@ export class Renderer {
 
   draw(world: World, view: ViewState, now: number): void {
     const ctx = this.ctx;
+    // The rogue court cycles its colour: one step of twelve every 130 ms, so the light rolls round.
+    this.neonStep = Math.floor(now / 130) % 12;
     // The field exists in the sim a beat before the view shows it: the crack has begun, so the
     // camera stops where it stands and never drifts while the board fades away and the field in.
     if (world.state.mode === 'kingdoms' && view.visualMode === 'chess' && !this.crackHold) {
@@ -613,12 +632,83 @@ export class Renderer {
   }
 
   /**
+   * The rogue court is a neon wireframe: the dark strokes of the white art are kept and lit, and the
+   * body is left clear so the grid shows through. Twelve copies, one a step of the colour cycle, are
+   * built in one pass when the board first asks for them.
+   */
+  private buildNeon(): void {
+    if (this.neon.size) return;
+    const steps = 12;
+    for (const kind of Object.keys(CHESS_FRAME) as PieceKind[]) {
+      const img = IMG[chessKey(kind)];
+      if (!img) continue;
+      const w = 48;
+      const h = img.height;
+      const src = document.createElement('canvas');
+      src.width = w;
+      src.height = h;
+      const sg = src.getContext('2d');
+      if (!sg) continue;
+      sg.imageSmoothingEnabled = false;
+      sg.drawImage(img, 0, 0, w, h, 0, 0, w, h);
+      const px = sg.getImageData(0, 0, w, h).data;
+      const stroke = new Uint8Array(w * h);
+      const ring = new Uint8Array(w * h);
+      const halo = new Uint8Array(w * h);
+      for (let i = 0; i < w * h; i++) {
+        if (px[i * 4 + 3] < 40) continue;
+        const lum = px[i * 4] * 0.3 + px[i * 4 + 1] * 0.59 + px[i * 4 + 2] * 0.11;
+        if (lum < 120) stroke[i] = 1;
+      }
+      // One ring thickens the stroke so it reads at a phone tile size; the next is the glow.
+      const grow = (from: Uint8Array, into: Uint8Array): void => {
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const i = y * w + x;
+            if (from[i]) continue;
+            const edge = (x > 0 && from[i - 1]) || (x < w - 1 && from[i + 1]) || (y > 0 && from[i - w]) || (y < h - 1 && from[i + w]);
+            if (edge) into[i] = 1;
+          }
+        }
+      };
+      grow(stroke, ring);
+      grow(ring, halo);
+      const frames: HTMLCanvasElement[] = [];
+      for (let s = 0; s < steps; s++) {
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        const g = c.getContext('2d');
+        if (!g) continue;
+        const data = g.createImageData(w, h);
+        const [r, gr, b] = neonRgb(s);
+        for (let i = 0; i < w * h; i++) {
+          const lit = stroke[i] ? 255 : ring[i] ? 235 : halo[i] ? 80 : 0;
+          if (!lit) continue;
+          data.data[i * 4] = r;
+          data.data[i * 4 + 1] = gr;
+          data.data[i * 4 + 2] = b;
+          data.data[i * 4 + 3] = lit;
+        }
+        g.putImageData(data, 0, 0);
+        frames.push(c);
+      }
+      this.neon.set(kind, frames);
+    }
+  }
+
+  /**
    * The sprite for a piece. White is the white frame, black is the black frame, and a court with its
    * own colour is the white frame multiplied by that colour, alpha kept.
    */
-  private art(kind: PieceKind, side: Side, color?: string): { img: CanvasImageSource; x: number } | null {
+  private art(kind: PieceKind, side: Side, color?: string, neon = false): { img: CanvasImageSource; x: number } | null {
     const img = IMG[chessKey(kind)];
     if (!img) return null;
+    if (neon && side !== 'white') {
+      this.buildNeon();
+      const frames = this.neon.get(kind);
+      if (frames?.length) return { img: frames[this.neonStep % frames.length], x: 0 };
+    }
     if (side === 'white' || !color) return { img, x: side === 'white' ? 0 : 48 };
     const k = `${kind}|${color}`;
     let c = this.tints.get(k);
@@ -655,9 +745,9 @@ export class Renderer {
   }
 
   /** Draws the measured art box, centred on the square and standing on its bottom edge. */
-  private drawChessPiece(u: Unit, selected: boolean, now: number, color?: string): void {
+  private drawChessPiece(u: Unit, selected: boolean, now: number, color?: string, neon = false): void {
     const ctx = this.ctx;
-    const sprite = this.art(u.kind, u.side, color);
+    const sprite = this.art(u.kind, u.side, color, neon);
     if (!sprite) return;
     const art = PIECE_ART[u.kind];
     const lift = selected ? Math.sin(now * 0.006) * 3 + 5 : 0;
@@ -689,9 +779,9 @@ export class Renderer {
     // while they wait, so they can lift away from your army as the rows open.
     const ins = this.insertRows(world);
     const rowDy = this.rowDy;
-    for (let y = ins; y < h; y++) for (let x = 0; x < w; x++) this.drawTile(world, x, y, 0);
+    for (let y = ins; y < h; y++) for (let x = 0; x < w; x++) this.drawTile(world, x, y, 0, now);
     if (ins > 0) {
-      for (let y = 0; y < ins; y++) for (let x = 0; x < w; x++) this.drawTile(world, x, y, rowDy);
+      for (let y = 0; y < ins; y++) for (let x = 0; x < w; x++) this.drawTile(world, x, y, rowDy, now);
       // The new ground is lit while it comes in, so the rows that were inserted can be seen.
       const lit = 0.16 * (1 - this.revealRows());
       if (lit > 0.01) {
@@ -743,7 +833,7 @@ export class Renderer {
       const u = it.unit;
       if (!u) continue;
       const looked = u.id === view.selected || (!!view.hover && view.hover.x === u.x && view.hover.y === u.y);
-      this.drawUnit(u, now, looked, u.y < ins ? rowDy : 0, court);
+      this.drawUnit(u, now, looked, u.y < ins ? rowDy : 0, court, !!world.def.glitch);
     }
 
     this.drawThreats(world, view, fogged ? this.explored : null, now);
@@ -755,7 +845,7 @@ export class Renderer {
       const ctx2 = this.ctx;
       const a = 1 - g.t / 620;
       ctx2.globalAlpha = Math.max(0, a);
-      const sprite = this.art(g.kind, g.side, court);
+      const sprite = this.art(g.kind, g.side, court, !!world.def.glitch);
       const art = PIECE_ART[g.kind];
       const hgt = this.cell * 1.05;
       const wid = (hgt * art.w) / art.h;
@@ -895,7 +985,7 @@ export class Renderer {
     this.drawSprite('markSkull', cx, cy, s, alpha);
   }
 
-  private drawTile(world: World, x: number, y: number, dy: number): void {
+  private drawTile(world: World, x: number, y: number, dy: number, now: number): void {
     const ctx = this.ctx;
     const t = world.tile(x, y);
     if (!t) return;
@@ -904,26 +994,35 @@ export class Renderer {
     const c = this.cell;
 
     const s = t.seed;
-    const set = FLOOR_ART[world.def.floor ?? 'meadow'];
-    // Sea: the water cells of the floor sheet. Water never carries a piece, so it is drawn flat.
+    const floor = world.def.floor ?? 'meadow';
+    // The rogue board: cyberspace, drawn from code, so every tile still carries a texture.
+    if (floor === 'grid') {
+      this.drawGrid(x, y, px, py, now, t.terrain === 'water' || t.terrain === 'void');
+      if (t.hazard === 'spikes' && IMG.spikes) ctx.drawImage(IMG.spikes, (s % 2) * 16, 0, 16, 16, px, py, c, c);
+      return;
+    }
+    const set = FLOOR_ART[floor];
+    // Sea: open water cells only, and the foam steps between them, so the sea is always moving.
     if (t.terrain === 'water') {
-      const [wc, wr] = set.water[s % set.water.length];
-      if (IMG.floorTiles) ctx.drawImage(IMG.floorTiles, wc * 16, wr * 16, 16, 16, px, py, c, c);
-      else {
+      const [wc, wr] = set.water[(s + Math.floor(now / 480)) % set.water.length];
+      if (IMG.floorTiles) {
+        ctx.drawImage(IMG.floorTiles, wc * 16, wr * 16, 16, 16, px, py, c, c);
+        // The pack's water is a pale sky blue. A cold wash over it reads as sea, not as cloud.
+        ctx.fillStyle = 'rgba(18,72,108,0.5)';
+        ctx.fillRect(px, py, c, c);
+      } else {
         ctx.fillStyle = world.def.ground;
         ctx.fillRect(px, py, c, c);
       }
       return;
     }
-    const stone = (t.terrain === 'stone' || (t.terrain === 'grass' && world.def.floor === 'throne')) && IMG.floorStone;
-    const carpet = t.terrain === 'dirt' && world.def.floor === 'throne' && IMG.floorCarpet;
-    if (stone || carpet) {
-      // Recoloured strips: grey flagstones for the gate and the hall, red carpet for the throne.
-      ctx.drawImage((stone ? IMG.floorStone : IMG.floorCarpet) as HTMLImageElement, (s % 5) * 16, 0, 16, 16, px, py, c, c);
+    const carpet = t.terrain === 'dirt' && floor === 'throne' && IMG.floorCarpet;
+    if (carpet) {
+      ctx.drawImage(IMG.floorCarpet, (s % 5) * 16, 0, 16, 16, px, py, c, c);
     } else if (t.terrain === 'dirt' && set.road) {
       this.drawRoad(world, x, y, px, py, set.road);
     } else {
-      const cells = t.terrain === 'dirt' ? set.dirt : set.grass;
+      const cells = t.terrain === 'dirt' ? set.dirt : t.terrain === 'stone' ? set.stone : set.grass;
       const [fc, fr] = cells[s % cells.length];
       if (IMG.floorTiles) ctx.drawImage(IMG.floorTiles, fc * 16, fr * 16, 16, 16, px, py, c, c);
       else {
@@ -935,6 +1034,18 @@ export class Renderer {
       const fx = (s % 2) * 16;
       ctx.drawImage(IMG.spikes, fx, 0, 16, 16, px, py, c, c);
     }
+  }
+
+  /** Cyberspace: a cold plate under a neon grid that pulses at a walking pace. */
+  private drawGrid(x: number, y: number, px: number, py: number, now: number, dead: boolean): void {
+    const ctx = this.ctx;
+    const c = this.cell;
+    ctx.fillStyle = dead ? '#03070c' : '#061a24';
+    ctx.fillRect(px, py, c, c);
+    const beat = 0.3 + 0.16 * Math.sin(now * 0.0022 + (x + y) * 0.8);
+    ctx.strokeStyle = dead ? `rgba(57,230,255,${beat * 0.4})` : `rgba(57,230,255,${beat})`;
+    ctx.lineWidth = Math.max(1, c * 0.035);
+    ctx.strokeRect(px + 0.5, py + 0.5, c - 1, c - 1);
   }
 
   /**
@@ -1142,7 +1253,7 @@ export class Renderer {
     return { x: from.x + (to.x - from.x) * f, y: from.y + (to.y - from.y) * f };
   }
 
-  private drawUnit(u: Unit, now: number, showHp: boolean, dy = 0, color?: string): void {
+  private drawUnit(u: Unit, now: number, showHp: boolean, dy = 0, color?: string, neon = false): void {
     const ctx = this.ctx;
     const a = this.anim.get(u.id);
     const p = a ? this.animPoint(a) : this.pos.get(u.id) ?? { x: u.x, y: u.y };
@@ -1158,7 +1269,7 @@ export class Renderer {
     ctx.globalAlpha = sp === undefined ? 1 : Math.min(1, 0.2 + sp / 160);
 
     // Every fighter on every board is still a chess piece. Only the colour of the court changes.
-    const sprite = this.art(u.kind, u.side, color);
+    const sprite = this.art(u.kind, u.side, color, neon);
     const art = PIECE_ART[u.kind];
     const lift = a ? Math.abs(Math.sin(a.t * 0.02)) * this.cell * 0.12 : 0;
     // A piece on its way in is clipped at the bottom of the field, so it comes up out of the ground.

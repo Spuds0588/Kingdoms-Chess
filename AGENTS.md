@@ -56,7 +56,8 @@ This is a low-memory development machine. Every task leaves the machine idle:
 - **The reveal is sacred.** Stage 1 reads as a plain, dry chess program for the first four player moves.
   Do not leak fantasy UI, HP bars, fog, hazards or field terrain before then.
 - **Every army is chess pieces.** White and black units use the chess pack sprites in every stage. Never
-  swap in overworld character sprites; the joke is that the pieces never stop being pieces. Every stage
+  swap in overworld character sprites; the joke is that the pieces never stop being pieces. A court may
+  field any mix of them. Every stage
   starts the player with the full complement: a line of eight pawns and a full back rank. The army is
   restored between stages and the dead walk back at the reveal, so stages never carry attrition.
 - **The field stays zoomed in.** One tile is about 80 CSS px on a desktop and 64 on a phone. The player
@@ -119,19 +120,40 @@ This is a low-memory development machine. Every task leaves the machine idle:
   that does not kill stops on the last free tile of its road, never on a piece. A queen or king holds
   with its own line, but it answers a direct threat: a foe beside it, or one that can strike it, is
   fair game. On the field a queen or a king acts three times in one turn, each time
-  moving or striking, and its three actions are its own: they do not spend the turn's actions. Every
+  moving or striking, and its three actions are its own: they do not spend the turn's actions. A
+  king also walks two tiles a turn at most (`KING_STEPS`): a slower king can be run down, and he may
+  still strike with all three actions from where he stands. Every
   other piece is limited by the turn's action count, and a rook or a bishop is capped at two actions
   even when the turn offers three: with three, a line piece clears the field by itself. The chess
   board keeps real chess rules and one action a turn for every piece; never mix the two.
+- **Every passage is two tiles wide.** No stage may have a one-tile ledge or a single square that
+  gates a pocket off: a piece must always walk through with room beside it. Sea channels are two to
+  four tiles wide and never one row deep; the sea walls are the map edge, never a lane the army can
+  be funnelled into. `simcheck` proves it for every stage: rows are the stage width, every land square
+  has two land neighbours, and no single square cuts the field in two. Floor tiles always carry a
+  pack texture; water animates between the pack's foam cells, washed cold so it reads as sea.
+- **The court is not a chess set after the first board.** Stage 1 is a real opening. From stage 2 the
+  enemy is a court: any mix of pieces that makes a good fight, with more foot soldiers the deeper the
+  run goes. The player keeps the full chess complement every stage. A new mix is data in `stages.ts`
+  (`foe()`), and the health cap in `world.ts` holds a black piece to its base health plus one.
+- **The last board is the rogue mind.** Stage 12 is cyberspace: the floor is a neon grid drawn from
+  code (`floor: 'grid'`), and it hacks: on that board a black foot soldier strikes two tiles away as
+  well as one (`glitch: true`). The player never gets the hack. The rogue court is drawn as a neon
+  wireframe: `buildNeon()` keeps only the dark strokes of the white art, thickens them one pixel,
+  adds a soft glow, leaves the body clear, and builds twelve copies once, one a step of the colour
+  cycle. The pieces cycle a hue every 130 ms through cyan, blue, violet, magenta, red, orange and
+  yellow. The other courts keep their painted colour; only a `glitch` board is neon.
 - **A dead King ends the run.** Defeat clears the save and offers NEW RUN from the first board. You keep
   crystals and stages only by winning.
 - **The board is generous.** The reveal restores the full white army and a fallen pawn returns beside the
   King every third turn. Do not add attrition without the owner's word.
-- **Relics are the shop.** Ten relics, three offered after each win: Iron Banner, Whetstone, Thorn
+- **Relics are the shop, and they stack.** Ten relics, three picked at random after each win: Iron Banner, Whetstone, Thorn
   Crown, Swift Boots, Spike Ward, Peasant Levy, Fortify Walls (+1 rook), Build Church (+1 bishop),
   Knight Training (+1 knight) and Build Barracks (+3 pawns). A recruit joins on the free ground
   behind the army at the start of every field stage, never on the first board, and never for the
-  black army. `RECRUITS` in `relics.ts` is the whole table; a new recruit is one row.
+  black army. A repeat pick stacks: two banners are +2 HP a piece, two pairs of boots are two extra
+  actions, two thorn crowns are +4 attack. Ten of one relic is a build, not a bug. `RECRUITS` in
+  `relics.ts` is the whole table; a new recruit is one row, and `held()` counts the copies.
 - **Fog is cloud and it never returns.** Fog starts in stage 2 and stays for the rest of the run,
   never on the first field. Explored ground stays explored for the whole stage, and an enemy that
   walks back over explored ground stays visible; sight is a 6-tile square around each white piece.

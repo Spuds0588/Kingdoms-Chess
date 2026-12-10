@@ -345,5 +345,29 @@
       board end sooner (more damage, fewer pieces, a shorter field)?
 - [ ] The first board is a full chess opening, and the simple AI loses it in about three runs of ten.
       Should the teaching board be gentler?
-- [ ] Ten relics cover ten of the eleven relic screens, so the last screen before the final board shows
-      nothing and skips. Should there be more relics, or should the last board offer coins instead?
+- [x] More relics are not needed: relics now stack, so every screen always offers three
+
+## Owner pass 16: stacking, wide water, a slow King, a rogue mind (done 2026-12-10)
+
+- [x] Relics stack: three random picks a win, repeats allowed, a repeat does its work again
+- [x] No one-tile gaps: every passage is two to four tiles wide; `simcheck` proves it on every stage
+- [x] A King walks two tiles a turn and still strikes three times; the queen keeps her three moves
+- [x] Every floor tile carries a pack texture; the blank grey stone strip is gone
+- [x] The sea uses open-water cells only, washed cold, with moving foam
+- [x] Stage 12 is THE ROGUE MIND: neon grid, cyan court, and a two-tile hack for its foot soldiers
+- [x] The rogue court is a neon wireframe: outline only, glowing, with the colour cycling through the
+      spectrum every 130 ms (twelve pre-built copies per piece, so nothing is recoloured per frame)
+- [x] Enemy courts are any mix from stage 2 on, with more pawns each board
+- [x] Lords hunt once their own soldiers are gone, so no board runs to turn 2000
+- [x] 12 of 14 headless campaigns clear all twelve boards, 0 stalls
+
+## Owner pass 16: open questions
+
+- [ ] A rogue foot soldier that strikes two tiles away: is one glitch skill enough, or should the court
+      also glitch (a short blink through a wall) for a real cyberspace feel?
+- [ ] Pawn waves: the owner wants groups of pieces that move as one unit and pick their own move at scale,
+      with turns playing fast but in order. Not built; it needs a design note before code.
+- [ ] With channels two to four tiles wide, is the water readable as sea on a phone, or does it need
+      rafts or portals on the widest channels?
+- [ ] A fresh stage 6 and stage 9 are lost by the simple AI in seven of eight runs with no relics. They
+      arrive with twenty-four relics in a real run, but is that too spiky?

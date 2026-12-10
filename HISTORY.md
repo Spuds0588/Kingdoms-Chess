@@ -1201,3 +1201,69 @@ clear walk down the middle, and the map shows the taken boards in gold with the 
 Learned: two headless Chrome crashes with `Connection closed` were the machine, not the game — a batch of
 old headless browsers was left behind by a crashed test run. Kill them with `pgrep -af headless` before a
 long run.
+
+## 2026-12-10 — pass 33: relics that stack, wide water, a slow King, and a rogue mind
+
+Goal: the owner's list. Relics may repeat, no one-tile gaps, a King who can be caught, a texture under
+every piece, an animated sea, a cyberspace last board, and enemy courts that are not chess sets.
+
+Changes:
+- **Relics stack.** Every win offers three random relics from all ten, repeats allowed, and a repeat does
+  its work again: `held()` counts the copies. Three banners are +3 HP a piece, two pairs of boots are two
+  extra actions, two thorn crowns are +4 attack. The empty-pool guard is gone with the problem.
+  The HUD shows one chip a relic with its count, so ten of one still reads as one chip.
+- **No one-tile gap anywhere.** Stages 5 to 12 are rebuilt from `sea()` and `ground()` rows: the sea is a
+  wall of two tiles or none at the map edge, and every channel through the field is two to four tiles wide.
+  The throne lost its one-tile lane behind the pillars. `simcheck` now proves for every stage that rows are
+  the stage width, every land square has two land neighbours, and no single square cuts the field in two.
+- **A King walks two tiles a turn.** `KING_STEPS` caps the road, not the blows: he still strikes with all
+  three actions. The queen keeps her three moves and her power.
+- **Every floor has a texture.** The stone floors were drawing a near-blank recolour strip; they now use
+  the pack's mottled stone block (`STONE` in `assets.ts`), and the pale half-white cells are gone from the
+  ground lists. The sea now uses only the pack's open-water cells, washed cold, and the foam steps between
+  six cells on a timer, so the water moves.
+- **The last board is THE ROGUE MIND.** Stage 12 is cyberspace: a neon grid drawn from code
+  (`floor: 'grid'`), THE ROGUE AI in cyan, and a glitch skill: on that board a black foot soldier strikes
+  two tiles away as well as one (`glitch: true`). Only the rogue court has it.
+- **The enemy is a court, not a chess set.** Stages 2 to 12 field their own mixes, with more foot soldiers
+  each board and eighteen defenders on the rogue board. `foe()` is one line a piece.
+- **The endgame closes.** When a side has no soldiers left, its lords stop hiding behind a line that is not
+  there and hunt. Two boards a run used to circle past turn 2000; none do now.
+
+Measured with a scratch campaign runner (removed after use), 14 full campaigns:
+- 12 of 14 cleared all twelve boards, 0 stalls. Stage 12 was won on the first try in 12 of 12 reaches.
+- fresh-stage windows of 8 runs each: 2: 7 wins, 3: 6, 4: 3, 5: 8, 6: 1, 7: 7, 8: 5, 9: 1, 10: 6, 11: 6,
+  12: 2. The rough fresh boards are reached with fifteen or more relics in a real run.
+- the first board is won in 27 of 30 runs with no relics.
+
+Checks: `tsc`, build, `simcheck` SIM OK (new checks for stacked relics, the rogue hack and its absence for
+the player, the King's two-tile walk, and the map width, ledge and gate rules on all twelve stages),
+`behaviourcheck` BEHAVIOUR OK, `overlap-check` LAYOUT OK, `camera-check` CAMERA OK, `edge-check`
+0 console errors. Screenshots read at 1280x720 and 390x844: the stone floor is textured, the sea is cold
+blue with moving foam, the rogue board is a neon grid, and a relic held three times shows a count.
+
+Learned: the pale "cloud water" was two things, not one — the pack's water is a very light blue, and half
+of the water block's cells are half white. Only the six open-water cells belong in a floor set.
+
+## 2026-12-10 — pass 34: a neon wireframe court
+
+Goal: the owner asked for the AI's pieces to be neon, rotating like RGB, with the option of an outline
+copy of the white pieces that can be recoloured.
+
+Built (the outline copy):
+- `buildNeon()` in the renderer reads the white frame of every piece once, keeps only the dark strokes,
+  thickens them by one pixel, adds a soft glow one ring out, and leaves the body clear. It builds twelve
+  copies a piece in one pass, one for each step of a 30-degree colour cycle.
+- The court's colour cycles every 130 ms from cyan through blue, violet, magenta, red, orange and yellow.
+  The cycle is drawn from the pre-built copies, so a frame costs one `drawImage` a piece, not a per-pixel
+  recolour.
+- Only a `glitch` board (stage 12) is neon. Every other court keeps its painted colour, and the player's
+  white army is untouched.
+- The dying-piece ghost uses the same wireframe, so a rogue piece does not turn solid as it fades.
+
+Read back two frames 700 ms apart at 1280x720: the six kinds still read apart as outlines (king, queen,
+rook, knight, bishop, pawn), the court was green in one frame and magenta in the next, and the white army
+and the grid were unchanged.
+
+Checks: `tsc`, build, `edge-check` 0 console errors, `behaviourcheck` BEHAVIOUR OK, `overlap-check`
+LAYOUT OK, `camera-check` CAMERA OK, `simcheck` still SIM OK. Cache bumped to `kc-v28`.

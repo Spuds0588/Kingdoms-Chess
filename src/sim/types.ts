@@ -3,6 +3,8 @@
 export type Side = 'white' | 'black';
 export type PieceKind = 'pawn' | 'knight' | 'bishop' | 'rook' | 'queen' | 'king';
 export type Terrain = 'grass' | 'stone' | 'dirt' | 'water' | 'void';
+/** The ground a stage is painted with. `grid` is code-drawn cyberspace, not a pack tile. */
+export type FloorName = 'meadow' | 'trampled' | 'throne' | 'island' | 'ship' | 'grid';
 export type HazardKind = 'spikes';
 export type PropKind = 'tree' | 'rock' | 'bush' | 'pillar' | 'banner' | 'rubble';
 
@@ -77,6 +79,8 @@ export interface GameState {
   actions: number;
   /** Actions each queen or king has used this turn, by unit id. Reset on the turn change. */
   lordUsed: Record<number, number>;
+  /** Tiles each king has walked this turn. A king walks two a turn, so a fleeing king can be caught. */
+  walked: Record<number, number>;
   turnNo: number;
   playerMoves: number;
   relics: string[];

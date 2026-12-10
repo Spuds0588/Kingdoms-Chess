@@ -174,7 +174,8 @@ for (const [i] of STAGES.entries()) {
     const opt = w.queryMoves(k.id).find((o) => o.targetKind === 'empty');
     if (opt && w.applyAction({ type: 'move', unitId: k.id, to: opt.to }).ok) marches++;
   }
-  check('the king acts three times in a turn', marches === 3, `${marches} actions`);
+  check('the king walks two tiles a turn at most', marches === 2 && w.actionsLeft(k.id) === 1, `${marches} walks`);
+  check('a king cannot reach past two steps', !w.queryMoves(k.id).some((o) => Math.max(Math.abs(o.to.x - k.x), Math.abs(o.to.y - k.y)) > 2));
 }
 
 // 2j. The chess board keeps one action a turn, even for the queen.
@@ -453,7 +454,7 @@ for (const [i] of STAGES.entries()) {
 
 // 7b. King HP is the only win condition.
 {
-  const w = new World(1);
+  const w = new World(0);
   const king = w.king('black')!;
   check('king hp matches the stat table', king.hp === PIECES.king.hp, `${king.hp}`);
 }
@@ -461,7 +462,7 @@ for (const [i] of STAGES.entries()) {
 // 8. Rocks are rough ground: a piece may climb one, and the step breaks it.
 {
   const w = new World(1);
-  const rock = [...w.state.tiles.values()].find((t) => t.prop === 'rock' && w.isClear(t.x, t.y - 1) && w.isClear(t.x, t.y + 1));
+  const rock = [...w.state.tiles.values()].find((t) => t.prop === 'rock' && !w.occupied(t.x, t.y) && w.isClear(t.x, t.y - 1) && w.isClear(t.x, t.y + 1));
   check('a rock is walkable ground', !!rock && w.isWalkable(rock.x, rock.y));
   if (rock) {
     check('a rock is not ground to walk through', !w.isClear(rock.x, rock.y));
@@ -578,7 +579,7 @@ for (const [i] of STAGES.entries()) {
 
 // 8h. A braced piece strikes a piece that sweeps past it, not only one that stops beside it.
 {
-  const w = new World(1);
+  const w = new World(2);
   w.state.actions = 9;
   const pawn = w.state.units.find((u) => u.kind === 'pawn' && u.side === 'white')!;
   pawn.x = 3;
@@ -677,6 +678,47 @@ for (const [i] of STAGES.entries()) {
   check('a pawn hits back on the first field', !!res?.ok && foe.hp < before, `${before} -> ${foe.hp}`);
 }
 
+// 9b. Relics stack: the same relic twice does its work twice.
+{
+  const banner = new World(1, ['banner', 'banner', 'banner']);
+  const pawn = banner.state.units.find((u) => u.side === 'white' && u.kind === 'pawn')!;
+  check('three banners give three more health', pawn.maxHp === PIECES.pawn.hp + 3, `${pawn.maxHp}`);
+  const boots = new World(1, ['boots', 'boots']);
+  check('two pairs of boots give two more actions', boots.actionsFor('white') === STAGES[1].actions + 2, `${boots.actionsFor('white')}`);
+  const levy = new World(1, ['levy', 'levy']);
+  check('two levies bring two pawns', levy.state.units.filter((u) => u.side === 'white' && u.kind === 'pawn').length === 10);
+  const thorns = new World(1, ['thorns', 'thorns']);
+  check('two thorn crowns give the king four more attack', thorns.king('white')!.atk === PIECES.king.atk + 4, `${thorns.king('white')!.atk}`);
+}
+
+// 9c. The rogue court hacks the grid, and only the rogue court.
+{
+  const w = new World(11);
+  const pawn = w.state.units.find((u) => u.side === 'black' && u.kind === 'pawn')!;
+  const foe = w.state.units.find((u) => u.side === 'white' && u.kind === 'knight')!;
+  pawn.x = 5;
+  pawn.y = 16;
+  foe.x = 5;
+  foe.y = 18;
+  check('a rogue pawn hacks two tiles away', w.queryMoves(pawn.id).some((o) => o.attackOnly && o.to.x === 5 && o.to.y === 18));
+  const plain = new World(10);
+  const theirs = plain.state.units.find((u) => u.side === 'black' && u.kind === 'pawn')!;
+  const mine = plain.state.units.find((u) => u.side === 'white' && u.kind === 'knight')!;
+  theirs.x = 5;
+  theirs.y = 16;
+  mine.x = 5;
+  mine.y = 18;
+  check('a player pawn never hacks', !plain.queryMoves(theirs.id).some((o) => o.attackOnly && o.to.y === 18));
+  const white = new World(11);
+  const myPawn = white.state.units.find((u) => u.side === 'white' && u.kind === 'pawn')!;
+  const theirPawn = white.state.units.find((u) => u.side === 'black' && u.kind === 'pawn')!;
+  myPawn.x = 2;
+  myPawn.y = 16;
+  theirPawn.x = 2;
+  theirPawn.y = 18;
+  check('the player has no hack, even on the rogue board', !white.queryMoves(myPawn.id).some((o) => o.attackOnly && o.to.y === 18));
+}
+
 // 9. Recruit relics add the pieces they name, on free ground.
 {
   const w = new World(1, ['walls', 'church', 'training', 'barracks']);
@@ -760,6 +802,39 @@ for (const [i] of STAGES.entries()) {
   check('the enemy taking your king is a loss', res.ok && w.state.status === 'lost', `${w.state.status}, ok ${res.ok}`);
   const after = w.applyAction({ type: 'move', unitId: queen.id, to: { x: 4, y: 11 } });
   check('a lost board takes no more actions', !after.ok, `ok ${after.ok}`);
+}
+
+// 14. No stage is a one-tile maze: a row is the stage width, every land square has two land
+// neighbours, and no single square gates a pocket off.
+for (const [i, def] of STAGES.entries()) {
+  const w = new World(i);
+  const short = def.rows.filter((r) => r.length !== def.w);
+  check(`stage ${i + 1} rows are all ${def.w} wide`, short.length === 0, short.length ? JSON.stringify(short.slice(0, 2)) : '');
+  const land = [...w.state.tiles.values()].filter((t) => w.isWalkable(t.x, t.y));
+  const ledges = land.filter((t) => {
+    const n = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => w.isWalkable(t.x + dx, t.y + dy)).length;
+    return n < 2;
+  });
+  check(`stage ${i + 1} has no one-tile ledge`, ledges.length === 0, ledges.slice(0, 4).map((t) => `${t.x},${t.y}`).join(' '));
+  const gates: string[] = [];
+  for (const t of land) {
+    const root = land.find((o) => o !== t)!;
+    const seen = new Set<string>();
+    const open = [{ x: root.x, y: root.y }];
+    while (open.length) {
+      const c = open.pop()!;
+      const k = `${c.x},${c.y}`;
+      if (seen.has(k) || (c.x === t.x && c.y === t.y)) continue;
+      seen.add(k);
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = c.x + dx;
+        const ny = c.y + dy;
+        if (w.isWalkable(nx, ny) && !seen.has(`${nx},${ny}`)) open.push({ x: nx, y: ny });
+      }
+    }
+    if (seen.size < land.length - 1) gates.push(`${t.x},${t.y}`);
+  }
+  check(`stage ${i + 1} has no one-tile gate`, gates.length === 0, gates.slice(0, 4).join(' '));
 }
 
 console.log(failed === 0 ? '\nSIM OK' : `\n${failed} FAILED`);

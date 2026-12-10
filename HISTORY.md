@@ -2,6 +2,65 @@
 
 Append-only. Newest entry at the bottom.
 
+## 2026-12-10 — pass 46: one action, more reach
+
+The owner found the separate action counts confusing: a queen with three moves of her own while the
+HUD said the turn had two actions. The fix is one count, and power moved into reach.
+
+- **One action is one move or one blow.** `actionsLeft` returns the turn's actions for every piece
+  (`st.actions`), queen and king included: `LORD_ACTIONS`, `LINE_ACTION_CAP` and the early return in
+  `spend` are gone. `lordUsed` stays only for the boss, which still acts twice a turn.
+- **Reach is the power.** `SLIDE_RANGE` is 6 for a rook, 5 for a bishop and 9 for a queen, and a line
+  piece still damages every enemy it crosses in that one action. `REACH` in `pieces.ts` is the table
+  the HUD reads. A knight jumps once an action and tramples its two squares; a field pawn walks one
+  step an action.
+- **A king walks two tiles for one action**, still capped at two tiles a turn by `KING_STEPS`, so a
+  fleeing king can still be run down. He is the only piece that stacks two steps into one road.
+- **The field gives more actions, in the open.** Every kingdoms stage went up one: three a turn, four
+  on the catapult deck and the rogue mind. The moves the lords used to make off the books are now the
+  whole army's moves, and the pips show all of them. Without this the AI ground out thousand-turn
+  draws: the tempo experiment in `simcheck` runs put every stage back under 200 turns.
+- **The HUD says what a piece does.** A new row names the picked piece and its reach, with `HITS ALL`
+  on the line pieces: "ROOK · REACH 6 · HITS ALL". The old PIECE row of per-piece pips is gone because
+  there is no second budget to show.
+- **Two fixes the longer reach exposed.** The AI now values closing the distance above the risk of a
+  six-tile line, or a cautious side shuffles for ever. And `checkStatus` checks the white king before
+  the black one: a blow that took both kings left the board playing on with no kings at all.
+- Checks: `npm run check`, `npm run simcheck` (rewritten 2i, 8c and 8d; every stage still resolves,
+  slowest at 528 actions), `npm run build`. `sw.js` → `kc-v42`.
+
+## 2026-12-10 — pass 45: a whole gate, a long road and a bridge
+
+Owner's second pass on the weather boards, and what it changed:
+
+- **The fortress is one whole building.** The last pass cropped an arch and a roof peak out of
+  `TilesetTemple.png`, so the gate looked like a fragment of a sprite. `python3 tools/pixelart.py
+  gate` now takes the pack's hipped roof whole, cuts the battlemented wall on the middle of its
+  archway and mirrors it, and fills a dark hall in behind the doorway: a complete gatehouse, 144x146,
+  with nothing cut in half. The gate is drawn 2.2 cells tall over the `E` tile.
+- **The board is longer.** The meteor run is 10x22, twice its old length, with a dirt road running
+  from the army's square all the way to the door, so the walk is the drama and the sky has time to
+  take pieces on the way.
+- **The door is a goal, not ground.** `singleMoves` offers the gate to any white piece but the king
+  that stands beside it, whatever road its own kind walks. A bishop one square from the door jumps
+  that square and is inside, scores and leaves the field. An enemy on the gate holds it shut.
+- **The fleet's hulls no longer touch.** The tender moved back a hull's width, so open sea runs
+  between the decks, and `public/sprites/tiles/gangplank.png` — a rope-bound board from Xavier4321's
+  CC0 "Wood Bridge" — is laid over the gap in three lengths. It overlaps one board of each deck, it
+  is the only road from one ship to the other, and it is three cells deep, so a rank crosses it.
+- **Puddles are sprites.** The old pool was the sea's cell clipped to an ellipse with a stroke round
+  it, which read as a blue tile. `python3 tools/pixelart.py puddles` cuts the water cell to three
+  hand-drawn pool shapes, each with a damp edge on the ground, a lip that catches the sky and two
+  ripples. The renderer picks a shape from the tile's seed.
+- **Two more court statues.** `totem` (7 HP, 2 atk) and `stonehead` (9 HP, 3 atk, throws a piece three
+  squares) join the idol and the sphinx from the same CC0 Pixor library. Both strike every square
+  beside them when they act, like the idol. The horde board shows all four; the throne fields a totem
+  and the rogue mind a stone head.
+- Docs: AGENTS rules for the doorway, the plank and the longer board; CREDITS and the manifest (an
+  eleventh pack, the gangplank, the puddles, the two statues); README rows; `sw.js` → `kc-v41`.
+- Checks: `npm run check`, `npm run build`, `npm run simcheck` (the doorway jump, the plank and the
+  two statues are new cases), `pixelart.py credits`.
+
 ## 2026-12-09 — v1 build start
 
 Goal: read the planning doc and asset packs, set the working agreement, then build v1.

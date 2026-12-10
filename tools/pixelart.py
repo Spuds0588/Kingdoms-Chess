@@ -18,7 +18,7 @@ import json
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = ROOT / "assets.manifest.json"
@@ -203,6 +203,103 @@ def siege() -> None:
     save(cat, str(ROOT / "public/sprites/props/catapult.png"))
 
 
+# The fortress gate, from the temple sheet: the pack's own pitched roof and its own battlemented
+# arch. The wall is cut on the middle of its archway and mirrored, so the gate is whole and no piece
+# of the sheet is cut in half. The pack draws a gateway as a hole, so a dark hall is laid behind it.
+GATE_ROOF = (176, 0, 144, 96)
+GATE_HALF = (176, 96, 66, 64)
+HALL = (18, 15, 22, 255)
+
+
+def gate() -> None:
+    """`public/sprites/props/fortress.png`: a whole gatehouse with a dark open doorway."""
+    src = Image.open(ROOT / "public/sprites/tiles/TilesetTemple.png").convert("RGBA")
+    half = src.crop((GATE_HALF[0], GATE_HALF[1], GATE_HALF[0] + GATE_HALF[2], GATE_HALF[1] + GATE_HALF[3]))
+    wall = Image.new("RGBA", (half.width * 2, half.height), (0, 0, 0, 0))
+    wall.alpha_composite(half, (0, 0))
+    wall.alpha_composite(half.transpose(Image.FLIP_LEFT_RIGHT), (half.width, 0))
+    # The hall behind: every hole in the wall, filled dark. The doorway and the gaps between the
+    # battlements then read as the inside of the gate, not as the ground showing through.
+    hollow = wall.split()[3].point(lambda a: 255 - a)
+    hall = Image.new("RGBA", wall.size, HALL)
+    hall.putalpha(hollow)
+    wall.alpha_composite(Image.alpha_composite(Image.new("RGBA", wall.size, (0, 0, 0, 0)), hall))
+    roof = src.crop((GATE_ROOF[0], GATE_ROOF[1], GATE_ROOF[0] + GATE_ROOF[2], GATE_ROOF[1] + GATE_ROOF[3]))
+    out = Image.new("RGBA", (GATE_ROOF[2], GATE_ROOF[3] + GATE_HALF[3] - 14), (0, 0, 0, 0))
+    out.alpha_composite(roof, (0, 0))
+    out.alpha_composite(wall, ((out.width - wall.width) // 2, GATE_ROOF[3] - 14))
+    save(out, str(ROOT / "public/sprites/props/fortress.png"))
+
+
+# Standing water, in three shapes: a wide pool, a round pool and a long thin one. Every pool is cut
+# from the sea's own cell, so a puddle on the field is the same water as the water around the fleet.
+POOLS = (
+    ((1, 11, 22, 26), (8, 7, 30, 24), (4, 16, 18, 28), (14, 9, 29, 20)),
+    ((9, 11, 24, 26), (6, 14, 21, 28), (14, 12, 27, 23)),
+    ((1, 14, 21, 24), (9, 11, 30, 21), (17, 15, 31, 24), (6, 15, 22, 26)),
+)
+# Wet ground around the pool, the sky caught on its lip, and the pale cast of a shallow pool.
+WET = (36, 32, 26, 90)
+SHEEN = (206, 228, 236, 150)
+SHADE = (26, 34, 44, 110)
+DEEP = (24, 46, 64, 110)
+
+
+def puddles() -> None:
+    """`public/sprites/fx/puddle.png`: three 32 px pools with a damp edge and a bright lip."""
+    water = Image.open(ROOT / "public/sprites/tiles/water.png").convert("RGBA").resize((32, 32), Image.NEAREST)
+
+    strip = Image.new("RGBA", (32 * len(POOLS), 32), (0, 0, 0, 0))
+    for i, pool in enumerate(POOLS):
+        shape = Image.new("L", (32, 32), 0)
+        d = ImageDraw.Draw(shape)
+        for box in pool:
+            d.ellipse([box[0], box[1], box[2], box[3]], fill=255)
+        # One bright pixel of rim inside the edge, and two of damp ground outside it: the pool sits
+        # in wet ground and catches the sky on its lip.
+        damp = ImageChops.subtract(shape.filter(ImageFilter.MaxFilter(3)), shape)
+        # The lip of the pool catches the sky on its top edge and sits in its own shadow at the
+        # bottom, so the water reads as lying in a dip and not as a blue sticker on the grass.
+        lip = Image.new("L", (32, 32), 0)
+        shade = Image.new("L", (32, 32), 0)
+        for y in range(32):
+            for x in range(32):
+                if not shape.getpixel((x, y)):
+                    continue
+                if y == 0 or not shape.getpixel((x, y - 1)):
+                    lip.putpixel((x, y), 255)
+                if y == 31 or not shape.getpixel((x, y + 1)):
+                    shade.putpixel((x, y), 255)
+
+        def wash(colour: tuple[int, int, int, int], mask: Image.Image) -> Image.Image:
+            """A flat colour over a mask, at the colour's own alpha."""
+            layer = Image.new("RGBA", (32, 32), (colour[0], colour[1], colour[2], 0))
+            layer.putalpha(mask.point(lambda v: colour[3] if v else 0))
+            return layer
+
+        cell = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
+        cell.alpha_composite(wash(WET, damp))
+        body = water.copy()
+        body.putalpha(ImageChops.multiply(shape, Image.new("L", (32, 32), 236)))
+        cell.alpha_composite(body)
+        cell.alpha_composite(wash(DEEP, shape))
+        cell.alpha_composite(wash(SHADE, shade))
+        cell.alpha_composite(wash(SHEEN, lip))
+        # Two ripples, drawn on the 32 px grid: the marks a still pool keeps on its surface.
+        ripples = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
+        rd = ImageDraw.Draw(ripples)
+        for ry in (11, 15, 19):
+            span = [x for x in range(32) if shape.getpixel((x, ry))]
+            if len(span) < 10:
+                continue
+            x0 = span[0] + 3
+            x1 = min(x0 + 7, span[-1] - 2)
+            rd.line([(x0, ry), (x1, ry)], fill=(196, 222, 232, 120))
+        cell.alpha_composite(ripples)
+        strip.alpha_composite(cell, (i * 32, 0))
+    save(strip, str(ROOT / "public/sprites/fx/puddle.png"))
+
+
 def credits() -> None:
     data = json.loads(MANIFEST.read_text())
     code = {".js", ".css", ".html", ".webmanifest"}
@@ -235,6 +332,10 @@ def main(argv: list[str]) -> None:
         icons()
     elif cmd == "siege":
         siege()
+    elif cmd == "gate":
+        gate()
+    elif cmd == "puddles":
+        puddles()
     elif cmd == "credits":
         credits()
     else:

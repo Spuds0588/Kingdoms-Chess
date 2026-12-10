@@ -12,22 +12,31 @@ Use: python3 tools/fleet.py <pack-dir> <x0> <y0> <w> <h> <out.png> [--rows]
 import base64
 import struct
 import sys
+from pathlib import Path
 import xml.etree.ElementTree as ET
 import zlib
 from PIL import Image
 
 LAYERS = ('deck', 'ship')
+ROOT = Path(__file__).resolve().parent.parent
 
 # The two hulls in the map a fleet board boards: the flagship (a two-deck ship) and its tender.
 # The tender is mirrored, so the two hulls face opposite ways, and it sits one row further back: a
-# higher hull in this art is the one further away. Its bow is hidden behind the flagship's stern,
-# which is how two ships moored together read.
+# higher hull in this art is the one further away.
+#
+# The hulls do not touch. One cell of open sea runs between them, and the gangplank is laid over
+# that cell and one board of each hull, so the plank is the only way from one deck to the other.
 FLAGSHIP = (6, 32, 24, 10)
 TENDER = (39, 9, 21, 11)
 SHIP_AT = (1, 3)
-TENDER_AT = (22, 0)
-# The gangplank: two cells of the flagship's own deck boards, laid over the join between the hulls.
-PLANK = (23, 5, 2, 2)
+TENDER_AT = (26, 2)
+# The gangplank is its own art (`public/sprites/tiles/gangplank.png`), three cells wide and three
+# deep: a bridge laid over both decks. Two lengths of it are laid end to end, so the plank crosses
+# the three cells of open sea and rests on one board of each hull.
+PLANK_ART = ROOT / 'public/sprites/tiles/gangplank.png'
+PLANK_AT = ((22, 7), (24, 7), (26, 7))
+PLANK = (22, 7, 7, 3)
+WIDTH, HEIGHT = 48, 13
 
 def read_map(pack):
     root = ET.parse(f'{pack}/lpc-ship-preview.tmx').getroot()
@@ -75,18 +84,25 @@ def fleet(pack):
     Returns the image and its walkable mask, both on the board's own cell grid.
     """
     layers = read_map(pack)
-    w, h = 44, 13
+    w, h = WIDTH, HEIGHT
     ship = render(pack, *FLAGSHIP, layers=layers)
-    boat = render(pack, *TENDER, layers=layers).transpose(Image.FLIP_LEFT_RIGHT)
+    # The tender is moored alongside, as the artist drew it: one hull behind the other, both pointing
+    # the same way, the way a fleet lies at anchor.
+    boat = render(pack, *TENDER, layers=layers)
     out = Image.new('RGBA', (w * 32, h * 32), (0, 0, 0, 0))
     out.alpha_composite(boat, (TENDER_AT[0] * 32, TENDER_AT[1] * 32))
     out.alpha_composite(ship, (SHIP_AT[0] * 32, SHIP_AT[1] * 32))
-    out.alpha_composite(ship.crop((8 * 32, 4 * 32, 10 * 32, 6 * 32)), (PLANK[0] * 32, PLANK[1] * 32))
-    mask = [[False] * w for _ in range(h)]
+    # The gangplank goes last, so it lies over the join and covers the rail on both hulls. Three
+    # lengths of it are laid end to end: the board reaches from one deck to the other.
+    plank = Image.open(PLANK_ART).convert('RGBA')
+    for px, py in PLANK_AT:
+        out.alpha_composite(plank, (px * 32, py * 32))
+    hulls = []
     for (x0, y0, cw, ch), box, flip in (
         (FLAGSHIP, SHIP_AT, False),
-        (TENDER, TENDER_AT, True),
+        (TENDER, TENDER_AT, False),
     ):
+        one = [[False] * w for _ in range(h)]
         for y in range(ch):
             for x in range(cw):
                 if not layers['deck'][y0 + y][x0 + x]:
@@ -94,11 +110,40 @@ def fleet(pack):
                 cx = box[0] + (cw - 1 - x if flip else x)
                 cy = box[1] + y
                 if 0 <= cx < w and 0 <= cy < h:
-                    mask[cy][cx] = True
+                    one[cy][cx] = True
+        hulls.append(walkable(one))
+    mask = [[a or b for a, b in zip(r1, r2)] for r1, r2 in zip(hulls[0], hulls[1])]
     for y in range(PLANK[3]):
         for x in range(PLANK[2]):
             mask[PLANK[1] + y][PLANK[0] + x] = True
     return out, mask
+
+
+def walkable(mask):
+    """The deck a piece can walk on: each hull's own boards, with the small gaps filled in.
+
+    The map's `deck` layer leaves a cell out where the artist drew a mast, a hatch or a rail post.
+    A hole one or two cells wide in the middle of a deck is not a wall, so it is filled: a rank of
+    pieces can cross the deck, and the rail and the hull still stop them at the edge.
+    """
+    h, w = len(mask), len(mask[0])
+    out = [row[:] for row in mask]
+    for y in range(h):
+        row = out[y]
+        first = next((x for x in range(w) if row[x]), None)
+        last = next((x for x in range(w - 1, -1, -1) if row[x]), None)
+        if first is None:
+            continue
+        for x in range(first, last):
+            if row[x]:
+                continue
+            gap = 0
+            while x + gap < last and not row[x + gap]:
+                gap += 1
+            if gap <= 2:
+                for i in range(gap):
+                    row[x + i] = True
+    return out
 
 
 def rows(mask):

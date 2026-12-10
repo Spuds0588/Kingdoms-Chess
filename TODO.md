@@ -481,8 +481,39 @@
 - [x] Rain slides two walks in five on the heading, puddles always, and the rain stops at the board
 - [x] Puddles that always carry a piece on
 - [x] `simcheck` covers the gate, the score, the volley aim, the drowning and the sphinx
-- [ ] Owner's call: is 44x13 too wide for the fleet board, or is two hulls the right size?
 - [ ] Owner's call: 150 points for the door and 40 for the crossing — right, or worth more?
-- [ ] Owner's call: does a puddle need its own sound or a bigger ring?
 - [ ] A ship that fires on real time (still not built)
-- [ ] More hull classes for later fleet boards (the map has a third ship; pass 45 can add it)
+- [ ] More hull classes for later fleet boards (the map has a third ship)
+
+## Owner pass 12: a whole gate, a long road and a bridge (done 2026-12-10)
+
+- [x] The fortress is one whole gatehouse: the pack's roof over its own arch, mirrored, with a hall behind the door
+- [x] The meteor board is 10x22, a long road from the army up to the gate
+- [x] The door is a goal, not ground: a piece beside it steps in, whatever its own kind walks
+- [x] The fleet's hulls no longer touch: open sea between them, and a CC0 rope-bound gangplank over it
+- [x] The gangplank is the only road between the decks, three cells deep
+- [x] Puddles are sprites now: three pool shapes with a damp edge and a bright lip, no ring
+- [x] Two more court statues in the sphinx style: a totem pole and a stone head
+- [x] `simcheck` covers the doorway jump, the plank and the two new statues
+- [ ] Owner's call: is the meteor road long enough at 22 rows, or one screen more?
+- [ ] Owner's call: the stone head throws a piece three squares — too far?
+- [ ] Owner's call: should the king also step into the door from beside it, or keep walking in?
+
+## Owner pass 13: one action, more reach (done 2026-12-10)
+
+- [x] The separate per-piece action budget is gone: a queen, a rook, a pawn and a king all spend the
+      turn's actions, one action a move or a blow
+- [x] Power moved into reach: rook 6 tiles, bishop 5, queen the whole line of 9, and every one of them
+      still damages every enemy it passes
+- [x] A king walks two tiles for one action, still two tiles a turn at most
+- [x] The field gives three actions a turn and the last two boards give four, so a turn does as much
+      as it used to do across the hidden lord actions
+- [x] The HUD names the picked piece and its reach (`ROOK · REACH 6 · HITS ALL`), and the pips are the
+      whole budget
+- [x] `chooseAction` closes the distance harder, because a cautious side that saw six-tile rook lines
+      could shuffle for ever
+- [x] A blow that takes both kings is a loss, not a board that plays on for ever
+- [x] `simcheck` covers the one-action move, the reach of each line piece and the field tempo, and
+      every stage still resolves under AI vs AI
+- [ ] Owner's call: three actions a turn (four on the last two boards) — right pace, or one more?
+- [ ] Owner's call: a queen reaching the whole line is strong; is 9 too far, or is she meant to be that?

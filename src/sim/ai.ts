@@ -14,8 +14,8 @@ export function chooseAction(world: World): ActionIntent | null {
   const king = world.king(foe);
   if (!king) return null;
   const threat = world.attacked(foe);
-  // A queen or king acts three times on its turn, so a square next to one is not safe at all:
-  // a court lord can walk in and strike three times, which is a whole King at twelve health.
+  // A queen reaches the whole line in one action, so the squares around a court lord are not safe:
+  // a lord can cross the field and strike in the same action.
   const lordZone = new Set<string>();
   for (const v of st.units) {
     if (!v.alive || v.side !== foe || (v.kind !== 'queen' && v.kind !== 'king')) continue;
@@ -43,7 +43,7 @@ export function chooseAction(world: World): ActionIntent | null {
 
   for (const u of st.units) {
     if (!u.alive || u.side !== side) continue;
-    // A queen or king that has spent its three actions cannot act again this turn.
+    // A piece with no action left cannot act again this turn.
     if (world.actionsLeft(u.id) <= 0) continue;
     // Closing distance is scored as progress, not as an absolute penalty, or the AI shuffles.
     const before = st.mode === 'kingdoms' ? Math.hypot(u.x - king.x, u.y - king.y) : Math.hypot(u.x - st.w / 2, u.y - 3.5);
@@ -85,10 +85,12 @@ export function chooseAction(world: World): ActionIntent | null {
       } else {
         const after = st.mode === 'kingdoms' ? Math.hypot(o.to.x - king.x, o.to.y - king.y) : Math.hypot(o.to.x - st.w / 2, o.to.y - 3.5);
         // A king walks away from the fight, not into it: the army wins the board, the king survives it.
-        const pull = lone ? 18 : u.kind === 'king' ? (foeLone ? 6 : -7) : u.kind === 'queen' ? 3 : 10;
+        // A line piece reaches six tiles now, so a cautious side can see every square as dangerous and
+        // shuffle for ever: closing the distance has to be worth more than the risk of being hit.
+        const pull = lone ? 18 : u.kind === 'king' ? (foeLone ? 6 : -7) : u.kind === 'queen' ? 3 : 14;
         if (u.kind === 'king' && lordZone.has(key(o.to.x, o.to.y))) score -= 60;
         score += (before - after) * pull;
-        if (threat.has(key(o.to.x, o.to.y))) score -= u.kind === 'king' ? 220 : 14;
+        if (threat.has(key(o.to.x, o.to.y))) score -= u.kind === 'king' ? 220 : 10;
         if (u.kind === 'pawn') score += 2;
         // Long empty slides are usually a piece wandering off the fight.
         if (o.path.length > 3) score -= 6;
@@ -100,8 +102,7 @@ export function chooseAction(world: World): ActionIntent | null {
         score += 20 + PIECES[t.kind].value * 4 + (t.kind === 'king' ? 300 : 0);
       }
       if (o.path.some((c) => world.tile(c.x, c.y)?.hazard)) score -= 24;
-      // A stacked march spends two or three actions on one piece; it must earn that back.
-      score -= ((o.steps ?? 1) - 1) * 5;
+
       // The timid rule keeps a lord from wandering into reach; it never stops a blow.
       if (!target) score -= timid(u, o.to.x, o.to.y);
       if (score > bestScore) {

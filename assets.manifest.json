@@ -51,7 +51,7 @@
       "url": "https://fonts.google.com/specimen/Press+Start+2P"
     },
     {
-      "name": "Pixor library (idol, sphinx)",
+      "name": "Pixor library (idol, sphinx, totem, stone head)",
       "authors": [
         "Frakassets"
       ],
@@ -81,6 +81,14 @@
       ],
       "license": "CC0 1.0",
       "url": "https://spritepilot.com/free-game-assets/"
+    },
+    {
+      "name": "Wood Bridge",
+      "authors": [
+        "Xavier4321"
+      ],
+      "license": "CC0 1.0",
+      "url": "https://opengameart.org/content/wood-bridge"
     }
   ],
   "assets": [
@@ -372,7 +380,27 @@
     {
       "file": "public/sprites/tiles/deck.png",
       "pack": 8,
-      "source": "lpc-ship-preview.tmx, its `deck` and `ship` layers: the flagship and its tender (mirrored), moored deck to deck, rendered at 32 px to the tile by tools/fleet.py"
+      "source": "lpc-ship-preview.tmx, its `deck` and `ship` layers: the flagship and its tender, laid one hull behind the other with open sea between them, rendered at 32 px to the tile by tools/fleet.py"
+    },
+    {
+      "file": "public/sprites/tiles/gangplank.png",
+      "pack": 11,
+      "source": "BridgeTiles.png, the left-hand board: one 96x96 length of plank bridge with its rope lashings (three tiles)"
+    },
+    {
+      "file": "public/sprites/foes/totem.png",
+      "pack": 6,
+      "source": "totem-selout-48.png, the front facing (south) frame"
+    },
+    {
+      "file": "public/sprites/foes/stonehead.png",
+      "pack": 6,
+      "source": "stone-head-selout-48.png, the front facing (south) frame"
+    },
+    {
+      "file": "public/sprites/fx/puddle.png",
+      "pack": 5,
+      "source": "water.png cut to three hand-drawn pool shapes with a damp edge and a bright lip (pixelart.py puddles)"
     },
     {
       "file": "public/sprites/foes/idol.png",
@@ -402,7 +430,7 @@
     {
       "file": "public/sprites/props/fortress.png",
       "pack": 0,
-      "source": "TilesetTemple.png: the stone arch with its dark doorway, and the peak of the pack's own roof laid over it"
+      "source": "TilesetTemple.png: the pack's hipped roof over its battlemented arch, the wall cut on its archway and mirrored, and a dark hall filled in behind the doorway (pixelart.py gate)"
     }
   ]
 }

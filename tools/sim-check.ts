@@ -133,8 +133,8 @@ for (const [i] of STAGES.entries()) {
   foe.y = 5;
   foe.hp = 99;
   foe.maxHp = 99;
-  check('field rook reaches 5 tiles', w.queryMoves(rook.id).every((o) => o.path.length <= 5), `max ${Math.max(0, ...w.queryMoves(rook.id).map((o) => o.path.length))}`);
-  check('field bishop reaches 4 tiles', w.queryMoves(bishop.id).every((o) => o.path.length <= 4), `max ${Math.max(0, ...w.queryMoves(bishop.id).map((o) => o.path.length))}`);
+  check('field rook reaches 6 tiles', w.queryMoves(rook.id).every((o) => o.path.length <= 6), `max ${Math.max(0, ...w.queryMoves(rook.id).map((o) => o.path.length))}`);
+  check('field bishop reaches 5 tiles', w.queryMoves(bishop.id).every((o) => o.path.length <= 5), `max ${Math.max(0, ...w.queryMoves(bishop.id).map((o) => o.path.length))}`);
   const strike = w.queryMoves(rook.id).find((o) => o.attackOnly && o.to.x === 4 && o.to.y === 5);
   if (strike) w.applyAction({ type: 'move', unitId: rook.id, to: strike.to });
   const target = w.state.units.find((u) => u.id === foe.id)!;
@@ -247,33 +247,27 @@ for (const [i] of STAGES.entries()) {
   check('a pawn strikes every enemy beside it', !!res?.ok && foes[0].hp < hpA && foes[1].hp < hpB, `${foes[0].hp}/${foes[1].hp}`);
 }
 
-// 2i. A queen and a king act three times in one turn, then wait for the next turn.
+// 2i. One action is one move for every piece. A strong piece is strong by its reach and by the
+// enemies it hits on the road, never by extra actions of its own.
 {
   const w = new World(1);
   w.state.actions = 9;
   const q = w.state.units.find((u) => u.kind === 'queen' && u.side === 'white')!;
   q.x = 4;
   q.y = 12;
-  let acted = 0;
-  for (let i = 0; i < 4; i++) {
-    const opt = w.queryMoves(q.id).find((o) => o.targetKind === 'empty');
-    if (opt && w.applyAction({ type: 'move', unitId: q.id, to: opt.to }).ok) acted++;
-  }
-  check('the queen acts three times in a turn', acted === 3, `${acted} actions`);
-  check('the queen is spent after three', w.actionsLeft(q.id) === 0);
-  w.endTurn();
-  w.state.turn = 'white';
-  w.state.actions = 9;
-  check('a new turn refills the queen', w.actionsLeft(q.id) === 3);
+  const far = w.queryMoves(q.id).reduce((m, o) => Math.max(m, o.path.length), 0);
+  check('a queen reaches most of the line in one action', far >= 6, `${far} tiles`);
+  const opt = w.queryMoves(q.id).find((o) => o.targetKind === 'empty')!;
+  const res = w.applyAction({ type: 'move', unitId: q.id, to: opt.to });
+  check('a queen move spends one action', res.ok && w.state.actions === 8, `${w.state.actions} left`);
+  check('the queen counts against the turn, not a budget of her own', w.actionsLeft(q.id) === 8, `${w.actionsLeft(q.id)}`);
   const k = w.state.units.find((u) => u.kind === 'king' && u.side === 'white')!;
   k.x = 6;
   k.y = 12;
-  let marches = 0;
-  for (let i = 0; i < 4; i++) {
-    const opt = w.queryMoves(k.id).find((o) => o.targetKind === 'empty');
-    if (opt && w.applyAction({ type: 'move', unitId: k.id, to: opt.to }).ok) marches++;
-  }
-  check('the king walks two tiles a turn at most', marches === 2 && w.actionsLeft(k.id) === 1, `${marches} walks`);
+  const march = w.queryMoves(k.id).find((o) => o.targetKind === 'empty' && o.path.length === 2);
+  const kres = march ? w.applyAction({ type: 'move', unitId: k.id, to: march.to }) : null;
+  check('a king walks two tiles for one action', !!kres?.ok && w.state.actions === 7, `${w.state.actions} left`);
+  check('a king cannot walk past two tiles in a turn', !w.queryMoves(k.id).some((o) => o.path.length > 0 && o.targetKind === 'empty'), 'the king walked again');
   check('a king cannot reach past two steps', !w.queryMoves(k.id).some((o) => Math.max(Math.abs(o.to.x - k.x), Math.abs(o.to.y - k.y)) > 2));
 }
 
@@ -568,7 +562,8 @@ for (const [i] of STAGES.entries()) {
   const w = new World(i, [], 7);
   let guard = 0;
   // 1400 actions: a one-tile corridor can turn a lone king against a court of pawns into a long
-  // grind. Stage 12 with seed 7 resolves at turn 594, so the bound stays well clear of a real stall.
+  // grind. With one action a move and the AI deciding fast, every stage ends inside 600 actions on
+  // seed 7 (the slowest is stage 7 at 528), so the bound stays well clear of a real stall.
   while (w.state.status === 'playing' && guard++ < 1400) {
     const intent = chooseAction(w);
     if (!intent) w.endTurn();
@@ -643,44 +638,41 @@ for (const [i] of STAGES.entries()) {
   check('a queen strikes the first enemy in the line', opts.some((o) => o.targetKind === 'enemy' && o.to.y === foe.y));
 }
 
-// 8c. A rook or bishop may act twice a turn at most, even when the turn offers three.
+// 8c. Every piece moves on the turn's actions: three actions are three moves, whoever makes them.
 {
   const w = new World(1, ['boots']);
-  check('boots make three actions a turn', w.actionsFor('white') === 3, `${w.actionsFor('white')}`);
+  check('boots add one action a turn', w.actionsFor('white') === STAGES[1].actions + 1, `${w.actionsFor('white')}`);
   const rook = w.state.units.find((u) => u.kind === 'rook' && u.side === 'white')!;
   rook.x = 4;
   rook.y = 10;
+  const budget = w.state.actions;
   let acted = 0;
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < budget + 1; i++) {
     const opt = w.queryMoves(rook.id).find((o) => o.targetKind === 'empty' && !o.steps);
     if (opt && w.applyAction({ type: 'move', unitId: rook.id, to: opt.to }).ok) acted++;
   }
-  check('a rook acts twice a turn at most', acted === 2, `${acted} actions`);
-  check('the spare action stays for another piece', w.state.actions === 1 && w.state.turn === 'white', `${w.state.actions} left, ${w.state.turn}`);
+  check('a rook spends one action a move', acted === budget, `${acted} of ${budget} actions`);
+  check('the turn runs out for the rook too', w.state.turn === 'black', `${w.state.turn}, ${w.state.actions} left`);
 }
 
-// 8d. A piece with steps to spare shows its whole reach and pays for each step.
+// 8d. On the field a move is one action however far the piece's own reach carries it, and the only
+// piece that walks more than one step in an action is the king.
 {
   const w = new World(1);
   w.state.actions = 4;
   const pawn = w.state.units.find((u) => u.kind === 'pawn' && u.side === 'white')!;
   pawn.x = 4;
   pawn.y = 14;
-  const two = w.queryMoves(pawn.id).find((o) => o.steps === 2 && o.targetKind === 'empty');
-  check('a pawn shows its two-step reach', !!two);
-  if (two) {
-    const before = w.state.actions;
-    const res = w.applyAction({ type: 'move', unitId: pawn.id, to: two.to });
-    check('a two-step walk costs two actions', res.ok && w.state.actions === before - 2, `${before} -> ${w.state.actions}`);
-    check('the two-step walk lands on the far square', w.unit(pawn.id)!.x === two.to.x && w.unit(pawn.id)!.y === two.to.y);
-  }
+  const steps = w.queryMoves(pawn.id).filter((o) => o.targetKind === 'empty');
+  check('a field pawn walks one step an action', steps.length > 0 && steps.every((o) => o.path.length === 1), `${steps.length} walks`);
+  const before = w.state.actions;
+  const res = w.applyAction({ type: 'move', unitId: pawn.id, to: steps[0].to });
+  check('a pawn step is one action', res.ok && w.state.actions === before - 1, `${before} -> ${w.state.actions}`);
   const knight = w.state.units.find((u) => u.kind === 'knight' && u.side === 'white')!;
   knight.x = 4;
   knight.y = 14;
   const reach = w.queryMoves(knight.id);
-  const near = reach.filter((o) => (o.steps ?? 1) === 1).length;
-  const far = reach.filter((o) => (o.steps ?? 1) > 1).length;
-  check('a knight shows squares two Ls away', far > near, `${near} near, ${far} far`);
+  check('a knight jumps once in one action', reach.every((o) => (o.steps ?? 1) === 1), 'two jumps in one move');
 }
 
 // 8e. A braced piece answers the blow that kills it.
@@ -1082,6 +1074,19 @@ for (const [i, def] of STAGES.entries()) {
   check('a piece that reaches the gate scores', walk.ok && w.state.score > before, `${w.state.score}`);
   check('a piece inside the fortress is off the field', !pawn.alive && !!pawn.safe);
 
+  // The door is a goal, not ground: a piece of the army that stands beside it steps in, whatever
+  // road its own kind walks. A bishop cannot move one square sideways, so this move is the doorway.
+  const b = new World(1, [], 5, DEMO_STAGES.meteor);
+  const bishop = b.state.units.find((u) => u.kind === 'bishop' && u.side === 'white')!;
+  bishop.x = gate.x + 1;
+  bishop.y = gate.y;
+  b.state.actions = 9;
+  const banked = b.state.score;
+  check('a piece beside the door is offered the way in', b.queryMoves(bishop.id).some((o) => o.to.x === gate.x && o.to.y === gate.y));
+  const jump = b.applyAction({ type: 'move', unitId: bishop.id, to: { x: gate.x, y: gate.y } });
+  check('a piece beside the door jumps into it', jump.ok && !bishop.alive && !!bishop.safe, `${b.state.score}`);
+  check('the jump scores', b.state.score > banked, `${b.state.score}`);
+
   // The sky picks a new square for every volley, so standing still is not a shelter.
   const sky = new World(1, [], 5, DEMO_STAGES.meteor);
   const spots = new Set<string>();
@@ -1152,8 +1157,10 @@ for (const [i, def] of STAGES.entries()) {
 {
   const w = new World(1, [], 5, DEMO_STAGES.fleet);
   check('every piece on the fleet starts on the deck', w.state.units.every((u) => w.isWalkable(u.x, u.y)), 'a piece started off the boards');
-  // Row 6 is deck from x8 to x40; x7 is the rail and the sea beyond it.
+  // The flagship's deck holds the army; everything outside the deck and the gangplank is sea.
   check('the rail is not walkable', !w.isWalkable(7, 6));
+  check('the sea between the hulls is not walkable', !w.isWalkable(25, 4));
+  check('the gangplank is walkable', w.isWalkable(25, 8));
   const queen = w.state.units.find((u) => u.kind === 'queen' && u.side === 'white')!;
   const foe = w.state.units.find((u) => u.kind === 'pawn' && u.side === 'black')!;
   queen.x = 9;
@@ -1216,6 +1223,28 @@ for (const [i, def] of STAGES.entries()) {
   w.state.lordUsed = {};
   const res = w.applyAction({ type: 'move', unitId: idol.id, to: { x: 4, y: 5 } });
   check('an idol strikes the squares beside it', res.ok && pawns[1].hp < 9, `${pawns[1].hp}`);
+
+  // The court's two other statues: a totem and a stone head. Both swing at every square beside
+  // them when they act, like the idol, and the head is the heaviest blow on the board.
+  for (const kind of ['totem', 'stonehead'] as const) {
+    const t = new World(1, [], 5, DEMO_STAGES.horde);
+    const statue = t.state.units.find((u) => u.kind === kind)!;
+    check(`the horde fields a ${kind}`, !!statue);
+    const near = t.state.units.filter((u) => u.kind === 'pawn' && u.side === 'white');
+    statue.x = 4;
+    statue.y = 4;
+    near[0].x = 4;
+    near[0].y = 5;
+    near[0].hp = 9;
+    near[1].x = 5;
+    near[1].y = 5;
+    near[1].hp = 9;
+    t.state.turn = 'black';
+    t.state.actions = 9;
+    t.state.lordUsed = {};
+    const r = t.applyAction({ type: 'move', unitId: statue.id, to: { x: 4, y: 5 } });
+    check(`a ${kind} strikes the squares beside it`, r.ok && near[1].hp < 9, `${near[1].hp}`);
+  }
 }
 
 console.log(failed === 0 ? '\nSIM OK' : `\n${failed} FAILED`);

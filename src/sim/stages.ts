@@ -17,7 +17,11 @@ export interface StageDef {
   h: number;
   rows: string[];
   units: StageUnit[];
-  /** Actions per turn once the stage is in kingdoms mode. */
+  /**
+   * Actions per turn once the stage is in kingdoms mode. One action is one move or one blow for
+   * every piece, so this number is the whole of a turn: a field gives three, and the last two boards
+   * give four, because a long board and a court of statues take longer to break.
+   */
   actions: number;
   sky: string;
   ground: string;
@@ -187,7 +191,7 @@ export const STAGES: StageDef[] = [
       foe('pawn', 1, 3, 3),
       foe('pawn', 8, 3, 3),
     ],
-    actions: 2,
+    actions: 3,
   },
   {
     name: 'THE IRON GATE',
@@ -236,7 +240,7 @@ export const STAGES: StageDef[] = [
       // shrine idol, standing on its own stone plinth.
       foe('idol', 2, 3, 6),
     ],
-    actions: 2,
+    actions: 3,
   },
   {
     name: 'THE THRONE',
@@ -283,8 +287,9 @@ export const STAGES: StageDef[] = [
       foe('pawn', 3, 3, 3),
       foe('pawn', 7, 3, 3),
       foe('sphinx', 6, 4, 8),
+      foe('totem', 2, 4, 7),
     ],
-    actions: 2,
+    actions: 3,
   },
 
   // ---- the salt kingdom: islands, and the water between them ----
@@ -335,7 +340,7 @@ export const STAGES: StageDef[] = [
       foe('pawn', 6, 2, 3),
       foe('pawn', 7, 2, 3),
     ],
-    actions: 2,
+    actions: 3,
   },
   {
     name: 'THE TWIN ISLETS',
@@ -382,7 +387,7 @@ export const STAGES: StageDef[] = [
       foe('pawn', 2, 1, 3),
       foe('pawn', 6, 2, 3),
     ],
-    actions: 2,
+    actions: 3,
   },
   {
     name: 'THE LIGHTHOUSE',
@@ -431,7 +436,7 @@ export const STAGES: StageDef[] = [
       foe('pawn', 6, 2, 3),
       foe('pawn', 7, 2, 3),
     ],
-    actions: 2,
+    actions: 3,
   },
   {
     name: 'THE BROKEN BRIDGE',
@@ -482,7 +487,7 @@ export const STAGES: StageDef[] = [
       foe('pawn', 6, 2, 3),
       foe('pawn', 7, 2, 3),
     ],
-    actions: 2,
+    actions: 3,
   },
 
   // ---- the iron fleet: decks, gangplanks, and the sea between the hulls ----
@@ -536,7 +541,7 @@ export const STAGES: StageDef[] = [
       foe('idol', 1, 3, 6),
       foe('sphinx', 8, 3, 6),
     ],
-    actions: 2,
+    actions: 3,
   },
   {
     name: 'THE GANGPLANK',
@@ -584,7 +589,7 @@ export const STAGES: StageDef[] = [
       foe('pawn', 6, 2, 3),
       foe('pawn', 1, 1, 3),
     ],
-    actions: 2,
+    actions: 3,
   },
   {
     name: 'THE CATAPULT DECK',
@@ -633,7 +638,7 @@ export const STAGES: StageDef[] = [
       foe('pawn', 5, 2, 3),
       foe('pawn', 1, 2, 3),
     ],
-    actions: 3,
+    actions: 4,
   },
 
   // ---- the rogue mind: the fleet's flag was a machine, and the last board is its own ----
@@ -693,8 +698,9 @@ export const STAGES: StageDef[] = [
       foe('pawn', 2, 2, 3),
       foe('pawn', 7, 2, 3),
       foe('sphinx', 4, 3, 8),
+      foe('stonehead', 5, 0, 9),
     ],
-    actions: 3,
+    actions: 4,
   },
 ];
 
@@ -710,7 +716,7 @@ export const DEMO_STAGES: Record<string, StageDef> = {
     mode: 'kingdoms',
     w: 10,
     h: 8,
-    actions: 2,
+    actions: 3,
     floor: 'meadow',
     sky: '#0b1114',
     ground: '#2d4a2a',
@@ -738,13 +744,17 @@ export const DEMO_STAGES: Record<string, StageDef> = {
   },
   // Meteors: no court to fight. The clock runs on its own, a rock falls every few seconds, and the
   // only way out is the gate of the fortress at the far end. Every piece that reaches that door is
-  // inside the walls and scores, and the king reaching it wins. It is a long board on purpose.
+  // inside the walls and scores, and the king reaching it wins.
+  //
+  // The board is long on purpose: a road runs from the army all the way up to the gate, and the
+  // walk is the drama. Twenty-two rows is two screens of ground, so the sky has time to take pieces
+  // on the way and a player has room to lose the road and find it again.
   meteor: {
     name: 'DEMO: THE FALLING SKY',
     mode: 'kingdoms',
     w: 10,
-    h: 14,
-    actions: 3,
+    h: 22,
+    actions: 4,
     floor: 'trampled',
     sky: '#160f10',
     ground: '#3a2f2a',
@@ -755,19 +765,27 @@ export const DEMO_STAGES: Record<string, StageDef> = {
       '..........',
       '..........',
       '.....E....',
-      '..#....#..',
-      '....T.....',
+      '....d.....',
+      '....d..#..',
+      '..#.d.....',
+      '....d.....',
+      '..%.dd....',
+      '....dd....',
+      '....dd....',
+      '#...dd..T.',
+      '....dd....',
+      '....dd.#..',
+      '....dd....',
+      '..%..d....',
+      '.....d..%.',
+      '..#..d....',
+      '.....d....',
+      '.....d....',
       '..........',
-      '..%....%..',
-      '..........',
-      '....#..#..',
-      '..........',
-      '..#....#..',
-      '..........',
-      '..........',
+      '.........T',
       '..........',
     ],
-    units: [...army(12, 13)],
+    units: [...army(20, 19)],
   },
   // A court boss: a black rook three times the size of a piece. It never strikes a neighbour: it
   // leaps up to two squares and lands, and every piece beside the landing square takes the quake.
@@ -776,7 +794,7 @@ export const DEMO_STAGES: Record<string, StageDef> = {
     mode: 'kingdoms',
     w: 10,
     h: 8,
-    actions: 2,
+    actions: 3,
     floor: 'throne',
     sky: '#120f0c',
     ground: '#4a3f33',
@@ -791,56 +809,60 @@ export const DEMO_STAGES: Record<string, StageDef> = {
       { kind: 'bishop', side: 'black', x: 8, y: 1, hp: 4 },
     ],
   },
-  // The fleet: two hulls from the ship tileset, moored deck to deck, with a plank over the join.
+  // The fleet: two hulls from the ship tileset, moored one behind the other with open sea between
+  // them, and a gangplank laid over that sea from deck to deck.
   // `deck.png` is rendered from the artist's own Tiled map by `tools/fleet.py` — the flagship as the
-  // artist laid it out, and its tender mirrored so the two face different ways. One 32 px tile is
-  // one board cell, so the deck, the rail and the hull are the artist's arrangement. Every cell
-  // that is not the deck is water: a piece shoved past the rail is gone.
+  // artist laid it out, and its tender alongside. One 32 px tile is one board cell, so the deck, the
+  // rail and the hull are the artist's arrangement, and `gangplank.png` is a rope-bound board laid
+  // across the join. It is the only road from one deck to the other, three cells wide, so a rank can
+  // cross it. Every cell that is not deck or plank is water: a piece shoved past the rail is gone.
   fleet: {
     name: 'DEMO: THE FLEET DECK',
     mode: 'kingdoms',
-    w: 44,
+    w: 48,
     h: 13,
-    actions: 2,
+    actions: 3,
     floor: 'deck',
     sky: '#0a1418',
     ground: '#5b4a35',
     kingdom: { name: 'THE PLUM COURT', color: '#7a2f63' },
     // A row is the deck image's own tile row. A piece may walk only on the deck boards; the rail,
     // the hull and the sea are water, so a blow that reaches them puts a piece over the side.
+    // The flagship's deck runs down the middle of its hull (rows 7 to 12), the gangplank crosses
+    // the sea on rows 7 to 9, and the tender's deck is the band on its own hull (rows 5 to 11).
     rows: [
-      '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
-      '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
-      '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
-      '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
-      '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
-      '~~~~~~~~~~~~~~~~~~~~~~~~~.............~~~~~~',
-      '~~~~~~~~.................................~~~',
-      '~~~~~.....................................~~',
-      '~~~.......................................~~',
-      '~~......................................~~~~',
-      '~~~~..................................~~~~~~',
-      '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
-      '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+      '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+      '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+      '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+      '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+      '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+      '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~.....~~~~~~~~~~',
+      '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~........~~~~~~~~~',
+      '~~~~~~~~~~~~...........................~~~~~~~~~',
+      '~~~~~~~~~~~~...........................~~~~~~~~~',
+      '~~~~~~~~~~~~...........................~~~~~~~~~',
+      '~~~~~~~~~~~~.............~~~~~~~~~.....~~~~~~~~~',
+      '~~~~~~~~~~~~.........~~~~~~~~~~~~~~....~~~~~~~~~',
+      '~~~~~~~~~~~~.........~~~~~~~~~~~~~~~~~~~~~~~~~~~',
     ],
     units: [
-      { kind: 'rook', side: 'white', x: 4, y: 10 },
-      { kind: 'knight', side: 'white', x: 5, y: 10 },
-      { kind: 'bishop', side: 'white', x: 6, y: 10 },
-      { kind: 'king', side: 'white', x: 7, y: 10 },
-      { kind: 'queen', side: 'white', x: 8, y: 10 },
-      { kind: 'bishop', side: 'white', x: 9, y: 10 },
-      { kind: 'knight', side: 'white', x: 10, y: 10 },
-      { kind: 'rook', side: 'white', x: 11, y: 10 },
-      ...Array.from({ length: 8 }, (_, i): StageUnit => ({ kind: 'pawn', side: 'white', x: i + 4, y: 9 })),
-      { kind: 'rook', side: 'black', x: 30, y: 6, hp: 6 },
-      { kind: 'idol', side: 'black', x: 31, y: 6, hp: 6 },
-      { kind: 'bishop', side: 'black', x: 32, y: 6, hp: 4 },
-      { kind: 'king', side: 'black', x: 33, y: 6, hp: 20 },
-      { kind: 'queen', side: 'black', x: 34, y: 6, hp: 7 },
-      { kind: 'sphinx', side: 'black', x: 35, y: 6, hp: 5 },
-      { kind: 'rook', side: 'black', x: 36, y: 6, hp: 6 },
-      ...Array.from({ length: 7 }, (_, i): StageUnit => ({ kind: 'pawn', side: 'black', x: 30 + i, y: 7, hp: 3 })),
+      { kind: 'rook', side: 'white', x: 12, y: 12 },
+      { kind: 'knight', side: 'white', x: 13, y: 12 },
+      { kind: 'bishop', side: 'white', x: 14, y: 12 },
+      { kind: 'queen', side: 'white', x: 15, y: 12 },
+      { kind: 'king', side: 'white', x: 16, y: 12 },
+      { kind: 'bishop', side: 'white', x: 17, y: 12 },
+      { kind: 'knight', side: 'white', x: 18, y: 12 },
+      { kind: 'rook', side: 'white', x: 19, y: 12 },
+      ...Array.from({ length: 8 }, (_, i): StageUnit => ({ kind: 'pawn', side: 'white', x: i + 12, y: 11 })),
+      { kind: 'rook', side: 'black', x: 31, y: 8, hp: 6 },
+      { kind: 'idol', side: 'black', x: 32, y: 8, hp: 6 },
+      { kind: 'bishop', side: 'black', x: 33, y: 8, hp: 4 },
+      { kind: 'king', side: 'black', x: 34, y: 8, hp: 20 },
+      { kind: 'queen', side: 'black', x: 35, y: 8, hp: 7 },
+      { kind: 'sphinx', side: 'black', x: 36, y: 8, hp: 5 },
+      { kind: 'rook', side: 'black', x: 37, y: 8, hp: 6 },
+      ...Array.from({ length: 5 }, (_, i): StageUnit => ({ kind: 'pawn', side: 'black', x: 33 + i, y: 9, hp: 3 })),
     ],
   },
   // The court's other board pieces: a shrine idol and a carved sphinx, both on their plinths.
@@ -849,7 +871,7 @@ export const DEMO_STAGES: Record<string, StageDef> = {
     mode: 'kingdoms',
     w: 10,
     h: 8,
-    actions: 2,
+    actions: 3,
     floor: 'throne',
     sky: '#11100f',
     ground: '#41333c',
@@ -869,6 +891,8 @@ export const DEMO_STAGES: Record<string, StageDef> = {
       { kind: 'king', side: 'black', x: 4, y: 0, hp: 14 },
       { kind: 'idol', side: 'black', x: 2, y: 1, hp: 6 },
       { kind: 'sphinx', side: 'black', x: 6, y: 1, hp: 5 },
+      { kind: 'totem', side: 'black', x: 8, y: 3, hp: 7 },
+      { kind: 'stonehead', side: 'black', x: 0, y: 2, hp: 9 },
       { kind: 'idol', side: 'black', x: 3, y: 3, hp: 6 },
       { kind: 'pawn', side: 'black', x: 7, y: 2, hp: 3 },
     ],

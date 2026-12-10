@@ -17,10 +17,10 @@ Five small boards, one rule each. They are not in the campaign and they never to
 | Board | What it shows | Link |
 | --- | --- | --- |
 | The Slick Field | rain: a walk can slip, and every push carries one square further | [rain](https://spuds0588.github.io/Kingdoms-Chess/?level=rain) |
-| The Falling Sky | a burning rock falls out of the sky on its own clock; the army races for the fortress gate, and every piece that reaches it scores | [meteor](https://spuds0588.github.io/Kingdoms-Chess/?level=meteor) |
+| The Falling Sky | a long road: a burning rock falls out of the sky on its own clock; the army races for the fortress gate, every piece that reaches it scores, and a piece beside the door can step straight in | [meteor](https://spuds0588.github.io/Kingdoms-Chess/?level=meteor) |
 | The Great Rook | a boss three times the size that leaps and stomps, and cannot be shoved | [boss](https://spuds0588.github.io/Kingdoms-Chess/?level=boss) |
-| The Fleet Deck | two hulls from a ship tileset, joined deck to deck, and the sea one blow away | [fleet](https://spuds0588.github.io/Kingdoms-Chess/?level=fleet) |
-| The Court Horde | the court sends a shrine idol and a carved sphinx, both on plinths | [horde](https://spuds0588.github.io/Kingdoms-Chess/?level=horde) |
+| The Fleet Deck | two hulls from a ship tileset, a gangplank between them, and the sea one blow away | [fleet](https://spuds0588.github.io/Kingdoms-Chess/?level=fleet) |
+| The Court Horde | the court sends four carved things: an idol, a sphinx, a totem pole and a stone head | [horde](https://spuds0588.github.io/Kingdoms-Chess/?level=horde) |
 
 
 ## Run it
@@ -53,10 +53,13 @@ npm run playtest  # headless Chrome screenshots into .tmp/
   or a target still counts, so a finger does not need to be exact.
 - A piece may also strike an enemy in one of the eight squares beside it and stay where it stands.
 - A pawn that acts hits every enemy around it, so pawns hold a line instead of feeding one.
-- A queen or a king acts three times in one turn (move or strike); the HUD shows its three actions.
-  A rook or a bishop acts twice a turn at most, and a queen stops at the first enemy in her line.
-- A piece with steps left shows its whole reach for those steps: pick a far square and it walks the
-  road, spending one action per step.
+- One action is one move or one blow, for every piece. The field gives three actions a turn, and the
+  last two boards give four; the pips in the corner are the whole budget, and no piece has a count of
+  its own.
+- A strong piece is strong by its reach. A rook runs 6 tiles, a bishop 5, a queen the whole line of 9,
+  and each of them damages every enemy it passes on the road. A queen stops at the first enemy. A
+  knight jumps and tramples what it crosses. A king walks two tiles for one action. Pick a piece and
+  the HUD names it with its reach, so a long move is never a surprise.
 - Once the board cracks, select a piece and press GUARD. It braces in place and strikes the first
   enemy that steps beside it, once a turn, and it answers the blow that kills it. Moving drops the
   guard. The button is greyed on the chess board, and its tooltip says why.

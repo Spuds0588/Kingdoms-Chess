@@ -1,4 +1,4 @@
-import { BOARD, CHESS_FRAME, FLOOR_ART, IMG, PIECE_ART, PROP_ART, chessKey, type AssetKey, type RoadSet } from './assets';
+import { BOARD, CHESS_FRAME, FLOOR_ART, FOE_ASSET, IMG, PIECE_ART, PROP_ART, chessKey, type AssetKey, type RoadSet } from './assets';
 
 /**
  * A neon colour for one step of the cycle: bright, full saturation, a step every 30 degrees. Step 0
@@ -834,7 +834,7 @@ export class Renderer {
   private art(kind: PieceKind, side: Side, color?: string, neon = false): { img: CanvasImageSource; x: number } | null {
     // The court's other board pieces have art of their own, one 48 px frame each.
     if (isFoe(kind)) {
-      const foeImg = IMG[kind === 'idol' ? 'foeIdol' : 'foeSphinx'];
+      const foeImg = IMG[FOE_ASSET[kind]];
       return foeImg ? { img: foeImg, x: 0 } : null;
     }
     const img = IMG[chessKey(kind)];
@@ -1345,22 +1345,12 @@ export class Renderer {
       ctx.drawImage(IMG.spikes, fx, 0, 16, 16, px, py, c, c);
     }
     // Standing water: the rain pools in the low ground, and a piece that lands here slides on. The
-    // water cell is clipped to a pool, so it reads as water on the grass and not as a blue tile.
-    if (t.puddle && IMG.water) {
-      ctx.save();
-      ctx.beginPath();
-      ctx.ellipse(px + c * 0.5, py + c * 0.58, c * 0.42, c * 0.3, 0, 0, Math.PI * 2);
-      ctx.clip();
-      ctx.drawImage(IMG.water, 0, 0, 16, 16, px, py + c * 0.2, c, c * 0.8);
-      ctx.restore();
-      ctx.save();
-      ctx.globalAlpha = 0.45 + Math.sin(now * 0.003 + s) * 0.12;
-      ctx.strokeStyle = '#d8eefb';
-      ctx.lineWidth = Math.max(1, c * 0.03);
-      ctx.beginPath();
-      ctx.ellipse(px + c * 0.5, py + c * 0.58, c * 0.42, c * 0.3, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
+    // pool is its own sprite over the ground, so it sits in the grass with a damp edge and a lip
+    // that catches the sky, and it never reads as a blue tile in the field.
+    if (t.puddle && IMG.puddle) {
+      const frame = t.seed % 3;
+      const pool = c * 1.1;
+      ctx.drawImage(IMG.puddle, frame * 32, 0, 32, 32, px + c * 0.5 - pool / 2, py + c * 0.52 - pool / 2, pool, pool);
     }
     // The fortress: a stone gate with a roof over it, standing on the square that wins the run.
     // Its art is a building, so it rises above its own tile, and the pieces draw in front of it.

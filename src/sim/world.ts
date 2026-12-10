@@ -1,8 +1,8 @@
-import { BISHOP_DIRS, KING_DIRS, KING_STEPS, KNIGHT_STEPS, KNOCKBACK, LINE_ACTION_CAP, LORD_ACTIONS, PIECES, ROOK_DIRS, SLIDE_RANGE } from './pieces';
+import { BISHOP_DIRS, KING_DIRS, KING_STEPS, KNIGHT_STEPS, KNOCKBACK, PIECES, ROOK_DIRS, SLIDE_RANGE } from './pieces';
 import { extraActions, guardKnockback, recruits, relicStats } from './relics';
 import { rng } from './rng';
 import { STAGES, terrainFor, type StageDef } from './stages';
-import { key, square, type ActionIntent, type ActionResult, type Coord, type Falling, type GameState, type MoveOption, type SimEvent, type Side, type Tile, type Unit } from './types';
+import { isFoe, key, square, type ActionIntent, type ActionResult, type Coord, type Falling, type GameState, type MoveOption, type SimEvent, type Side, type Tile, type Unit } from './types';
 
 /**
  * The meteor clock, in ms. A rock is in the air for a moment and then hits: the turn clock never
@@ -191,22 +191,16 @@ export class World {
   }
 
   /**
-   * How many more actions this piece may take this turn. On the field a queen or king gets three;
-   * a rook or a bishop is capped at two, because a three-action line piece clears the field alone.
+   * How many more actions this piece may take this turn. Every piece shares the turn's actions, and
+   * one action is one move or one blow: a strong piece is strong by its reach and by the enemies it
+   * hits on the road, never by a second count of its own. A boss is the one exception, because it is
+   * too big to be spent on a single blow: it acts twice a turn.
    */
   actionsLeft(id: number): number {
     const u = this.unit(id);
     if (!u) return 0;
     const st = this.state;
-    const used = st.lordUsed[id] ?? 0;
-    // A boss is too big to be spent on one blow: it strikes twice a turn.
-    if (u.boss) return Math.max(0, 2 - used);
-    if (u.kind === 'queen' || u.kind === 'king') {
-      // The chess board keeps real chess: one action a turn for every piece.
-      if (st.mode !== 'kingdoms') return Math.max(0, 1 - used);
-      return Math.max(0, LORD_ACTIONS - used);
-    }
-    if (st.mode === 'kingdoms' && (u.kind === 'rook' || u.kind === 'bishop')) return Math.max(0, Math.min(st.actions, LINE_ACTION_CAP - used));
+    if (u.boss) return Math.max(0, 2 - (st.lordUsed[id] ?? 0));
     return Math.max(0, st.actions);
   }
 
@@ -329,7 +323,9 @@ export class World {
       }
       case 'pawn':
       case 'idol':
-      case 'sphinx': {
+      case 'sphinx':
+      case 'totem':
+      case 'stonehead': {
         if (field) {
           // Foot soldiers and the court's statues walk and strike in all eight directions once the
           // board is gone.
@@ -358,6 +354,17 @@ export class World {
         }
         break;
       }
+    }
+
+    // The gate is a goal, not ground: a piece of the army that stands beside the doorway can step
+    // into it, whatever road its own kind walks — a bishop that is one square from the door jumps
+    // that square and is inside. The king is the one piece that must walk in by its own rule, and
+    // no piece enters a doorway an enemy is holding shut.
+    const door = this.def.escape;
+    if (field && door && u.side === 'white' && u.kind !== 'king') {
+      const beside = Math.max(Math.abs(u.x - door.x), Math.abs(u.y - door.y)) === 1;
+      const held = this.occupied(door.x, door.y);
+      if (beside && !held) push([{ x: door.x, y: door.y }]);
     }
 
     // Any piece can strike an enemy beside it instead of walking. On the field a foot soldier,
@@ -425,15 +432,15 @@ export class World {
     const first = this.singleMoves(u);
     // A boss adds its leap to whatever it can walk to.
     if (u.boss) first.push(...this.stompMoves(u));
-    // A king walks two tiles a turn at most, even with a third action left: a slower king can be run
-    // down, and a caught king is the whole game. He may still strike with every action from where he
-    // stands, so the cap is on the road, not on the blows.
-    const left = u.kind === 'king' ? Math.max(0, KING_STEPS - (this.state.walked[u.id] ?? 0)) : 3;
-    const budget = Math.min(this.actionsLeft(u.id), left);
-    // Line pieces already reach across the field in one action. The short walkers stack steps.
-    const stacks = u.kind === 'pawn' || u.kind === 'king' || u.kind === 'knight';
+    // One action carries a piece as far as its own reach goes. A king takes two steps in one action,
+    // and only while his two tiles a turn hold: a slower king can be run down, and a caught king is
+    // the whole game. Every other piece walks one step, or runs its whole line, in one action, so a
+    // two-step road is the king's alone.
+    if (this.actionsLeft(u.id) <= 0) return first.filter((o) => o.targetKind !== 'empty');
+    if (u.kind !== 'king') return first;
+    const budget = Math.max(0, KING_STEPS - (this.state.walked[u.id] ?? 0));
     if (budget < 1) return first.filter((o) => o.targetKind !== 'empty');
-    if (budget < 2 || !stacks) return first;
+    if (budget < 2) return first;
     const best = new Map<string, MoveOption>();
     for (const o of first) best.set(key(o.to.x, o.to.y), o);
     let level = first.filter((o) => o.targetKind === 'empty');
@@ -516,8 +523,8 @@ export class World {
     }
     const target = opt.targetKind === 'enemy' ? this.occupied(opt.to.x, opt.to.y) : undefined;
     const from = { x: u.x, y: u.y };
-    // A stacked move costs one action per step it walks.
-    const cost = Math.max(1, opt.steps ?? 1);
+    // One action, however far the road went: reach is the piece's own power, not a cost.
+    const cost = 1;
     u.fresh = false;
     // A piece that acts drops its guard: the stance is for standing still.
     u.guard = false;
@@ -652,9 +659,9 @@ export class World {
     // Nothing may end this action on top of another piece.
     this.separate(events, u.id);
 
-    // A foot soldier, and a shrine idol, strikes every enemy beside it when it acts, so neither is
-    // free food.
-    if (st.mode === 'kingdoms' && (u.kind === 'pawn' || u.kind === 'idol') && u.alive) {
+    // A foot soldier, and every statue the court fields, strikes each enemy beside it when it acts,
+    // so none of them is free food.
+    if (st.mode === 'kingdoms' && (u.kind === 'pawn' || isFoe(u.kind)) && u.alive) {
       for (const [dx, dy] of KING_DIRS) {
         const foe = this.occupied(u.x + dx, u.y + dy);
         if (!foe || foe.side === u.side || foe.id === target?.id) continue;
@@ -710,7 +717,7 @@ export class World {
     const st = this.state;
     // Every piece records what it spent, so the rook and bishop cap has something to count.
     st.lordUsed[u.id] = (st.lordUsed[u.id] ?? 0) + n;
-    if (st.mode === 'kingdoms' && (u.kind === 'queen' || u.kind === 'king')) return;
+    // Every piece, queen and king included, spends the turn's actions: one action is one move.
     st.actions = Math.max(0, st.actions - n);
   }
 
@@ -1178,9 +1185,17 @@ export class World {
       }
       return;
     }
-    // The kings decide it, not whose turn it is: the enemy can take your king on its own turn.
+    // The kings decide it, not whose turn it is: the enemy can take your king on its own turn. The
+    // army with no king loses, and that is checked first: a blow that takes both kings is a loss, not
+    // a board that plays on for ever.
     const enemyKing = this.king('black');
     const ownKing = this.king('white');
+    if (!ownKing) {
+      st.status = 'lost';
+      events.push({ t: 'status', status: 'lost' });
+      log('lost in', st.turnNo, 'turns');
+      return;
+    }
     // A court with no king at all (a boss board, a horde) is won when the last of it falls, never
     // on the first frame: a board nobody stands on is not a victory, it is an empty board.
     if (!enemyKing) {
@@ -1189,10 +1204,6 @@ export class World {
       st.status = 'won';
       events.push({ t: 'status', status: 'won' });
       log('won in', st.turnNo, 'turns');
-    } else if (!ownKing) {
-      st.status = 'lost';
-      events.push({ t: 'status', status: 'lost' });
-      log('lost in', st.turnNo, 'turns');
     }
   }
 

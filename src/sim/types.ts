@@ -4,13 +4,14 @@ export type Side = 'white' | 'black';
 /**
  * A unit's kind. The player's army is always chess: pawn, knight, bishop, rook, queen, king. The
  * court may field the other things that stand on a board: `idol`, a shrine figure on a stone plinth,
- * and `sphinx`, a carved guardian on its own plinth. Both are statues on a base, so they read as
- * pieces on a board, never as a creature that wandered in from a platform game.
+ * `sphinx`, a carved guardian, `totem`, a winged pole of carved faces, and `stonehead`, a great
+ * carved head. All four are statues on a base, so they read as pieces on a board, never as a
+ * creature that wandered in from a platform game.
  */
-export type PieceKind = 'pawn' | 'knight' | 'bishop' | 'rook' | 'queen' | 'king' | 'idol' | 'sphinx';
-/** The court's board pieces: a shrine figure and a carved guardian, both on a plinth. */
-export type FoeKind = 'idol' | 'sphinx';
-export const isFoe = (k: PieceKind): k is FoeKind => k === 'idol' || k === 'sphinx';
+export type PieceKind = 'pawn' | 'knight' | 'bishop' | 'rook' | 'queen' | 'king' | 'idol' | 'sphinx' | 'totem' | 'stonehead';
+/** The court's board pieces: a shrine figure, a carved guardian, a totem pole and a stone head. */
+export type FoeKind = 'idol' | 'sphinx' | 'totem' | 'stonehead';
+export const isFoe = (k: PieceKind): k is FoeKind => k === 'idol' || k === 'sphinx' || k === 'totem' || k === 'stonehead';
 export type Terrain = 'grass' | 'stone' | 'dirt' | 'water' | 'void';
 /** The ground a stage is painted with. `grid` is code-drawn cyberspace, not a pack tile. `deck` is
  * one whole ship from the ship tileset, drawn one 32 px tile to a cell. */

@@ -2,6 +2,7 @@ import { MUSIC, Sfx, readSettings, writeSettings, type Settings, type Track } fr
 import { IMG, PIECE_ART, chessKey, loadAssets } from './render/assets';
 import { Renderer, type ViewState } from './render/renderer';
 import { chooseAction } from './sim/ai';
+import { PIECES, REACH, SWEEPS } from './sim/pieces';
 import { RELICS } from './sim/relics';
 import { DEMO_STAGES, STAGES, type StageDef } from './sim/stages';
 import type { MoveOption, PieceKind, Unit } from './sim/types';
@@ -422,7 +423,7 @@ function selectUnit(id: number): void {
   const u = world.unit(id);
   if (!u || u.side !== 'white' || !u.alive) return;
   view.selected = id;
-  // A queen or king that has spent its three actions shows no moves: it is done this turn.
+  // A piece shows its moves only while the turn has an action left for it.
   view.moves = world.actionsLeft(id) > 0 ? world.queryMoves(id) : [];
   clearPreview();
   renderer.ensureVisible(u.x, u.y);
@@ -593,6 +594,18 @@ function updateHud(): void {
   // A board with a fortress scores every piece that reaches it, so the count is always on screen.
   $('hud-score').hidden = !world.def.escape;
   $('hud-score-n').textContent = String(st.score);
+
+  // What the picked piece does with one action: how far it reaches, and whether a line piece hits
+  // every enemy on that road. One action is one move or one blow for every piece, so a strong piece
+  // shows its power here, in its reach, and never in a second counter of its own.
+  const pieceRow = $('hud-piece');
+  const shown = !!sel && st.mode === 'kingdoms';
+  pieceRow.hidden = !shown;
+  if (sel && shown) {
+    const reach = REACH[sel.kind] ?? 1;
+    $('hud-piece-name').textContent = PIECES[sel.kind].name;
+    $('hud-piece-reach').textContent = sel.kind === 'knight' ? 'JUMPS 2' : SWEEPS.has(sel.kind) ? `REACH ${reach} · HITS ALL` : `REACH ${reach}`;
+  }
 
   // The relics the army owns, as piece icons along the bottom, so a power-up is never a mystery.
   const row = $('hud-relics');

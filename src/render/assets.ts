@@ -1,4 +1,4 @@
-import type { FloorName, PieceKind, PropKind } from '../sim/types';
+import type { FloorName, FoeKind, PieceKind, PropKind } from '../sim/types';
 
 const BASE = import.meta.env.BASE_URL;
 
@@ -25,6 +25,9 @@ const FILES = {
   fortress: 'sprites/props/fortress.png',
   foeIdol: 'sprites/foes/idol.png',
   foeSphinx: 'sprites/foes/sphinx.png',
+  foeTotem: 'sprites/foes/totem.png',
+  foeStoneHead: 'sprites/foes/stonehead.png',
+  puddle: 'sprites/fx/puddle.png',
   markSkull: 'sprites/marks/skull.png',
   markHit: 'sprites/marks/hit.png',
   markWarn: 'sprites/marks/warn.png',
@@ -71,6 +74,16 @@ export const CHESS_FRAME: Record<PieceKind, { w: number; h: number }> = {
   // the same square as a chess piece and read at the same size.
   idol: { w: 48, h: 48 },
   sphinx: { w: 48, h: 48 },
+  totem: { w: 48, h: 48 },
+  stonehead: { w: 48, h: 48 },
+};
+
+/** Which file draws each court piece. */
+export const FOE_ASSET: Record<FoeKind, AssetKey> = {
+  idol: 'foeIdol',
+  sphinx: 'foeSphinx',
+  totem: 'foeTotem',
+  stonehead: 'foeStoneHead',
 };
 
 /** Measured art box inside one 48 px frame: x, y, w, h. Keeps every piece centred on its square. */
@@ -84,6 +97,8 @@ export const PIECE_ART: Record<PieceKind, { x: number; y: number; w: number; h: 
   // Measured art box inside the 48 px frame, so a figure on its plinth stands as tall as a piece.
   idol: { x: 11, y: 4, w: 26, h: 38 },
   sphinx: { x: 14, y: 7, w: 21, h: 36 },
+  totem: { x: 8, y: 5, w: 32, h: 38 },
+  stonehead: { x: 14, y: 2, w: 20, h: 39 },
 };
 
 /** The chess board PNG: 8x8 squares of 48x40 px, starting at (32, 32). */

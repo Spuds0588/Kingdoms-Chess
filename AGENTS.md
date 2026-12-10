@@ -113,11 +113,15 @@ This is a low-memory development machine. Every task leaves the machine idle:
   not a crop of a rock.
 - **A run can be won at a square.** A stage with `escape: {x, y}` is won when the white king stands on
   that tile (`checkStatus`), not by taking a king, and lost only when the king falls. `E` in a map row
-  is the fortress gate: the renderer draws `public/sprites/props/fortress.png` over that tile, a stone
-  arch with a roof from the Ninja pack, and no prop is needed in the row. Any other white piece that
+  is the fortress gate: the renderer draws `public/sprites/props/fortress.png` over that tile, a whole
+  gatehouse from the Ninja pack, and no prop is needed in the row. Any other white piece that
   reaches the door is inside the walls for good (`safe`, off the field, never a reinforcement again)
   and banks 150 points; a piece that only walks across the open door banks 40. Points are for
   bragging rights and show as SCORE in the HUD on any board with a gate.
+  **The door is a goal, not ground.** `singleMoves` offers the gate to every white piece except the
+  king that stands on one of the eight squares beside it, whatever road its own kind walks: a bishop
+  one square from the door jumps that square and is inside. An enemy piece on the gate holds it shut,
+  so no piece enters while one stands there.
 - **A boss leaps and lands; it never strikes a piece.** `boss: true` on a stage unit gives it two
   actions a turn, a 2.3-cell sprite with a red ring at its foot, 30 HP with no court health cap, and
   one attack: the stomp. It leaps up to two squares to any empty square that has an enemy beside it
@@ -125,13 +129,16 @@ This is a low-memory development machine. Every task leaves the machine idle:
   square takes `max(1, atk/2)`, and a survivor is thrown one square outwards (`quake`). Its move list
   never offers a normal blow, so the leap is the whole of its attack. A giant piece is also
   **immune to knockback**: `shove` returns at once for a boss, so no charge moves it.
-- **The fleet deck is two whole hulls.** `floor: 'deck'` draws `public/sprites/tiles/deck.png` one
-  32 px tile to one board cell, with the sea drawn under it. The image is the flagship and its tender
-  from the artist's own Tiled map, the tender mirrored so the two face opposite ways and moored deck
-  to deck, built by `python3 tools/fleet.py <pack> --fleet <out.png>` — never a pile of tiles placed
-  by hand. The board is that image: 44x13, and the stage's rows follow it, so the walkable shape is
-  the deck and a rail or a hull is never walked on. Every piece must start on a board cell, and
-  `seaSweep` runs after every action and turn: any piece left on water, void or a rail drowns.
+- **The fleet deck is two whole hulls with a gangplank between them.** `floor: 'deck'` draws
+  `public/sprites/tiles/deck.png` one 32 px tile to one board cell, with the sea drawn under it. The
+  image is the flagship and its tender from the artist's own Tiled map, one hull behind the other with
+  open sea between them, built by `python3 tools/fleet.py <pack> --fleet <out.png>` — never a pile of
+  tiles placed by hand. The hulls do not touch: a rope-bound board (`public/sprites/tiles/
+  gangplank.png`, three cells deep and seven long, laid from one deck to the other) is the only road
+  between them, and it covers the rail on both sides. The board is that image: 48x13, and the stage's
+  rows follow it, so the walkable shape is the deck and the plank, and a rail or a hull is never
+  walked on. Every piece must start on a board cell, and `seaSweep` runs after every action and turn:
+  any piece left on water, void or a rail drowns.
 - **The sea is instant death for a piece thrown into it.** On a deck board `shovePath` lets a blow
   carry a piece over the rail and onto a water cell, and `shove` drowns it there (`drown`: dead at
   once, a `drown` event, no death blow, no knockback to answer). Walking on water is still impossible,
@@ -140,8 +147,8 @@ This is a low-memory development machine. Every task leaves the machine idle:
   `horde` starts one on field rules and never touches a save. A demo board must put the new rule in
   view from the first frame. `?level=` boards are framed to fit the whole board on the screen
   (`renderer.setFitBoard(true)`, a cell from 24 to 88 px) and draw no minimap, because the rule is the
-  whole board. `meteor` is 10x14: carrying the army to the fortress gate under the clock is the rule
-  it shows. `fleet` is 44x13: two hulls joined, the sea under every other cell.
+  whole board. `meteor` is 10x22: a long road from the army up to the fortress gate, so the walk under
+  the clock is the rule it shows. `fleet` is 48x13: two hulls, the sea between them, and the gangplank.
 - **The field stays zoomed in.** One tile is about 80 CSS px on a desktop and 64 on a phone. The player
   drags to look around and pinches with two fingers to zoom (28-160 px per tile); the camera never zooms
   out to fit the whole board on its own. The camera may pull a far edge two tiles inside the screen, so
@@ -152,8 +159,10 @@ This is a low-memory development machine. Every task leaves the machine idle:
 - **The game starts at the opening.** Stage 1 is the real starting position: both armies complete, both
   sides play opening moves. Never start the player mid-game.
 - **The HUD keeps the steps at the bottom.** Top left: whose turn it is. Top right: mute and menu.
-  Bottom centre: a small black-and-white panel with two rows, TURN (the turn's actions) and PIECE
-  (the picked piece's own actions), so the two budgets are never confused. Bottom right: GUARD and
+  Bottom centre: a small black-and-white panel that holds the one count in the game, ACTIONS, and
+  then the picked piece's name with its reach ("ROOK · REACH 6 · HITS ALL", "KING · REACH 2"), and
+  SCORE on a board with a gate. There is no second budget to confuse with the first: a piece has no
+  actions of its own. Bottom right: GUARD and
   END TURN, side by side on a desktop and stacked on a phone. The field is clipped above that strip,
   so no piece is ever drawn or clicked under a button. END TURN is never disabled: the player may end
   the turn at any time. GUARD is on screen for every battle, so nobody has to wonder if the feature
@@ -216,22 +225,24 @@ This is a low-memory development machine. Every task leaves the machine idle:
   it also hits every enemy in the eight squares around it: a pawn is a threat, not free food. A knight
   walks a true L of three tiles and tramples every enemy on the road; it takes the L road that holds
   an enemy. A rook or a bishop sweeps its line, damages every enemy it crosses and lands on empty
-  ground, with a field reach of 5 tiles for the rook and 4 for the bishop. A queen sweeps the same
-  way but stops at the first enemy: she never rides through one to hit the pieces behind it, so her
-  three actions go on reaching or on striking, and choosing is the point of her. Any piece may also
+  ground, with a field reach of 6 tiles for the rook and 5 for the bishop. A queen sweeps the same
+  way but stops at the first enemy: she never rides through one to hit the pieces behind it. Her
+  reach is the whole line, 9 tiles. Any piece may also
   strike an enemy in one of the eight squares beside it without moving. A surviving defender is
   shoved back away from the attacker: 2 tiles from a rook or queen, 1 from the rest, 0 from a pawn,
   and only over free ground. Every enemy a charge crosses is shoved the same way, not only the one it
   lands on, so a sweep can line a piece up for the next blow or push it into a hazard. An attacker
   that does not kill stops on the last free tile of its road, never on a piece. A queen or king holds
   with its own line, but it answers a direct threat: a foe beside it, or one that can strike it, is
-  fair game. On the field a queen or a king acts three times in one turn, each time
-  moving or striking, and its three actions are its own: they do not spend the turn's actions. A
-  king also walks two tiles a turn at most (`KING_STEPS`): a slower king can be run down, and he may
-  still strike with all three actions from where he stands. Every
-  other piece is limited by the turn's action count, and a rook or a bishop is capped at two actions
-  even when the turn offers three: with three, a line piece clears the field by itself. The chess
-  board keeps real chess rules and one action a turn for every piece; never mix the two.
+  fair game.
+  **One action is one move or one blow, for every piece.** Nothing has a budget of its own: a queen,
+  a rook, a pawn and a king all spend the turn's actions, and the pips in the HUD are the whole truth.
+  Power sits in the reach (`SLIDE_RANGE`, `REACH` in `pieces.ts`) and in the number of enemies one
+  move hits, never in a second count. So a field gives three actions a turn, and the two longest
+  boards give four. A king walks two tiles for one action and two tiles a turn at most (`KING_STEPS`),
+  so a slow king can still be run down; every other piece walks one step, or runs its whole line, in
+  one action. The chess board keeps real chess rules and one action a turn for every piece; never mix
+  the two.
 - **Every passage is two tiles wide.** No stage may have a one-tile ledge or a single square that
   gates a pocket off: a piece must always walk through with room beside it. Sea channels are two to
   four tiles wide and never one row deep; the sea walls are the map edge, never a lane the army can

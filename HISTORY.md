@@ -1818,9 +1818,10 @@ gate" tests on the new shape), and the live board at `?level=salt` and the campa
   to a pale beach and writes `public/sprites/tiles/beach.png`; the source stays in `tools/`.
 - **A sand band.** A new `sand` terrain (`s`) and the renderer draw it from the pack. Every land cell
   that touches water is sand, so each island has a beach instead of a granite rim.
-- **A shallow shelf and a foam line.** `drawShore` paints the water side of every land edge in its own
-  pass after the sea is down. It is in place; the screenshots do not show it clearly yet, so it needs
-  another look.
+- **A shallow shelf and a foam line.** `tools/shore.py` draws sixteen 16 px cells in the sea's own two
+  tones, one for each way a cell of sea can touch land, and a cell of sea that touches land draws that
+  cell over the open water. A coast now reads deep sea, shelf, foam, sand, grass. The painted alpha
+  band that came before it did not show at all, so it is gone.
 - **The seven sea boards.** THE SALT SHORE, THE TWIN ISLETS (a stepping islet between two plank lanes),
   THE LIGHTHOUSE (a lagoon inside its island), THE BROKEN BRIDGE (one sound span, one broken span), and
   the three fleet boards as hull-shaped decks with a pointed bow and stern, water between the hulls and

@@ -1,6 +1,6 @@
 /* Kingdoms Chess service worker: network-first shell, cache-first assets.
    Only './' is precached, so a dev-only file that never ships cannot break install. */
-const CACHE = 'kc-v51';
+const CACHE = 'kc-v52';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./'])).then(() => self.skipWaiting()));

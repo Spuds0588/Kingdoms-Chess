@@ -8,7 +8,7 @@ const BASE = import.meta.env.BASE_URL;
  * minute max-age, so a redrawn deck or castle can stay old for a whole session. A new `?v=` is a new
  * URL, so the new pixels are always fetched. `public/sw.js` carries the same number for the shell.
  */
-const ASSET_V = '50';
+const ASSET_V = '51';
 
 const FILES = {
   board: 'sprites/chess/board.png',
@@ -24,6 +24,7 @@ const FILES = {
   floorCarpet: 'sprites/tiles/floor-carpet.png',
   water: 'sprites/tiles/water.png',
   beach: 'sprites/tiles/beach.png',
+  shore: 'sprites/tiles/shore.png',
   flagRed: 'sprites/props/flag-red.png',
   flagBlack: 'sprites/props/flag-black.png',
   deck: 'sprites/tiles/deck.png',

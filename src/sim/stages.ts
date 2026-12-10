@@ -1,4 +1,4 @@
-import type { FloorName, PieceKind, Side, Weather } from './types';
+import type { FloorName, PieceKind, PropKind, Side, Weather } from './types';
 
 export interface StageUnit {
   kind: PieceKind;
@@ -232,6 +232,8 @@ export const STAGES: StageDef[] = [
       foe('pawn', 3, 1, 3),
       foe('pawn', 6, 1, 3),
       foe('pawn', 4, 2, 3),
+      // The gate is the first board where the court sends something that was never a chess piece.
+      foe('wisp', 2, 3, 6),
     ],
     actions: 2,
   },
@@ -279,6 +281,7 @@ export const STAGES: StageDef[] = [
       foe('pawn', 6, 2, 3),
       foe('pawn', 3, 3, 3),
       foe('pawn', 7, 3, 3),
+      foe('slime', 6, 4, 8),
     ],
     actions: 2,
   },
@@ -529,6 +532,8 @@ export const STAGES: StageDef[] = [
       foe('pawn', 6, 2, 3),
       foe('pawn', 3, 2, 3),
       foe('pawn', 4, 2, 3),
+      foe('wisp', 1, 3, 6),
+      foe('wisp', 8, 3, 6),
     ],
     actions: 2,
   },
@@ -686,91 +691,18 @@ export const STAGES: StageDef[] = [
       foe('pawn', 6, 2, 3),
       foe('pawn', 2, 2, 3),
       foe('pawn', 7, 2, 3),
+      foe('slime', 4, 3, 8),
     ],
     actions: 3,
   },
 ];
 
 /**
- * Breakable ground cover and the two field guns. A wall is three blows, a crate two, a powder crate
- * one, and a gun three. `N` points its barrel right, `n` left.
- */
-const BUILD: Record<string, { prop: 'wall' | 'crate' | 'powder' | 'cannon' | 'catapult'; hp: number; face?: number }> = {
-  W: { prop: 'wall', hp: 3 },
-  C: { prop: 'crate', hp: 2 },
-  P: { prop: 'powder', hp: 1 },
-  N: { prop: 'cannon', hp: 3, face: 1 },
-  n: { prop: 'cannon', hp: 3, face: -1 },
-  A: { prop: 'catapult', hp: 3 },
-};
-
-/**
- * Demo boards. Each one shows a single new rule on its own, so the field can be felt without the
- * campaign around it: `?level=walls`, `siege`, `rain`, `meteor` or `boss`. They are not in STAGES and
- * never touch a save.
+ * Demo boards. Each one shows a single rule on its own, so it can be felt without the campaign
+ * around it: `?level=rain`, `meteor`, `boss`, `fleet` or `horde`. They are not in STAGES and never
+ * touch a save.
  */
 export const DEMO_STAGES: Record<string, StageDef> = {
-  // A wall line across the board with one crate in it, and powder beside the crate: break through,
-  // or shoot the powder and let the blast open the line for you.
-  walls: {
-    name: 'DEMO: THE BREACH',
-    mode: 'kingdoms',
-    w: 10,
-    h: 8,
-    actions: 2,
-    floor: 'meadow',
-    sky: '#101a16',
-    ground: '#2d4a2a',
-    rows: [
-      '..C....C..',
-      '..........',
-      '..........',
-      'WWWWCWWWWW',
-      '...P.P....',
-      '..........',
-      '..........',
-      '..........',
-    ],
-    units: [
-      ...army(6, 5),
-      { kind: 'king', side: 'black', x: 3, y: 1, hp: 14 },
-      { kind: 'rook', side: 'black', x: 0, y: 1, hp: 6 },
-      { kind: 'knight', side: 'black', x: 7, y: 1, hp: 5 },
-      { kind: 'pawn', side: 'black', x: 4, y: 2, hp: 3 },
-      { kind: 'pawn', side: 'black', x: 6, y: 2, hp: 3 },
-    ],
-  },
-  // Two guns on one row and a catapult behind them: cross the row and you are shot, so break the
-  // guns, or walk the crates for cover.
-  siege: {
-    name: 'DEMO: THE GUN DECK',
-    mode: 'kingdoms',
-    w: 10,
-    h: 8,
-    actions: 2,
-    floor: 'ship',
-    sky: '#0c1418',
-    ground: '#2a3b44',
-    kingdom: { name: 'THE IRON COURT', color: '#8a4a3c' },
-    rows: [
-      '...K......',
-      '.p.p.p....',
-      '..A.......',
-      '..........',
-      'N........n',
-      '...C..C...',
-      '..........',
-      '..........',
-    ],
-    units: [
-      ...army(6, 5),
-      { kind: 'king', side: 'black', x: 3, y: 0, hp: 14 },
-      { kind: 'pawn', side: 'black', x: 1, y: 2, hp: 3 },
-      { kind: 'pawn', side: 'black', x: 3, y: 2, hp: 3 },
-      { kind: 'pawn', side: 'black', x: 5, y: 2, hp: 3 },
-      { kind: 'bishop', side: 'black', x: 7, y: 2, hp: 4 },
-    ],
-  },
   // Rain: every step can slip, and every push goes one square further.
   rain: {
     name: 'DEMO: THE SLICK FIELD',
@@ -802,14 +734,14 @@ export const DEMO_STAGES: Record<string, StageDef> = {
       { kind: 'knight', side: 'black', x: 7, y: 2, hp: 5 },
     ],
   },
-  // Meteors: no court to fight. Break out of the near ground and get the king to the rune at the far
-  // end before the sky takes the board apart.
+  // Meteors: no court to fight. The clock runs on its own, a rock falls every few seconds, and the
+  // only way out is the rune at the far end. It is a long board on purpose: the crossing is the game.
   meteor: {
     name: 'DEMO: THE FALLING SKY',
     mode: 'kingdoms',
     w: 10,
-    h: 8,
-    actions: 2,
+    h: 14,
+    actions: 3,
     floor: 'trampled',
     sky: '#160f10',
     ground: '#3a2f2a',
@@ -819,14 +751,20 @@ export const DEMO_STAGES: Record<string, StageDef> = {
     rows: [
       '.....E....',
       '..........',
-      'WWWW.WWWWW',
+      '..#....#..',
       '..........',
-      '..C..C....',
+      '....T.....',
       '..........',
-      '....WW....',
+      '..%....%..',
+      '..........',
+      '....#..#..',
+      '..........',
+      '..#....#..',
+      '..........',
+      '..........',
       '..........',
     ],
-    units: [...army(6, 5)],
+    units: [...army(12, 13)],
   },
   // A court boss: a black rook three times the size of a piece, two blows a turn, and every blow
   // lands on the squares beside its target too.
@@ -840,16 +778,7 @@ export const DEMO_STAGES: Record<string, StageDef> = {
     sky: '#120f0c',
     ground: '#4a3f33',
     kingdom: { name: 'THE STONE COURT', color: '#6b5a44' },
-    rows: [
-      '..........',
-      '..........',
-      '..........',
-      '..........',
-      '..........',
-      '..........',
-      '..........',
-      '..........',
-    ],
+    rows: Array(8).fill('..........'),
     units: [
       ...army(6, 5),
       { kind: 'rook', side: 'black', x: 4, y: 1, hp: 30, boss: true },
@@ -859,11 +788,73 @@ export const DEMO_STAGES: Record<string, StageDef> = {
       { kind: 'bishop', side: 'black', x: 8, y: 1, hp: 4 },
     ],
   },
+  // The fleet: a deck with the sea on both sides, the pack's own boat moored in the water and a
+  // mast with its sail standing at the rails.
+  fleet: {
+    name: 'DEMO: THE FLEET DECK',
+    mode: 'kingdoms',
+    w: 10,
+    h: 8,
+    actions: 2,
+    floor: 'ship',
+    sky: '#0a1418',
+    ground: '#5b4a35',
+    kingdom: { name: 'THE PLUM COURT', color: '#7a2f63' },
+    rows: [
+      '~........~',
+      '~........~',
+      '~..S...S.~',
+      '~........~',
+      '~........~',
+      '~b......b~',
+      '~........~',
+      '~........~',
+    ],
+    units: [
+      ...army(6, 5),
+      { kind: 'king', side: 'black', x: 4, y: 0, hp: 20 },
+      { kind: 'queen', side: 'black', x: 6, y: 0, hp: 7 },
+      { kind: 'rook', side: 'black', x: 1, y: 1, hp: 6 },
+      { kind: 'knight', side: 'black', x: 7, y: 1, hp: 5 },
+      { kind: 'pawn', side: 'black', x: 2, y: 2, hp: 3 },
+      { kind: 'pawn', side: 'black', x: 5, y: 2, hp: 3 },
+    ],
+  },
+  // The court's monsters: two wisps and a slime, which were never chess pieces, beside its king.
+  horde: {
+    name: 'DEMO: THE COURT HORDE',
+    mode: 'kingdoms',
+    w: 10,
+    h: 8,
+    actions: 2,
+    floor: 'throne',
+    sky: '#11100f',
+    ground: '#41333c',
+    kingdom: { name: 'THE ASH COURT', color: '#6b4a3c' },
+    rows: [
+      '..........',
+      '..........',
+      '..........',
+      '....d.....',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+    ],
+    units: [
+      ...army(6, 5),
+      { kind: 'king', side: 'black', x: 4, y: 0, hp: 14 },
+      { kind: 'wisp', side: 'black', x: 2, y: 1, hp: 6 },
+      { kind: 'wisp', side: 'black', x: 6, y: 1, hp: 6 },
+      { kind: 'slime', side: 'black', x: 3, y: 3, hp: 8 },
+      { kind: 'pawn', side: 'black', x: 7, y: 2, hp: 3 },
+    ],
+  },
 };
 
-export const terrainFor = (c: string): { terrain: 'grass' | 'stone' | 'dirt' | 'water'; hazard: 'spikes' | null; prop: 'tree' | 'rock' | 'bush' | 'pillar' | 'banner' | 'wall' | 'crate' | 'powder' | 'cannon' | 'catapult' | null; hp?: number; face?: number } => {
-  const build = BUILD[c];
-  if (build) return { terrain: c === 'W' || c === 'C' || c === 'P' ? 'dirt' : 'stone', hazard: null, prop: build.prop, hp: build.hp, face: build.face };
+/** Terrain legend: . grass  , stone  d dirt  ~ water (blocks)  ^ spikes  # rock (rough, one step to break)
+ *                 T tree  % bush  I pillar  S mast and sail  b boat in the water */
+export const terrainFor = (c: string): { terrain: 'grass' | 'stone' | 'dirt' | 'water'; hazard: 'spikes' | null; prop: PropKind | null } => {
   switch (c) {
     case ',':
       return { terrain: 'stone', hazard: null, prop: null };
@@ -871,6 +862,10 @@ export const terrainFor = (c: string): { terrain: 'grass' | 'stone' | 'dirt' | '
       return { terrain: 'dirt', hazard: null, prop: null };
     case '~':
       return { terrain: 'water', hazard: null, prop: null };
+    case 'b':
+      return { terrain: 'water', hazard: null, prop: 'boat' };
+    case 'S':
+      return { terrain: 'stone', hazard: null, prop: 'sail' };
     case '^':
       return { terrain: 'stone', hazard: 'spikes', prop: null };
     case '#':

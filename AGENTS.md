@@ -63,9 +63,9 @@ This is a low-memory development machine. Every task leaves the machine idle:
   reaches 0 HP.
 - **The reveal is sacred.** Stage 1 reads as a plain, dry chess program for the first four player moves.
   Do not leak fantasy UI, HP bars, fog, hazards or field terrain before then.
-- **Every army is chess pieces.** White and black units use the chess pack sprites in every stage. Never
-  swap in overworld character sprites; the joke is that the pieces never stop being pieces. A court may
-  field any mix of them. Every stage
+- **The player's army is chess pieces.** Your units are always the chess pack sprites in every stage,
+  and that never changes: the joke is that your pieces never stop being pieces. A court may field any
+  mix of them, and from `THE IRON GATE` on it may also send its own monsters (see below). Every stage
   starts the player with the full complement: a line of eight pawns and a full back rank. The army is
   restored between stages and the dead walk back at the reveal, so stages never carry attrition.
 - **A sprite must show the thing it stands for.** `FLOOR_ART` names its cells by tileset column and
@@ -76,32 +76,38 @@ This is a low-memory development machine. Every task leaves the machine idle:
   loose grey stone, `bush` the green shrub, `pillar` the tall mossy rock, `tree` the 48x48 canopy.
   Check every crop at 6x before you name it: `python3 tools/pixelart.py grid <sheet> --zoom 4 --out
   /tmp/grid.png`, then look at that image.
-- **Ground cover breaks; it never opens on a step.** A wall (3 health), a crate (2) and a powder crate
-  (1) block their square (`isWalkable` false) and take blows from the eight squares around them
-  (`isBreakable`, `targetKind: 'prop'`). A powder crate that breaks hits its eight neighbours for two
-  and can chain into the crates beside it. The last blow opens the square and plays the pack's own
-  fireball. Map marks: `W` wall, `C` crate, `P` powder.
-- **The guns fire once a round.** `N` is a cannon that points right and `n` one that points left; `A`
-  is a catapult. They fire in `endTurn`, after the turn has changed, so the player sees the shot land
-  on the turn they just ended. A cannon shoots down its own row up to five tiles and stops at the
-  first prop or piece; it hits white pieces for two, because the guns cover their own deck. A catapult
-  lobs at the nearest white piece within four and splashes one onto its neighbours. A gun is a prop
-  with health, so it can be broken like a wall.
+- **Scenery holds its square; nothing takes blows.** A tree, a banner, a mast and a moored boat
+  block (`isWalkable` false). A rock is rough ground: one step breaks it and ends that move, and the
+  next step walks on. A bush is low cover you can walk through. Breakable cover with health (fence,
+  crates, a powder crate) was built, played and cut: it slowed the board without adding a decision.
+  Map marks: `S` a mast and sail on a deck, `b` a boat in the water.
+- **The field guns are gone, for now.** A cannon that fired down its row and a catapult that lobbed at
+  the nearest piece were built and cut: they read as decoration, and they fired on the turn clock, so
+  nobody felt them. The plan is one ship on the left of the map that fires on real time, with the
+  same clock as the meteors, and that is not built yet.
+- **The court sends monsters, not only pieces.** From `THE IRON GATE` on a court may field a `wisp`
+  (a flaming skull: 5 HP, 2 attack, walks and strikes the eight squares, and scorches every enemy
+  beside it when it acts, exactly as a pawn does) and a `slime` (7 HP, 2 attack, one action a turn,
+  no knockback). They are drawn from the Ninja pack's `Actor/Monster` sheets, so they read as
+  creatures. A monster is never in the player's army and never appears on the chess board.
 - **Weather is stage data, never a random seed.** `weather: 'rain'` adds one square to every knockback
   (`knockOf`) and slips one walk in three: `slip` rolls on the board seed, the turn and the piece id,
   so a check can repeat it, and the piece carries one square further the way it was going.
-  `weather: 'meteor'` marks three squares at the start and after every fall; a marked square takes
-  three at the end of a turn, and a prop on it takes three too. The escape rune is never marked.
+  `weather: 'meteor'` runs on its own clock in real milliseconds, not on the turn: `World.update(dt)`
+  drops two rocks near the army every 3.6 s, each one hangs over its square for 1.6 s and then hits
+  for 3 on that square and 2 on the four squares beside it. `main.ts` calls `update(dt)` from the
+  frame loop while the board waits for the player, so the sky keeps falling while somebody thinks.
+  The escape rune is never a meteor target.
 - **A run can be won at a square.** A stage with `escape: {x, y}` is won when the white king stands on
   that tile (`checkStatus`), not by taking a king, and lost only when the king falls. `E` in a map row
   is the rune: the renderer draws the gold ring, no prop is needed.
 - **A boss is three times the size and swings wide.** `boss: true` on a stage unit gives it two actions
   a turn, a 2.3-cell sprite with a red ring at its foot, and a stomp: every blow, struck or swept,
   lands half its damage (at least 1) on the squares beside the target.
-- **Demo boards live in `DEMO_STAGES`, not `STAGES`.** `?level=walls`, `siege`, `rain`, `meteor` or
-  `boss` starts one on field rules with the camera on the middle of the board, and never touches a
-  save. A demo board must fit one screen: keep it 10 wide and 9 tall, put the new rule in view from
-  the first frame, and keep the army on rows 6 and 7.
+- **Demo boards live in `DEMO_STAGES`, not `STAGES`.** `?level=rain`, `meteor`, `boss`, `fleet` or
+  `horde` starts one on field rules and never touches a save. A demo board must fit one screen: keep
+  it 10 wide, put the new rule in view from the first frame, and keep the army on the last two rows.
+  `meteor` is the one long board (14 rows): crossing it under the clock is the rule it shows.
 - **The field stays zoomed in.** One tile is about 80 CSS px on a desktop and 64 on a phone. The player
   drags to look around and pinches with two fingers to zoom (28-160 px per tile); the camera never zooms
   out to fit the whole board on its own. The camera may pull a far edge two tiles inside the screen, so

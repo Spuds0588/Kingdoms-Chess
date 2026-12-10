@@ -12,7 +12,7 @@ const neonRgb = (step: number): [number, number, number] => {
   };
   return [f(0), f(8), f(4)];
 };
-import { key, type Coord, type MoveOption, type PieceKind, type Side, type SimEvent, type Unit } from '../sim/types';
+import { isFoe, key, type Coord, type MoveOption, type PieceKind, type PropKind, type Side, type SimEvent, type Unit } from '../sim/types';
 import type { World } from '../sim/world';
 
 export interface ViewState {
@@ -125,9 +125,7 @@ export class Renderer {
   private spawns = new Map<number, number>();
   private ghosts: Ghost[] = [];
   private floats: FloatText[] = [];
-  /** A gunshot: a tracer that fades, so a shot reads as coming from the gun that fired it. */
-  private bolts: { from: Coord; to: Coord; t: number; kind: 'cannon' | 'catapult' }[] = [];
-  /** An explosion: the pack's fireball plays once where a crate or a meteor landed. */
+  /** An explosion: the pack's fireball plays once where a meteor landed. */
   private blasts: { x: number; y: number; t: number }[] = [];
   private shake = 0;
   /** The pause menu can turn the screen shake off. */
@@ -435,8 +433,6 @@ export class Renderer {
     this.ghosts = this.ghosts.filter((g) => g.t < 620);
     for (const f of this.floats) f.t += dt;
     this.floats = this.floats.filter((f) => f.t < 900);
-    for (const b of this.bolts) b.t += dt;
-    this.bolts = this.bolts.filter((b) => b.t < 420);
     for (const b of this.blasts) b.t += dt;
     this.blasts = this.blasts.filter((b) => b.t < 520);
     this.shake = Math.max(0, this.shake - dt * 0.045);
@@ -480,18 +476,6 @@ export class Renderer {
         this.shake = Math.max(this.shake, 5);
         start += 240;
         end = Math.max(end, start);
-      } else if (e.t === 'chop') {
-        // A blow on ground cover: chips come off it, and the last blow goes off in a fireball.
-        this.floats.push({ text: `-${e.amount}`, x: e.at.x + 0.5, y: e.at.y + 0.3, t: 0, color: '#e8d6a8' });
-        this.shake = Math.max(this.shake, e.broke ? 9 : 4);
-        if (e.broke) this.blasts.push({ x: e.at.x, y: e.at.y, t: 0 });
-        start += 170;
-        end = Math.max(end, start);
-      } else if (e.t === 'shot') {
-        this.bolts.push({ from: e.from, to: e.to, t: 0, kind: e.kind });
-        this.shake = Math.max(this.shake, 5);
-        start += 180;
-        end = Math.max(end, start + 120);
       } else if (e.t === 'fall') {
         this.blasts.push({ x: e.at.x, y: e.at.y, t: 0 });
         this.shake = Math.max(this.shake, 10);
@@ -527,7 +511,6 @@ export class Renderer {
     this.anim.clear();
     this.ghosts = [];
     this.floats = [];
-    this.bolts = [];
     this.blasts = [];
     this.puffs = [];
     this.spawns.clear();
@@ -878,7 +861,7 @@ export class Renderer {
     // The row insert: the pieces on the new rows ride their ground back, then up into place.
     const hidden = (u: Unit): boolean => fogged && u.side !== 'white' && !this.explored.has(key(u.x, u.y));
     const court = world.def.kingdom?.color;
-    type DrawItem = { y: number; x?: number; prop?: string; unit?: Unit };
+    type DrawItem = { y: number; x?: number; prop?: PropKind; unit?: Unit };
     const items: DrawItem[] = [];
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
@@ -891,7 +874,7 @@ export class Renderer {
     items.sort((a, b) => a.y - b.y || (a.prop ? -1 : 1));
     for (const it of items) {
       if (it.prop !== undefined && it.x !== undefined) {
-        this.drawProp(it.prop, it.x, it.y, now, it.y < ins ? rowDy : 0, world.tile(it.x, it.y)?.face ?? 1);
+        this.drawProp(it.prop, it.x, it.y, now, it.y < ins ? rowDy : 0);
         continue;
       }
       const u = it.unit;
@@ -903,9 +886,8 @@ export class Renderer {
     this.drawThreats(world, view, fogged ? this.explored : null, now);
 
     if (view.telegraph && view.telegraph.length > 1) this.drawTelegraph(view.telegraph, now);
-    this.drawBolts();
     this.drawBlasts();
-    if (world.state.incoming.length) this.drawIncoming(world, now);
+    if (world.state.falling.length) this.drawFalling(world, now);
     if (world.def.weather === 'rain') this.drawRain(now);
     this.drawFloats();
 
@@ -913,11 +895,13 @@ export class Renderer {
       const ctx2 = this.ctx;
       const a = 1 - g.t / 620;
       ctx2.globalAlpha = Math.max(0, a);
-      const sprite = this.art(g.kind, g.side, court, !!world.def.glitch);
+      const ghostMonster = isFoe(g.kind) ? IMG[g.kind === 'wisp' ? 'foeWisp' : 'foeSlime'] : null;
+      const sprite = ghostMonster ? null : this.art(g.kind, g.side, court, !!world.def.glitch);
       const art = PIECE_ART[g.kind];
       const hgt = this.cell * 1.05;
       const wid = (hgt * art.w) / art.h;
-      if (sprite) ctx2.drawImage(sprite.img, sprite.x + art.x, art.y, art.w, art.h, this.sx(g.x + 0.5) - wid / 2, this.sy(g.y + 1) - hgt, wid, hgt);
+      if (ghostMonster) ctx2.drawImage(ghostMonster, 0, 0, 16, 16, this.sx(g.x + 0.5) - hgt / 2, this.sy(g.y + 1) - hgt, hgt, hgt);
+      else if (sprite) ctx2.drawImage(sprite.img, sprite.x + art.x, art.y, art.w, art.h, this.sx(g.x + 0.5) - wid / 2, this.sy(g.y + 1) - hgt, wid, hgt);
       else ctx2.fillRect(this.sx(g.x + 0.5) - wid / 2, this.sy(g.y + 1) - hgt, wid, hgt);
       ctx2.globalAlpha = 1;
     }
@@ -1054,32 +1038,6 @@ export class Renderer {
     this.drawSprite('markSkull', cx, cy, s, alpha);
   }
 
-  /** The tracer of a gunshot: a cannon fires flat, a catapult lobs in an arc. */
-  private drawBolts(): void {
-    const ctx = this.ctx;
-    for (const b of this.bolts) {
-      const a = 1 - b.t / 420;
-      const x0 = this.sx(b.from.x + 0.5);
-      const y0 = this.sy(b.from.y + 0.5);
-      const x1 = this.sx(b.to.x + 0.5);
-      const y1 = this.sy(b.to.y + 0.5);
-      ctx.save();
-      ctx.globalAlpha = Math.max(0, a);
-      ctx.strokeStyle = b.kind === 'cannon' ? '#ffe2a0' : '#e8c489';
-      ctx.lineWidth = Math.max(2, this.cell * 0.07);
-      ctx.beginPath();
-      ctx.moveTo(x0, y0);
-      if (b.kind === 'cannon') {
-        ctx.lineTo(x1, y1);
-      } else {
-        // An arc, high in the middle, so a stone that was thrown reads differently from a shot.
-        ctx.quadraticCurveTo((x0 + x1) / 2, Math.min(y0, y1) - this.cell * 1.6, x1, y1);
-      }
-      ctx.stroke();
-      ctx.restore();
-    }
-  }
-
   /** A fireball from the pack's own sheet: eleven 32 px frames, played once over the square. */
   private drawBlasts(): void {
     const ctx = this.ctx;
@@ -1096,24 +1054,49 @@ export class Renderer {
     }
   }
 
-  /** Squares a meteor shower has marked: they take the hit when this turn ends. */
-  private drawIncoming(world: World, now: number): void {
+  /**
+   * A meteor on its way down. Its clock is real time, not the turn: the ring closes as the rock
+   * falls, and the rock is already in the air before anybody moves.
+   */
+  private drawFalling(world: World, now: number): void {
     const ctx = this.ctx;
     const c = this.cell;
-    const pulse = 0.5 + Math.abs(Math.sin(now * 0.006)) * 0.4;
-    for (const p of world.state.incoming) {
-      const px = this.sx(p.x);
-      const py = this.sy(p.y);
+    const img = IMG.meteor;
+    for (const f of world.state.falling) {
+      const k = clamp(1 - f.left / f.total, 0, 1);
+      const px = this.sx(f.x + 0.5);
+      const py = this.sy(f.y + 0.5);
       ctx.save();
-      ctx.strokeStyle = `rgba(232,86,60,${pulse})`;
-      ctx.lineWidth = Math.max(2, c * 0.07);
-      ctx.strokeRect(px + 2, py + 2, c - 4, c - 4);
+      // The ground it will hit: a dark square, a ring that closes in and an X through it.
+      ctx.fillStyle = `rgba(60,16,10,${0.18 + k * 0.3})`;
+      ctx.fillRect(this.sx(f.x) + 2, this.sy(f.y) + 2, c - 4, c - 4);
+      ctx.strokeStyle = `rgba(232,86,60,${0.35 + k * 0.6})`;
+      ctx.lineWidth = Math.max(2, c * 0.06);
       ctx.beginPath();
-      ctx.moveTo(px + c * 0.22, py + c * 0.22);
-      ctx.lineTo(px + c * 0.78, py + c * 0.78);
-      ctx.moveTo(px + c * 0.78, py + c * 0.22);
-      ctx.lineTo(px + c * 0.22, py + c * 0.78);
+      ctx.arc(px, py, c * (0.46 - k * 0.16), 0, Math.PI * 2);
       ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(px - c * 0.18, py - c * 0.18);
+      ctx.lineTo(px + c * 0.18, py + c * 0.18);
+      ctx.moveTo(px + c * 0.18, py - c * 0.18);
+      ctx.lineTo(px - c * 0.18, py + c * 0.18);
+      ctx.stroke();
+      // The rock itself: it comes out of the top of the view, growing as it nears the ground.
+      const size = c * (0.55 + k * 0.65);
+      const cx = px + Math.sin(now * 0.006 + f.x * 1.3) * c * 0.07;
+      const cy = py - size * 0.3 - (1 - k) * c * 3.4;
+      const trail = c * (1.1 + k * 2.2);
+      const grad = ctx.createLinearGradient(cx, cy, cx - c * 0.1, cy - trail);
+      grad.addColorStop(0, `rgba(255,196,110,${0.55 * (0.3 + k)})`);
+      grad.addColorStop(1, 'rgba(255,120,60,0)');
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = Math.max(2, size * 0.26);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - size * 0.3);
+      ctx.lineTo(cx - c * 0.1, cy - size * 0.3 - trail);
+      ctx.stroke();
+      if (img) ctx.drawImage(img, 0, 0, img.width, img.height, cx - size / 2, cy - size / 2, size, size);
       ctx.restore();
     }
   }
@@ -1239,7 +1222,7 @@ export class Renderer {
     ctx.drawImage(img, col * 16, row * 16, 16, 16, px, py, this.cell, this.cell);
   }
 
-  private drawProp(prop: PieceKind | string, x: number, y: number, now: number, dy = 0, face = 1): void {
+  private drawProp(prop: PropKind, x: number, y: number, now: number, dy = 0): void {
     const ctx = this.ctx;
     const cx = this.sx(x + 0.5);
     const baseY = this.sy(y + 1) + dy;
@@ -1250,20 +1233,18 @@ export class Renderer {
       ctx.drawImage(img, frame * 16, 0, 16, 16, cx - this.cell * 0.4, baseY - this.cell * 1.9, this.cell * 0.8, this.cell * 1.8);
       return;
     }
-    const art = PROP_ART[prop as keyof typeof PROP_ART];
+    const art = PROP_ART[prop];
     if (!art) return;
     const img = IMG[art.img];
     if (!img) return;
-    // The tree art is 48x48, drawn two cells square so its roots sit on the tile. A wall fills its
-    // square edge to edge, because a gap in a wall would read as a way through.
-    const w = this.cell * (prop === 'tree' ? 2 : prop === 'wall' ? 1 : 0.95);
-    const h = w * (art.h / art.w);
-    // A gun that points left is the same sprite turned round.
-    if ((prop === 'cannon' || prop === 'catapult') && face < 0) {
+    const w = this.cell * (art.cellsW ?? 0.95);
+    const h = art.cellsH ? this.cell * art.cellsH : w * (art.h / art.w);
+    // A boat is moored along the water it lies in, so its hull runs up the channel.
+    if (prop === 'boat') {
       ctx.save();
-      ctx.translate(cx, 0);
-      ctx.scale(-1, 1);
-      ctx.drawImage(img, art.x, art.y, art.w, art.h, -w / 2, baseY - h, w, h);
+      ctx.translate(cx, baseY);
+      ctx.rotate(-Math.PI / 2);
+      ctx.drawImage(img, art.x, art.y, art.w, art.h, 0, -w / 2, h, w);
       ctx.restore();
       return;
     }
@@ -1475,8 +1456,9 @@ export class Renderer {
     }
     ctx.globalAlpha = sp === undefined ? 1 : Math.min(1, 0.2 + sp / 160);
 
-    // Every fighter on every board is still a chess piece. Only the colour of the court changes.
-    const sprite = this.art(u.kind, u.side, color, neon);
+    // The player's army is chess in every stage. A court monster is a pack creature on its own sheet.
+    const monster = isFoe(u.kind) ? IMG[u.kind === 'wisp' ? 'foeWisp' : 'foeSlime'] : null;
+    const sprite = monster ? null : this.art(u.kind, u.side, color, neon);
     const art = PIECE_ART[u.kind];
     const lift = a ? Math.abs(Math.sin(a.t * 0.02)) * this.cell * 0.12 : 0;
     // A piece on its way in is clipped at the bottom of the field, so it comes up out of the ground.
@@ -1486,7 +1468,11 @@ export class Renderer {
       ctx.rect(0, 0, this.w, this.boardBottomY);
       ctx.clip();
     }
-    if (sprite) {
+    if (monster) {
+      // Two walk steps of a 16 px creature, so a monster is never a still picture.
+      const frame = Math.floor(now / 240 + u.id) % 2;
+      ctx.drawImage(monster, frame * 16, 0, 16, 16, cx - size / 2, foot - size - lift + bob, size, size);
+    } else if (sprite) {
       const wDraw = (size * art.w) / art.h;
       ctx.drawImage(sprite.img, sprite.x + art.x, art.y, art.w, art.h, cx - wDraw / 2, foot - size - lift + bob, wDraw, size);
     } else {

@@ -1,17 +1,22 @@
 /** Pure data for Kingdoms Chess. Nothing here may touch the DOM. */
 
 export type Side = 'white' | 'black';
-export type PieceKind = 'pawn' | 'knight' | 'bishop' | 'rook' | 'queen' | 'king';
+/**
+ * A unit's kind. The player's army is always chess: pawn, knight, bishop, rook, queen, king. The
+ * court may field its own monsters (`wisp`, `slime`) from the later stages on, so a board can be a
+ * fight against something that was never a piece.
+ */
+export type PieceKind = 'pawn' | 'knight' | 'bishop' | 'rook' | 'queen' | 'king' | 'wisp' | 'slime';
+/** The court's monsters: drawn from the pack's creature art, never a chess piece, never white. */
+export type FoeKind = 'wisp' | 'slime';
+export const isFoe = (k: PieceKind): k is FoeKind => k === 'wisp' || k === 'slime';
 export type Terrain = 'grass' | 'stone' | 'dirt' | 'water' | 'void';
 /** The ground a stage is painted with. `grid` is code-drawn cyberspace, not a pack tile. */
 export type FloorName = 'meadow' | 'trampled' | 'throne' | 'island' | 'ship' | 'grid';
 export type HazardKind = 'spikes';
-/**
- * Ground cover and field guns. `wall`, `crate`, `powder`, `cannon` and `catapult` block a square and
- * carry health, so a piece breaks them with a blow or a charge. The rest are scenery.
- */
-export type PropKind = 'tree' | 'rock' | 'bush' | 'pillar' | 'banner' | 'rubble' | 'wall' | 'crate' | 'powder' | 'cannon' | 'catapult';
-/** Weather is a stage rule: rain makes the ground slick, and a meteor shower falls every turn. */
+/** Scenery. A prop blocks its square unless it is a rock (rough ground) or a bush (walkable). */
+export type PropKind = 'tree' | 'rock' | 'bush' | 'pillar' | 'banner' | 'rubble' | 'boat' | 'sail';
+/** Weather is a stage rule: rain makes the ground slick, and a meteor shower falls on a clock. */
 export type Weather = 'rain' | 'meteor';
 
 export interface Coord {
@@ -45,10 +50,6 @@ export interface Tile {
   terrain: Terrain;
   hazard: HazardKind | null;
   prop: PropKind | null;
-  /** Health left on a breakable prop. Undefined for scenery, which no blow removes. */
-  hp?: number;
-  /** The way a gun points: -1 left, 1 right. Guns only. */
-  face?: number;
   /** Deterministic 0..99 used for texture variation. */
   seed: number;
 }
@@ -64,17 +65,14 @@ export interface MoveOption {
   path: Coord[];
   /** Actions this move costs: a piece with steps to spare may walk more than one. */
   steps?: number;
-  /** `prop` is a breakable obstacle: the blow lands on the square without walking in. */
-  targetKind: 'empty' | 'enemy' | 'prop';
+  targetKind: 'empty' | 'enemy';
 }
 
 export type SimEvent =
   | { t: 'move'; unitId: number; path: Coord[] }
   | { t: 'hit'; unitId: number; targetId: number; amount: number; at: Coord; killed: boolean }
   | { t: 'bump'; unitId: number; to: Coord }
-  | { t: 'chop'; at: Coord; prop: PropKind; amount: number; broke: boolean }
   | { t: 'slip'; unitId: number; at: Coord }
-  | { t: 'shot'; kind: 'cannon' | 'catapult'; from: Coord; to: Coord; amount: number }
   | { t: 'fall'; at: Coord; amount: number }
   | { t: 'hazard'; unitId: number; amount: number; at: Coord }
   | { t: 'death'; unitId: number; kind: PieceKind; side: Side; at: Coord }
@@ -84,6 +82,14 @@ export type SimEvent =
   | { t: 'check'; side: Side | null }
   | { t: 'status'; status: 'playing' | 'won' | 'lost' }
   | { t: 'log'; text: string };
+
+/** A meteor on its way down: `left` ms until it hits, `total` the length of the fall. */
+export interface Falling {
+  x: number;
+  y: number;
+  left: number;
+  total: number;
+}
 
 export interface GameState {
   stage: number;
@@ -101,8 +107,10 @@ export interface GameState {
   turnNo: number;
   playerMoves: number;
   relics: string[];
-  /** Squares a meteor shower has marked: they take the hit when the next turn ends. */
-  incoming: Coord[];
+  /** Meteors in the air right now. Their clock runs on real time, not on the turn. */
+  falling: Falling[];
+  /** Ms until the next volley leaves the sky. */
+  nextFall: number;
   status: 'playing' | 'won' | 'lost';
   check: Side | null;
   log: string[];

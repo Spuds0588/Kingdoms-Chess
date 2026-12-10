@@ -17,12 +17,12 @@ const FILES = {
   water: 'sprites/tiles/water.png',
   flagRed: 'sprites/props/flag-red.png',
   flagBlack: 'sprites/props/flag-black.png',
-  fence: 'sprites/props/fence.png',
-  crate: 'sprites/props/crate.png',
-  powder: 'sprites/props/powder.png',
-  cannon: 'sprites/props/cannon.png',
-  catapult: 'sprites/props/catapult.png',
+  boat: 'sprites/props/boat.png',
+  sail: 'sprites/props/sail.png',
+  meteor: 'sprites/fx/meteor.png',
   explosion: 'sprites/fx/explosion.png',
+  foeWisp: 'sprites/foes/wisp.png',
+  foeSlime: 'sprites/foes/slime.png',
   markSkull: 'sprites/marks/skull.png',
   markHit: 'sprites/marks/hit.png',
   markWarn: 'sprites/marks/warn.png',
@@ -65,6 +65,9 @@ export const CHESS_FRAME: Record<PieceKind, { w: number; h: number }> = {
   rook: { w: 48, h: 80 },
   queen: { w: 48, h: 96 },
   king: { w: 48, h: 112 },
+  // The court's monsters are 16 px creatures, not chess frames: one cell each.
+  wisp: { w: 16, h: 16 },
+  slime: { w: 16, h: 16 },
 };
 
 /** Measured art box inside one 48 px frame: x, y, w, h. Keeps every piece centred on its square. */
@@ -75,6 +78,8 @@ export const PIECE_ART: Record<PieceKind, { x: number; y: number; w: number; h: 
   rook: { x: 6, y: 7, w: 36, h: 67 },
   queen: { x: 6, y: 7, w: 36, h: 82 },
   king: { x: 3, y: 6, w: 42, h: 100 },
+  wisp: { x: 0, y: 0, w: 16, h: 16 },
+  slime: { x: 0, y: 0, w: 16, h: 16 },
 };
 
 /** The chess board PNG: 8x8 squares of 48x40 px, starting at (32, 32). */
@@ -148,24 +153,26 @@ export const FLOOR_ART: Record<Exclude<FloorName, 'grid'>, FloorSet> = {
 };
 
 /** A prop crop: the sheet it comes from and the box inside it, in PNG pixels. */
-export type PropArt = { img: AssetKey; x: number; y: number; w: number; h: number };
+export type PropArt = { img: AssetKey; x: number; y: number; w: number; h: number; cellsW?: number; cellsH?: number };
 
 /**
- * Ground cover and the field guns. The scenery is cut from TilesetNature; the breakable cover comes
- * from the pack's own object sprites, and the two guns are drawn by `pixelart.py siege`.
+ * Scenery. The ground cover is cut from TilesetNature; the boat and the sail are the pack's own
+ * vehicles, drawn over their water and their deck. `cellsW`/`cellsH` size an art that is wider than
+ * one tile: a boat is 5 by 2 cells and a sail is 2 by 3.
  */
 export const PROP_ART: Record<PropKind, PropArt | null> = {
-  tree: { img: 'nature', x: 48, y: 288, w: 48, h: 48 },
+  tree: { img: 'nature', x: 48, y: 288, w: 48, h: 48, cellsW: 2, cellsH: 2 },
   // A cluster of loose stones and a round green shrub, both one cell on the pack's sheet. A crop from
   // the inside of a bigger boulder fills its square with flat grey, so the props never use one.
   rock: { img: 'nature', x: 176, y: 192, w: 16, h: 16 },
   bush: { img: 'nature', x: 0, y: 160, w: 16, h: 16 },
-  pillar: { img: 'nature', x: 336, y: 224, w: 48, h: 48 },
+  pillar: { img: 'nature', x: 336, y: 224, w: 48, h: 48, cellsW: 1.6, cellsH: 1.6 },
   rubble: { img: 'nature', x: 240, y: 288, w: 16, h: 16 },
   banner: { img: 'nature', x: 0, y: 0, w: 16, h: 16 },
-  wall: { img: 'fence', x: 0, y: 0, w: 16, h: 16 },
-  crate: { img: 'crate', x: 0, y: 0, w: 16, h: 16 },
-  powder: { img: 'powder', x: 0, y: 0, w: 16, h: 16 },
-  cannon: { img: 'cannon', x: 0, y: 0, w: 16, h: 16 },
-  catapult: { img: 'catapult', x: 0, y: 0, w: 16, h: 16 },
+  // A boat in the sea, turned to run along the water it is moored in, and a mast with its sail.
+  boat: { img: 'boat', x: 0, y: 0, w: 80, h: 32, cellsW: 1.15, cellsH: 3.6 },
+  sail: { img: 'sail', x: 0, y: 0, w: 30, h: 43, cellsW: 1.1, cellsH: 2.1 },
 };
+
+/** A court monster's sheet: 16 px frames, four directions by four steps. Frame (0,0) is enough. */
+export const FOE_SHEET = { w: 16, h: 16, row: 0 } as const;

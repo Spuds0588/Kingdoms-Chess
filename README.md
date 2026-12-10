@@ -12,15 +12,15 @@ into a terrain-warping, rule-breaking army skirmish.
 
 ## Try one rule at a time
 
-Five small boards, one new rule each. They are not in the campaign and they never touch a save:
+Five small boards, one rule each. They are not in the campaign and they never touch a save:
 
 | Board | What it shows | Link |
 | --- | --- | --- |
-| The Breach | walls, crates and powder crates that break, and a fence you have to go through | [walls](https://spuds0588.github.io/Kingdoms-Chess/?level=walls) |
-| The Gun Deck | a cannon at each side of the deck and a catapult behind them | [siege](https://spuds0588.github.io/Kingdoms-Chess/?level=siege) |
 | The Slick Field | rain: a walk can slip, and every push carries one square further | [rain](https://spuds0588.github.io/Kingdoms-Chess/?level=rain) |
-| The Falling Sky | a meteor shower and a rune to reach with the king | [meteor](https://spuds0588.github.io/Kingdoms-Chess/?level=meteor) |
+| The Falling Sky | rocks fall on their own clock and the king has to reach the rune | [meteor](https://spuds0588.github.io/Kingdoms-Chess/?level=meteor) |
 | The Great Rook | a boss three times the size, two blows a turn, and a stomp | [boss](https://spuds0588.github.io/Kingdoms-Chess/?level=boss) |
+| The Fleet Deck | a ship deck with the sea on both sides, a moored boat and its sail | [fleet](https://spuds0588.github.io/Kingdoms-Chess/?level=fleet) |
+| The Court Horde | the enemy sends monsters that were never chess pieces | [horde](https://spuds0588.github.io/Kingdoms-Chess/?level=horde) |
 
 
 ## Run it
@@ -61,6 +61,8 @@ npm run playtest  # headless Chrome screenshots into .tmp/
   enemy that steps beside it, once a turn, and it answers the blow that kills it. Moving drops the
   guard. The button is greyed on the chess board, and its tooltip says why.
 - A rock is rough ground: a step onto it breaks it and ends that move, and the next step walks on.
+- In a meteor shower the rocks fall on a clock, not on your turn: a ring closes on the square while
+  the rock is in the air, and it hits for 3 there and 2 on the squares beside it. Keep your king moving.
 - Tap ground a piece cannot walk on and the game names the blocker (tree, banner, water).
 - Win a board and the campaign map opens after the relic: pick the next circle to start that board.
 - Drag the field to look around, and pinch with two fingers to zoom in or out.

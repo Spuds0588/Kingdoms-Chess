@@ -1479,3 +1479,34 @@ moved on after the fall, the rain fell and a pawn slipped two squares, 0 console
 Cache bumped to `kc-v36`.
 
 Next: the owner's call on damage numbers and on whether guns should hit both sides.
+
+## 2026-12-10 — pass 42: a real meteor shower, monsters in the court, and the cover cut
+
+Goal: the owner's verdict on pass 41. The breakable cover and the guns were not fun, the meteors had to
+fall for real on their own clock, the boss board won before it began, the court could stop being chess
+pieces, and a ship board should use the pack's boat.
+
+Built:
+- **Cut:** the breakable cover (fence, crate, powder) and the two field guns, with every prop health,
+  the `chop` and `shot` events and the prop target kind. The art files and their manifest rows went too.
+- **Meteors on a real clock.** `World.update(dt)` takes milliseconds and is called from the frame loop,
+  never from a turn. Two rocks leave the sky every 4.2 s at ground within three tiles of the army; each
+  hangs 1.8 s over a square nobody stands on, then hits for 3 there and 1 on the four squares beside it.
+  `state.falling` carries `{x, y, left, total}`. The renderer drops the pack's own rock with a fire
+  trail and a target ring that closes, and the impact plays the fireball. The demo board is 14 rows.
+- **Boss board fixed.** `checkStatus` gave an instant win to any board with no black king. A court with
+  no king now wins only when the last of it falls.
+- **Court monsters.** `wisp` (flaming skull: 5 HP, 2 atk, scorches its eight neighbours when it acts) and
+  `slime` (7 HP, 2 atk, one action a turn). They join the Iron Gate, Throne, Drowned Fleet and Rogue Mind
+  courts, so a board is no longer all chess pieces.
+- **A ship board.** `boat` and `sail` from the pack's `Backgrounds/Vehicles`, a `fleet` demo with the sea
+  on both rails, and the map marks `b` and `S`. The Ninja pack does ship a boat and a sail, so no second
+  pack was needed and no new licence was added.
+- Demos now: `rain`, `meteor`, `boss`, `fleet`, `horde`.
+- Docs: AGENTS rules for scenery, monsters, the meteor clock and the demos; CREDITS; README table.
+
+Checked: `tsc`, build, `simcheck` (rock in the air, impact, splash, rune, clock, boss no instant win,
+wisp, slime, rain), layout and camera checks, 0 console errors, and a screenshot of each demo at
+1024x900. Cache bumped to `kc-v38`.
+
+Next: one ship on the left of the map that fires on real time, and the owner's call on the meteor rate.

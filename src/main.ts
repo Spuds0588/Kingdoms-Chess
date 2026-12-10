@@ -457,8 +457,6 @@ async function afterEvents(events: { t: string }[]): Promise<void> {
   }
   if (events.some((e) => e.t === 'spawn')) noteTurn('REINFORCEMENTS ARRIVING', 2000);
   if (events.some((e) => e.t === 'fall')) sfx.play('impact', 0.45);
-  if (events.some((e) => e.t === 'shot')) sfx.play('hit', 0.4);
-  if (events.some((e) => e.t === 'chop')) sfx.play('slash', 0.35);
   if (events.some((e) => e.t === 'reveal')) await runReveal();
   if (world.state.status === 'won') {
     endStage('won');
@@ -630,6 +628,18 @@ function frame(now: number): void {
   const dt = Math.min(60, now - last);
   last = now;
   renderer.update(dt);
+  // The meteor shower runs on its own clock. It is not the turn: the sky keeps falling while the
+  // player thinks, so standing still is a decision.
+  if (phase === 'battle' && !busy && !menuOpen && world.def.weather === 'meteor') {
+    const events = world.update(dt);
+    if (events.length) {
+      renderer.play(world, events);
+      updateHud();
+      if (world.state.status !== 'playing') {
+        endStage(world.state.status);
+      }
+    }
+  }
   renderer.draw(world, view, now);
   requestAnimationFrame(frame);
 }
@@ -968,7 +978,8 @@ async function boot(): Promise<void> {
         busy,
         alive: world.state.units.filter((u) => u.alive).length,
         weather: world.def.weather ?? null,
-        incoming: world.state.incoming.map((c) => ({ x: c.x, y: c.y })),
+        falling: world.state.falling.map((f) => ({ x: f.x, y: f.y, left: Math.round(f.left) })),
+        nextFall: Math.round(world.state.nextFall),
         escape: world.def.escape ?? null,
       }),
       units: () => world.state.units.map((u) => ({ ...u })),
@@ -1106,15 +1117,15 @@ async function boot(): Promise<void> {
     if (params.get('begin') === '1') beginBattle();
   }
 
-  // A demo board for one new rule of the field: `?level=walls`, `siege`, `rain`, `meteor` or `boss`.
+  // A demo board for one rule of the field: `?level=rain`, `meteor`, `boss`, `fleet` or `horde`.
   const level = params.get('level');
   if (level && DEMO_STAGES[level]) {
     draftStage = DEMO_STAGES[level];
     stageIndex = 1;
     relics = [];
     startStage();
-    // A demo opens on the middle of its board, so the rule it shows is on screen at once.
-    renderer.focus(world.state.w / 2, 3);
+    // A demo opens where its rule is: the sky over the army, or the court it is about.
+    renderer.focus(world.state.w / 2, level === 'meteor' ? world.state.h - 3 : 3);
     beginBattle();
   }
 

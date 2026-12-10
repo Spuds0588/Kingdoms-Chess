@@ -435,3 +435,16 @@
 - [x] A boss rook: twice the actions, three times the size, and a stomp
 - [x] Five demo boards behind `?level=`, one rule each, 10x9 so it fits one screen
 - [x] `simcheck` covers every new rule; credits and the cache are up to date
+
+## Owner pass 9: cut the cover, rebuild the sky (done 2026-12-10)
+
+- [x] Remove the breakable cover and the field guns after the playtest
+- [x] Meteors that really fall, explode, and run on a clock of their own
+- [x] A longer meteor demo (14 rows, crossing is the game)
+- [x] The boss demo no longer wins before it starts
+- [x] Court monsters: a wisp and a slime, never in the player's army
+- [x] Boats and sails on a ship board, from the pack's own vehicle art
+- [ ] A ship on the left of the map that fires on real time (owner's next idea; not built)
+- [ ] Owner's call: two rocks every 4.2 s, 3 damage on the square and 1 beside it
+- [ ] Owner's call: should a wisp scorch all eight neighbours, or only the one it hits?
+- [ ] Owner's call: does the fleet demo need the boat larger, or a second boat type?

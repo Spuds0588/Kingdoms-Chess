@@ -51,12 +51,17 @@ Recoloured copies (`panel-beige.png`, `btn*-beige.png`) are made from the theme 
 All art in this game is hand-authored pixel art from those packs or a recoloured copy of it.
 No AI-generated art is used, and nothing on screen is painted with canvas shapes or CSS gradients.
 
-## Breakable cover and field guns
+## The court's monsters, the sky and the fleet
 
-- `public/sprites/props/fence.png`: cell 10,5 of the Ninja pack's `Backgrounds/Tilesets/TilesetHouse.png`
-  (wooden palings), used as the breakable wall.
-- `public/sprites/props/crate.png`: `Items/Object/CrateEmpty.png`, padded to 16x16.
-- `public/sprites/props/powder.png`: `Items/Projectile/CrateDynamite.png`, padded to 16x16.
-- `public/sprites/fx/explosion.png`: `FX/Elemental/Explosion/SpriteSheet.png`, eleven 32 px frames.
-- `public/sprites/props/cannon.png` and `catapult.png`: drawn by hand in this project, on the 16 px
-  grid, by `python3 tools/pixelart.py siege`. No pack art, no AI.
+- `public/sprites/foes/wisp.png`: `Actor/Monster/Skull/SpriteSheet.png`, the floating flaming skull.
+- `public/sprites/foes/slime.png`: `Actor/Monster/Slime/Slime.png`.
+- `public/sprites/fx/meteor.png`: one 30 px rock frame from `FX/Elemental/Rock/SpriteSheet.png`.
+- `public/sprites/fx/explosion.png`: `FX/Elemental/Explosion/SpriteSheet.png`, eleven 32 px frames,
+  played where a meteor hits the ground.
+- `public/sprites/props/boat.png`: `Backgrounds/Vehicles/Boat.png` (80x32), turned to lie along the
+  water channel it is moored in.
+- `public/sprites/props/sail.png`: `Backgrounds/Vehicles/Sail.png` (30x43), the mast at a ship's rail.
+
+Both monsters and the boat come from the Ninja Adventure pack, already credited above, so no new
+licence is added. The pack also ships `Backgrounds/Tilesets/TilesetWater.png`, but the game keeps
+SciGho's open-water cell for the sea: the Ninja tiles read as cloud when they repeat.

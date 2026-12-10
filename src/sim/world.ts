@@ -2,7 +2,14 @@ import { BISHOP_DIRS, KING_DIRS, KING_STEPS, KNIGHT_STEPS, KNOCKBACK, LINE_ACTIO
 import { extraActions, guardKnockback, recruits, relicStats } from './relics';
 import { rng } from './rng';
 import { STAGES, terrainFor, type StageDef } from './stages';
-import { key, square, type ActionIntent, type ActionResult, type Coord, type GameState, type MoveOption, type SimEvent, type Side, type Tile, type Unit } from './types';
+import { key, square, type ActionIntent, type ActionResult, type Coord, type Falling, type GameState, type MoveOption, type SimEvent, type Side, type Tile, type Unit } from './types';
+
+/** The meteor clock, in ms. A rock hangs in the air, then hits: the turn clock never moves it. */
+const METEOR_START = 3000;
+const METEOR_GAP = 4200;
+const METEOR_WARN = 1800;
+const METEOR_DMG = 3;
+const METEOR_SPLASH = 1;
 
 export let DEBUG = false;
 export const setSimDebug = (on: boolean): void => {
@@ -29,7 +36,7 @@ export class World {
       for (let x = 0; x < def.w; x++) {
         const c = (def.rows[y] ?? '')[x] ?? '.';
         const t = terrainFor(c);
-        tiles.set(key(x, y), { x, y, terrain: t.terrain, hazard: t.hazard, prop: t.prop, hp: t.hp, face: t.face, seed: Math.floor(rand() * 100) });
+        tiles.set(key(x, y), { x, y, terrain: t.terrain, hazard: t.hazard, prop: t.prop, seed: Math.floor(rand() * 100) });
       }
     }
     const state: GameState = {
@@ -46,7 +53,8 @@ export class World {
       turnNo: 1,
       playerMoves: 0,
       relics,
-      incoming: [],
+      falling: [],
+      nextFall: METEOR_START,
       status: 'playing',
       check: null,
       log: [],
@@ -77,8 +85,6 @@ export class World {
     // Recruit relics only join the field: the first board stays a real chess opening.
     if (stageIndex > 0) this.addRecruits();
     this.separate([]);
-    // The sky is already loaded on the first turn: the marks show before the player moves.
-    if (def.weather === 'meteor') this.markMeteors();
     if (DEBUG) {
       for (const u of state.units) {
         const t = this.tile(u.x, u.y);
@@ -147,15 +153,9 @@ export class World {
   isWalkable(x: number, y: number): boolean {
     const t = this.tile(x, y);
     if (!t || t.terrain === 'water' || t.terrain === 'void') return false;
-    // A rock is rough ground, not a wall: a piece may climb it. Only tree, banner and the breakable
-    // obstacles block a square, and a breakable one is opened with a blow, never with a step.
+    // A rock is rough ground, not a wall: a piece may climb it. A bush is low cover too. Every other
+    // prop (a tree, a banner, a mast, a moored boat) holds its square.
     return !(t.prop && t.prop !== 'bush' && t.prop !== 'rock');
-  }
-
-  /** A prop that a blow can remove. Scenery has no health, so no blow ever opens it. */
-  isBreakable(x: number, y: number): boolean {
-    const t = this.tile(x, y);
-    return !!t?.prop && !!t.hp && t.hp > 0;
   }
 
   /** Ground a piece can walk over, not just stand on. A rock stops the step that enters it. */
@@ -190,6 +190,8 @@ export class World {
     const used = st.lordUsed[id] ?? 0;
     // A boss is too big to be spent on one blow: it strikes twice a turn.
     if (u.boss) return Math.max(0, 2 - used);
+    // A slime oozes: one action a turn, however many the board hands out.
+    if (u.kind === 'slime') return Math.min(1, st.actions);
     if (u.kind === 'queen' || u.kind === 'king') {
       // The chess board keeps real chess: one action a turn for every piece.
       if (st.mode !== 'kingdoms') return Math.max(0, 1 - used);
@@ -316,9 +318,12 @@ export class World {
         }
         break;
       }
-      case 'pawn': {
+      case 'pawn':
+      case 'wisp':
+      case 'slime': {
         if (field) {
-          // Foot soldiers walk and strike in all eight directions once the board is gone.
+          // Foot soldiers and the court's monsters walk and strike in all eight directions once the
+          // board is gone.
           for (const [dx, dy] of KING_DIRS) {
             const x = u.x + dx;
             const y = u.y + dy;
@@ -343,17 +348,6 @@ export class World {
           if (occ && occ.side !== u.side) push([{ x, y }], occ);
         }
         break;
-      }
-    }
-
-    // A breakable obstacle beside the piece takes the blow instead of a walk. Every piece can do
-    // this, so a wall is opened by whoever stands next to it.
-    if (field) {
-      for (const [dx, dy] of KING_DIRS) {
-        const x = u.x + dx;
-        const y = u.y + dy;
-        if (!this.isBreakable(x, y)) continue;
-        out.push({ unitId: u.id, to: { x, y }, path: [], targetKind: 'prop', attackOnly: true });
       }
     }
 
@@ -464,8 +458,6 @@ export class World {
       if (DEBUG) console.log('[KC:PATH] rejected', intent.unitId, intent.to);
       return { ok: false, events };
     }
-    // A breakable obstacle takes the blow where it stands: the piece never walks in.
-    if (opt.targetKind === 'prop') return this.chop(u, { x: opt.to.x, y: opt.to.y }, events);
     const target = opt.targetKind === 'enemy' ? this.occupied(opt.to.x, opt.to.y) : undefined;
     const from = { x: u.x, y: u.y };
     // A stacked move costs one action per step it walks.
@@ -607,8 +599,8 @@ export class World {
     // Nothing may end this action on top of another piece.
     this.separate(events, u.id);
 
-    // A foot soldier strikes every enemy beside it when it acts, so a pawn is never free food.
-    if (st.mode === 'kingdoms' && u.kind === 'pawn' && u.alive) {
+    // A foot soldier, and a wisp, strikes every enemy beside it when it acts, so neither is free food.
+    if (st.mode === 'kingdoms' && (u.kind === 'pawn' || u.kind === 'wisp') && u.alive) {
       for (const [dx, dy] of KING_DIRS) {
         const foe = this.occupied(u.x + dx, u.y + dy);
         if (!foe || foe.side === u.side || foe.id === target?.id) continue;
@@ -664,60 +656,6 @@ export class World {
     h ^= h >>> 13;
     h = Math.imul(h, 1274126177) >>> 0;
     return (h & 0xffff) / 0xffff;
-  }
-
-  /** Breakable ground cover: one blow takes health off it, and the last blow opens the square. */
-  private chop(u: Unit, at: Coord, events: SimEvent[]): ActionResult {
-    const st = this.state;
-    const tile = this.tile(at.x, at.y);
-    if (!tile?.prop || !tile.hp) return { ok: false, events };
-    const prop = tile.prop;
-    tile.hp -= u.atk;
-    const broke = tile.hp <= 0;
-    events.push({ t: 'chop', at: { ...at }, prop, amount: u.atk, broke });
-    u.fresh = false;
-    u.guard = false;
-    this.pushLog(`${PIECES[u.kind].glyph}${square(at.x, at.y, st.h)} ${broke ? 'breaks' : 'hits'} ${prop}`);
-    if (broke) this.openProp(at, prop, events);
-    this.spend(u);
-    if (st.turn === 'white') st.playerMoves++;
-    this.checkStatus(events);
-    if (st.actions <= 0 && st.status === 'playing') this.endTurn(events);
-    return { ok: true, events };
-  }
-
-  /** Remove a broken prop, and let a powder crate go off under everything beside it. */
-  private openProp(at: Coord, prop: string, events: SimEvent[]): void {
-    const tile = this.tile(at.x, at.y);
-    if (tile) {
-      tile.prop = null;
-      tile.hp = undefined;
-    }
-    if (prop !== 'powder') return;
-    for (const [dx, dy] of KING_DIRS) {
-      const x = at.x + dx;
-      const y = at.y + dy;
-      const foe = this.occupied(x, y);
-      if (foe) {
-        const dmg = 2;
-        const killed = foe.hp <= dmg;
-        foe.hp = Math.max(0, foe.hp - dmg);
-        events.push({ t: 'hit', unitId: 0, targetId: foe.id, amount: dmg, at: { x, y }, killed });
-        if (killed) {
-          foe.alive = false;
-          foe.hp = 0;
-          events.push({ t: 'death', unitId: foe.id, kind: foe.kind, side: foe.side, at: { x, y } });
-        }
-      }
-      const near = this.tile(x, y);
-      if (near?.prop && near.hp) {
-        near.hp -= 2;
-        if (near.hp <= 0) {
-          const kind = near.prop;
-          this.openProp({ x, y }, kind, events);
-        }
-      }
-    }
   }
 
   /** A braced piece strikes back at the enemy that attacked it, even if the blow killed it. */
@@ -882,12 +820,7 @@ export class World {
     st.walked = {};
     for (const u of st.units) u.guardSpent = false;
     st.turnNo++;
-    // Guns fire and the sky falls once a round, after the turn has changed, so the marks the player
-    // saw on their own turn land before the new turn begins.
-    if (st.mode === 'kingdoms') {
-      this.guns(events);
-      this.meteors(events);
-    }
+    // The sky runs on its own clock (`update`), never on the turn: the turn change does nothing to it.
     st.actions = this.actionsFor(st.turn);
     st.check = this.kingAttacked(st.turn) ? st.turn : null;
     events.push({ t: 'turn', side: st.turn, actions: st.actions });
@@ -942,7 +875,7 @@ export class World {
     for (let y = 0; y < rev.h; y++) {
       for (let x = 0; x < rev.w; x++) {
         const t = terrainFor((rev.rows[y] ?? '')[x] ?? '.');
-        st.tiles.set(key(x, y), { x, y, terrain: t.terrain, hazard: t.hazard, prop: t.prop, hp: t.hp, face: t.face, seed: Math.floor(rand() * 100) });
+        st.tiles.set(key(x, y), { x, y, terrain: t.terrain, hazard: t.hazard, prop: t.prop, seed: Math.floor(rand() * 100) });
       }
     }
     const queue = new Map<string, Coord[]>();
@@ -1035,92 +968,64 @@ export class World {
   }
 
   /**
-   * The field guns. A cannon shoots down its own row and stops at the first thing in the way: a crate
-   * is cover, and a white piece takes two. A catapult lobs at the nearest white piece in four squares
-   * and splashes its neighbours. Both fire once a round and both can be broken.
+   * The meteor shower's own clock, in real milliseconds. It is not the turn: the sky keeps falling
+   * while the player thinks, and a volley lands whether or not a piece moved. A rock hangs over its
+   * square for a moment first, so the danger can be seen and walked out of.
    */
-  private guns(events: SimEvent[]): void {
+  update(dt: number): SimEvent[] {
     const st = this.state;
-    if (st.status !== 'playing') return;
-    for (const tile of [...st.tiles.values()]) {
-      if (st.status !== 'playing') return;
-      if (tile.prop === 'cannon') {
-        const dir = tile.face ?? 1;
-        for (let i = 1; i <= 5; i++) {
-          const x = tile.x + dir * i;
-          const t = this.tile(x, tile.y);
-          if (!t) break;
-          if (t.prop && t.hp) break;
-          const occ = this.occupied(x, tile.y);
-          if (!occ) continue;
-          if (occ.side === 'white') this.shoot('cannon', tile, occ, 2, events);
-          break;
-        }
-        continue;
-      }
-      if (tile.prop !== 'catapult') continue;
-      let best: Unit | null = null;
-      let bestD = 99;
-      for (const u of st.units) {
-        if (!u.alive || u.side !== 'white') continue;
-        const d = Math.max(Math.abs(u.x - tile.x), Math.abs(u.y - tile.y));
-        if (d > 4 || d >= bestD) continue;
-        best = u;
-        bestD = d;
-      }
-      if (best) this.shoot('catapult', tile, best, 2, events);
-    }
-  }
-
-  private shoot(kind: 'cannon' | 'catapult', from: Tile, target: Unit, dmg: number, events: SimEvent[]): void {
-    events.push({ t: 'shot', kind, from: { x: from.x, y: from.y }, to: { x: target.x, y: target.y }, amount: dmg });
-    this.hurt(target, dmg, events);
-    if (kind === 'catapult') {
+    const events: SimEvent[] = [];
+    if (this.def.weather !== 'meteor' || st.mode !== 'kingdoms' || st.status !== 'playing') return events;
+    if (!(dt > 0)) return events;
+    for (const f of [...st.falling]) {
+      f.left -= dt;
+      if (f.left > 0) continue;
+      st.falling = st.falling.filter((o) => o !== f);
+      const occ = this.occupied(f.x, f.y);
+      if (occ) this.hurt(occ, METEOR_DMG, events);
+      // A rock this size is not tidy: the squares beside it take a share of the blow too.
       for (const [dx, dy] of KING_DIRS) {
-        const foe = this.occupied(target.x + dx, target.y + dy);
-        if (foe && foe.side === 'white') this.hurt(foe, 1, events);
+        if (dx && dy) continue;
+        const near = this.occupied(f.x + dx, f.y + dy);
+        if (near) this.hurt(near, METEOR_SPLASH, events);
       }
+      events.push({ t: 'fall', at: { x: f.x, y: f.y }, amount: METEOR_DMG });
+      this.checkStatus(events);
+      if (st.status !== 'playing') return events;
     }
-    this.checkStatus(events);
+    st.nextFall -= dt;
+    if (st.nextFall <= 0) {
+      this.dropMeteors();
+      st.nextFall += METEOR_GAP;
+    }
+    return events;
   }
 
-  /** Mark three squares for the next fall. The escape rune is never marked. */
-  markMeteors(): void {
+  /**
+   * Two rocks leave the sky over the ground the army is crossing. The roll is built from the board
+   * and a fall counter, so a check can repeat a volley; the rune is never a target.
+   */
+  private dropMeteors(): void {
     const st = this.state;
-    const out: Coord[] = [];
-    let guard = 0;
-    while (out.length < 3 && guard++ < 300) {
-      const x = Math.floor(this.roll(guard, 7) * st.w);
-      const y = Math.floor(this.roll(guard * 3 + 1, 13) * st.h);
-      if (x < 0 || y < 0 || x >= st.w || y >= st.h) continue;
-      if (this.def.escape && this.def.escape.x === x && this.def.escape.y === y) continue;
-      if (out.some((c) => c.x === x && c.y === y)) continue;
-      out.push({ x, y });
-    }
-    st.incoming = out;
-  }
-
-  /** The fall: every marked square takes three, then the next set is marked. */
-  private meteors(events: SimEvent[]): void {
-    const st = this.state;
-    if (this.def.weather !== 'meteor') return;
-    for (const c of [...st.incoming]) {
-      const tile = this.tile(c.x, c.y);
-      if (tile?.prop && tile.hp) {
-        tile.hp -= 3;
-        if (tile.hp <= 0) {
-          const kind = tile.prop;
-          events.push({ t: 'chop', at: { ...c }, prop: kind, amount: 3, broke: true });
-          this.openProp(c, kind, events);
-        }
+    const army = st.units.filter((u) => u.alive && u.side === 'white');
+    for (let n = 0; n < 2; n++) {
+      let spot: Coord | null = null;
+      for (let tries = 0; tries < 40 && !spot; tries++) {
+        const seed = st.turnNo + n * 17 + tries * 3;
+        const base = army.length ? army[Math.floor(this.roll(seed, 3) * army.length)] : null;
+        const x = Math.min(st.w - 1, Math.max(0, (base?.x ?? Math.floor(st.w / 2)) + Math.floor(this.roll(seed, 5) * 7) - 3));
+        const y = Math.min(st.h - 1, Math.max(0, (base?.y ?? Math.floor(st.h / 2)) + Math.floor(this.roll(seed, 11) * 7) - 3));
+        if (this.def.escape && this.def.escape.x === x && this.def.escape.y === y) continue;
+        if (st.falling.some((f) => f.x === x && f.y === y)) continue;
+        // The sky picks ground, not a piece: the rock must be seen and walked out of. A piece that
+        // steps onto the mark, or stands beside it, is what the shower catches.
+        if (this.occupied(x, y) || !this.isWalkable(x, y)) continue;
+        spot = { x, y };
       }
-      const occ = this.occupied(c.x, c.y);
-      if (occ) this.hurt(occ, 3, events);
-      events.push({ t: 'fall', at: { ...c }, amount: 3 });
+      if (!spot) continue;
+      const f: Falling = { x: spot.x, y: spot.y, left: METEOR_WARN + n * 260, total: METEOR_WARN + n * 260 };
+      st.falling.push(f);
     }
-    st.incoming = [];
-    this.checkStatus(events);
-    if (st.status === 'playing') this.markMeteors();
   }
 
   private checkStatus(events: SimEvent[]): void {
@@ -1142,8 +1047,11 @@ export class World {
     // The kings decide it, not whose turn it is: the enemy can take your king on its own turn.
     const enemyKing = this.king('black');
     const ownKing = this.king('white');
-    // If both kings fell to one blow, the win is the kinder reading.
+    // A court with no king at all (a boss board, a horde) is won when the last of it falls, never
+    // on the first frame: a board nobody stands on is not a victory, it is an empty board.
     if (!enemyKing) {
+      const left = st.units.some((u) => u.alive && u.side === 'black');
+      if (left) return;
       st.status = 'won';
       events.push({ t: 'status', status: 'won' });
       log('won in', st.turnNo, 'turns');

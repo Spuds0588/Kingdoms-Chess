@@ -333,34 +333,34 @@
       "source": "SIL Open Font License 1.1 for Silkscreen"
     },
     {
-      "file": "public/sprites/props/crate.png",
-      "pack": 0,
-      "source": "Items/Object/CrateEmpty.png, padded to 16x16"
-    },
-    {
-      "file": "public/sprites/props/powder.png",
-      "pack": 0,
-      "source": "Items/Projectile/CrateDynamite.png, padded to 16x16"
-    },
-    {
-      "file": "public/sprites/props/fence.png",
-      "pack": 0,
-      "source": "Backgrounds/Tilesets/TilesetHouse.png cell 10,5 (wooden palings)"
-    },
-    {
       "file": "public/sprites/fx/explosion.png",
       "pack": 0,
       "source": "FX/Elemental/Explosion/SpriteSheet.png, eleven 32 px frames"
     },
     {
-      "file": "public/sprites/props/cannon.png",
-      "pack": 2,
-      "source": "python3 tools/pixelart.py siege"
+      "file": "public/sprites/props/boat.png",
+      "pack": 0,
+      "source": "Backgrounds/Vehicles/Boat.png"
     },
     {
-      "file": "public/sprites/props/catapult.png",
-      "pack": 2,
-      "source": "python3 tools/pixelart.py siege"
+      "file": "public/sprites/props/sail.png",
+      "pack": 0,
+      "source": "Backgrounds/Vehicles/Sail.png"
+    },
+    {
+      "file": "public/sprites/fx/meteor.png",
+      "pack": 0,
+      "source": "FX/Elemental/Rock/SpriteSheet.png, one 30 px rock frame (pixelart.py crop)"
+    },
+    {
+      "file": "public/sprites/foes/wisp.png",
+      "pack": 0,
+      "source": "Actor/Monster/Skull/SpriteSheet.png"
+    },
+    {
+      "file": "public/sprites/foes/slime.png",
+      "pack": 0,
+      "source": "Actor/Monster/Slime/Slime.png"
     }
   ]
 }

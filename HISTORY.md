@@ -1267,3 +1267,11 @@ and the grid were unchanged.
 
 Checks: `tsc`, build, `edge-check` 0 console errors, `behaviourcheck` BEHAVIOUR OK, `overlap-check`
 LAYOUT OK, `camera-check` CAMERA OK, `simcheck` still SIM OK. Cache bumped to `kc-v28`.
+
+Then the live site was checked, and the check found a bug that the local checks missed: on every field
+stage the opening camera framed the army with the **chess** board's cell size and band, because the reset
+that starts a stage runs before the layout knows the field. With an 80 px tile the framing landed one row
+too high and the player's whole back rank sat under the turn buttons (the King's art rect was 0 px tall).
+`layout()` now re-frames once per mode and board size (`frameKey`) and never on a pinch. Read back at
+1280x720 on stage 12: camera settles at the clamp, the King's rect is 84 px tall at y 333, the whole army
+is above the strip. Cache bumped to `kc-v29`.

@@ -63,7 +63,10 @@ This is a low-memory development machine. Every task leaves the machine idle:
 - **The field stays zoomed in.** One tile is about 80 CSS px on a desktop and 64 on a phone. The player
   drags to look around and pinches with two fingers to zoom (28-160 px per tile); the camera never zooms
   out to fit the whole board on its own. The camera may pull a far edge two tiles inside the screen, so
-  an edge piece can come out from under the minimap and the HUD.
+  an edge piece can come out from under the minimap and the HUD. A new stage frames the whole army:
+  the framing is chosen once the field's own cell size and button strip are known (`frameKey` in
+  `layout()`), never with the chess board's geometry, so the back rank is never under the buttons.
+  A pinch is not a new stage and never re-frames.
 - **The game starts at the opening.** Stage 1 is the real starting position: both armies complete, both
   sides play opening moves. Never start the player mid-game.
 - **The HUD keeps the steps at the bottom.** Top left: whose turn it is. Top right: mute and menu.

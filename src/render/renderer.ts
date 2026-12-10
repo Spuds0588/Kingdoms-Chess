@@ -109,6 +109,8 @@ export class Renderer {
   private neon = new Map<PieceKind, HTMLCanvasElement[]>();
   /** Which step of the colour cycle is lit now. */
   private neonStep = 0;
+  /** The mode and board size the framing was last chosen for. */
+  private frameKey = '';
   /** The bottom edge of the field in screen px: a piece rising in is clipped there, from the ground. */
   private boardBottomY = 0;
   /** Ground the army has opened: fog never returns to it. */
@@ -169,6 +171,14 @@ export class Renderer {
     this.cell = this.cellH;
     // The field keeps a clear strip at the bottom for the turn buttons, so no piece sits under them.
     this.band = chess ? 0 : Math.min(124, Math.round(this.h * 0.17));
+    // A new stage frames the army once its own cell size and band are known. The reset that starts a
+    // stage runs before this, still holding the chess board's geometry, and that framing put the back
+    // rank under the turn buttons. A pinch is not a new stage, so it never re-frames.
+    const frame = `${world.state.mode}|${world.state.w}x${world.state.h}`;
+    if (frame !== this.frameKey) {
+      this.frameKey = frame;
+      this.focus(this.focusTile.x, this.focusTile.y);
+    }
     const bw = world.state.w * this.cellW;
     const bh = world.state.h * this.cellH;
     const vh = this.h - this.band;

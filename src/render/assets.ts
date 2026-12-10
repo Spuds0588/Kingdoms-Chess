@@ -1,6 +1,14 @@
 import type { FloorName, FoeKind, PieceKind, PropKind } from '../sim/types';
 
 const BASE = import.meta.env.BASE_URL;
+/**
+ * Art version. Bump it whenever a shipped sprite changes its pixels but not its name.
+ *
+ * The browser and the service worker both cache by URL, and GitHub Pages serves a file with a ten
+ * minute max-age, so a redrawn deck or castle can stay old for a whole session. A new `?v=` is a new
+ * URL, so the new pixels are always fetched. `public/sw.js` carries the same number for the shell.
+ */
+const ASSET_V = '49';
 
 const FILES = {
   board: 'sprites/chess/board.png',
@@ -57,7 +65,7 @@ export async function loadAssets(): Promise<void> {
             console.log('[KC:RENDER] sprite missing', k, FILES[k]);
             resolve();
           };
-          img.src = `${BASE}${FILES[k]}`;
+          img.src = `${BASE}${FILES[k]}?v=${ASSET_V}`;
         }),
     ),
   );

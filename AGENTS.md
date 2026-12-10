@@ -17,6 +17,7 @@ renderer, DOM overlays for screens, and Web Audio for SFX. No game engine.
 | `HISTORY.md` | Append-only log. Newest entry at the bottom: date, goal, changes, checks, next. |
 | `README.md` | How to run and ship. Keep the PLAY NOW button at the very top, always. |
 | `CREDITS.md` | Every asset pack, author, license and source URL. Update when an asset is added. |
+| `MAP_BUILDING.md` | The map-building skill: how to shape land and coast, how a tactics board earns its space, and the checks a board passes. Read it before you build or change a board. |
 
 Before you start: read the last `HISTORY.md` entry and `TODO.md`. Do not rebuild work that a HISTORY
 entry says is done.
@@ -36,9 +37,10 @@ This is a low-memory development machine. Every task leaves the machine idle:
 
 ## Map review (required before a board is called done)
 
-A board is art plus a walkable mask plus a set of starting squares, and all three must agree. Reading
-the rows is not enough: the mask is measured from the art, so a cell can say deck where the picture
-shows a rail, a bow or open sea, and a piece then starts in the water.
+Read `MAP_BUILDING.md` first: it holds the shape rules, the tactics rules and the checklist. A board
+is art plus a walkable mask plus a set of starting squares, and all three must agree. Reading the rows
+is not enough: the mask is measured from the art, so a cell can say deck where the picture shows a
+rail, a bow or open sea, and a piece then starts in the water.
 
 1. Run the tool that builds the board (`tools/deck-board.py` for a deck) and look at the rows it
    prints, not at rows typed by hand.
@@ -49,6 +51,9 @@ shows a rail, a bow or open sea, and a piece then starts in the water.
    the board.
 4. Only then write the stage's units: every one of them on a cell the rows call walkable, and none on
    the row that is the hull's own edge.
+5. If the art changed but its file name did not, bump `ASSET_V` in `src/render/assets.ts`: the browser
+   and the service worker cache by URL, so a redrawn sprite otherwise stays old and looks like a map
+   bug.
 
 ## Architecture rules
 

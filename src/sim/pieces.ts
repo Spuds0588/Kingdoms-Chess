@@ -14,9 +14,10 @@ export const PIECES: Record<string, PieceStat> = {
   rook: { name: 'ROOK', hp: 5, atk: 3, value: 5, glyph: 'R' },
   queen: { name: 'QUEEN', hp: 6, atk: 4, value: 9, glyph: 'Q' },
   king: { name: 'KING', hp: 12, atk: 3, value: 100, glyph: 'K' },
-  // The court's monsters. The player never fields one: they are what the later courts send.
-  wisp: { name: 'WISP', hp: 5, atk: 2, value: 2, glyph: 'w' },
-  slime: { name: 'SLIME', hp: 7, atk: 2, value: 2, glyph: 's' },
+  // The court's own board pieces. The player never fields one: they are what the later courts send.
+  // An idol is heavy and swings at every square beside it; a toy knight rides an L like a horse.
+  idol: { name: 'IDOL', hp: 6, atk: 2, value: 2, glyph: 'i' },
+  toyknight: { name: 'TOY KNIGHT', hp: 5, atk: 2, value: 3, glyph: 't' },
 };
 
 /** Field reach of a line piece, in tiles. Chess keeps the real, unlimited line. */
@@ -32,7 +33,10 @@ export const KING_STEPS = 2;
 export const LINE_ACTION_CAP = 2;
 
 /** How far a hit shoves the defender back on the field. Heavy pieces push two tiles. */
-export const KNOCKBACK: Record<string, number> = { pawn: 0, knight: 1, bishop: 1, rook: 2, queen: 2, king: 1, wisp: 1, slime: 0 };
+export const KNOCKBACK: Record<string, number> = { pawn: 0, knight: 1, bishop: 1, rook: 2, queen: 2, king: 1, idol: 0, toyknight: 1 };
+
+/** A boss is too big to shove: a giant piece never leaves the square it stands on. */
+export const GIANT_HOLDS = true;
 
 /** Knight L-move offsets, long axis first: the path is always walked. */
 export const KNIGHT_STEPS: readonly [number, number][] = [

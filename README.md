@@ -17,10 +17,10 @@ Five small boards, one rule each. They are not in the campaign and they never to
 | Board | What it shows | Link |
 | --- | --- | --- |
 | The Slick Field | rain: a walk can slip, and every push carries one square further | [rain](https://spuds0588.github.io/Kingdoms-Chess/?level=rain) |
-| The Falling Sky | rocks fall on their own clock and the king has to reach the rune | [meteor](https://spuds0588.github.io/Kingdoms-Chess/?level=meteor) |
-| The Great Rook | a boss three times the size, two blows a turn, and a stomp | [boss](https://spuds0588.github.io/Kingdoms-Chess/?level=boss) |
-| The Fleet Deck | a ship deck with the sea on both sides, a moored boat and its sail | [fleet](https://spuds0588.github.io/Kingdoms-Chess/?level=fleet) |
-| The Court Horde | the enemy sends monsters that were never chess pieces | [horde](https://spuds0588.github.io/Kingdoms-Chess/?level=horde) |
+| The Falling Sky | a burning rock falls out of the sky on its own clock; the king has to reach the rune | [meteor](https://spuds0588.github.io/Kingdoms-Chess/?level=meteor) |
+| The Great Rook | a boss three times the size that leaps and stomps, and cannot be shoved | [boss](https://spuds0588.github.io/Kingdoms-Chess/?level=boss) |
+| The Fleet Deck | one whole ship from a ship tileset, and the sea one blow away | [fleet](https://spuds0588.github.io/Kingdoms-Chess/?level=fleet) |
+| The Court Horde | the court sends an idol on its plinth and a wooden horse | [horde](https://spuds0588.github.io/Kingdoms-Chess/?level=horde) |
 
 
 ## Run it
@@ -61,8 +61,13 @@ npm run playtest  # headless Chrome screenshots into .tmp/
   enemy that steps beside it, once a turn, and it answers the blow that kills it. Moving drops the
   guard. The button is greyed on the chess board, and its tooltip says why.
 - A rock is rough ground: a step onto it breaks it and ends that move, and the next step walks on.
-- In a meteor shower the rocks fall on a clock, not on your turn: a ring closes on the square while
-  the rock is in the air, and it hits for 3 there and 2 on the squares beside it. Keep your king moving.
+- In a meteor shower the rocks fall on a clock, not on your turn. A rock is in the air for under a
+  second and there is no ring on the ground: a burning rock is coming down, and it hits for 3 where it
+  lands and 1 on the four squares beside it. Keep your king moving.
+- On a ship deck the sea is one blow away. A piece shoved over the rail falls in and is gone, and so is
+  any enemy you push over. Watch your own pieces near the edge as much as theirs.
+- A court boss leaps up to two squares and lands: every piece beside the landing square takes the quake,
+  and no charge can shove the boss itself.
 - Tap ground a piece cannot walk on and the game names the blocker (tree, banner, water).
 - Win a board and the campaign map opens after the relic: pick the next circle to start that board.
 - Drag the field to look around, and pinch with two fingers to zoom in or out.
@@ -72,10 +77,14 @@ npm run playtest  # headless Chrome screenshots into .tmp/
 
 ## Credits
 
-All art comes from two free pixel-art packs, used with thanks:
+All art comes from free packs, used with thanks. The full list is in `CREDITS.md`:
 
 - **Ninja Adventure Asset Pack** — Pixel-boy and AAA · CC0 1.0 · <https://pixel-boy.itch.io/ninja-adventure-asset-pack>
 - **Chess pieces and board** — FromEarthDev · <https://fromearthdev.itch.io/chess>
+- **Pixor library** — Frakassets · CC0 1.0 · <https://pixor.art/library/>
+- **Meteor (animated) [64x64]** — Lluc Entertainment · CC BY 4.0 · <https://opengameart.org/content/meteor-animated-64x64>
+- **[LPC] Ship** — bluecarrot16 · CC-BY 3.0 · <https://opengameart.org/content/lpc-ship>
+- **Water+** — SciGho · CC BY 4.0 · <https://ninjikin.itch.io/water>
 - **Stage music** — Juhani Junkala (SubspaceAudio), "Chiptune Adventures" · CC0 1.0 · <https://subspaceaudio.itch.io/indie-game-music-loops>
 
 No AI-generated art. Full list in [CREDITS.md](CREDITS.md).

@@ -49,6 +49,30 @@
       ],
       "license": "SIL Open Font License 1.1",
       "url": "https://fonts.google.com/specimen/Press+Start+2P"
+    },
+    {
+      "name": "Pixor library (idol, wooden chess set)",
+      "authors": [
+        "Frakassets"
+      ],
+      "license": "CC0 1.0",
+      "url": "https://pixor.art/library/"
+    },
+    {
+      "name": "Meteor (animated) [64x64]",
+      "authors": [
+        "Lluc Entertainment"
+      ],
+      "license": "CC BY 4.0",
+      "url": "https://opengameart.org/content/meteor-animated-64x64"
+    },
+    {
+      "name": "[LPC] Ship",
+      "authors": [
+        "bluecarrot16"
+      ],
+      "license": "CC-BY 3.0 / OGA-BY 3.0+ / GPL 2.0+",
+      "url": "https://opengameart.org/content/lpc-ship"
     }
   ],
   "assets": [
@@ -338,29 +362,24 @@
       "source": "FX/Elemental/Explosion/SpriteSheet.png, eleven 32 px frames"
     },
     {
-      "file": "public/sprites/props/boat.png",
-      "pack": 0,
-      "source": "Backgrounds/Vehicles/Boat.png"
-    },
-    {
-      "file": "public/sprites/props/sail.png",
-      "pack": 0,
-      "source": "Backgrounds/Vehicles/Sail.png"
-    },
-    {
       "file": "public/sprites/fx/meteor.png",
-      "pack": 0,
-      "source": "FX/Elemental/Rock/SpriteSheet.png, one 30 px rock frame (pixelart.py crop)"
+      "pack": 7,
+      "source": "Meteor1..3.png, three 64 px frames cropped to the 16x32 rock and flame, laid out as one strip (pixelart.py crop)"
     },
     {
-      "file": "public/sprites/foes/wisp.png",
-      "pack": 0,
-      "source": "Actor/Monster/Skull/SpriteSheet.png"
+      "file": "public/sprites/tiles/deck.png",
+      "pack": 8,
+      "source": "lpc-ship-preview.tmx, its `deck` and `ship` layers, one whole ship rendered at 32 px to the tile (pixelart.py crop)"
     },
     {
-      "file": "public/sprites/foes/slime.png",
-      "pack": 0,
-      "source": "Actor/Monster/Slime/Slime.png"
+      "file": "public/sprites/foes/idol.png",
+      "pack": 6,
+      "source": "idol-selout-48.png, the front facing (south) frame"
+    },
+    {
+      "file": "public/sprites/foes/toyknight.png",
+      "pack": 6,
+      "source": "chess-knight-selout-48.png, the front facing (south) frame"
     }
   ]
 }

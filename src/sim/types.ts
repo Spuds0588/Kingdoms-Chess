@@ -3,19 +3,21 @@
 export type Side = 'white' | 'black';
 /**
  * A unit's kind. The player's army is always chess: pawn, knight, bishop, rook, queen, king. The
- * court may field its own monsters (`wisp`, `slime`) from the later stages on, so a board can be a
- * fight against something that was never a piece.
+ * court may field the other things that stand on a board: `idol`, a shrine figure on a stone plinth,
+ * and `toyknight`, a wooden horse from another set. Both read as pieces on a board, never as a
+ * creature that wandered in from a platform game.
  */
-export type PieceKind = 'pawn' | 'knight' | 'bishop' | 'rook' | 'queen' | 'king' | 'wisp' | 'slime';
-/** The court's monsters: drawn from the pack's creature art, never a chess piece, never white. */
-export type FoeKind = 'wisp' | 'slime';
-export const isFoe = (k: PieceKind): k is FoeKind => k === 'wisp' || k === 'slime';
+export type PieceKind = 'pawn' | 'knight' | 'bishop' | 'rook' | 'queen' | 'king' | 'idol' | 'toyknight';
+/** The court's board pieces: a figure on a pedestal, and a wooden horse from another set. */
+export type FoeKind = 'idol' | 'toyknight';
+export const isFoe = (k: PieceKind): k is FoeKind => k === 'idol' || k === 'toyknight';
 export type Terrain = 'grass' | 'stone' | 'dirt' | 'water' | 'void';
-/** The ground a stage is painted with. `grid` is code-drawn cyberspace, not a pack tile. */
-export type FloorName = 'meadow' | 'trampled' | 'throne' | 'island' | 'ship' | 'grid';
+/** The ground a stage is painted with. `grid` is code-drawn cyberspace, not a pack tile. `deck` is
+ * one whole ship from the ship tileset, drawn one 32 px tile to a cell. */
+export type FloorName = 'meadow' | 'trampled' | 'throne' | 'island' | 'ship' | 'deck' | 'grid';
 export type HazardKind = 'spikes';
 /** Scenery. A prop blocks its square unless it is a rock (rough ground) or a bush (walkable). */
-export type PropKind = 'tree' | 'rock' | 'bush' | 'pillar' | 'banner' | 'rubble' | 'boat' | 'sail';
+export type PropKind = 'tree' | 'rock' | 'bush' | 'pillar' | 'banner' | 'rubble';
 /** Weather is a stage rule: rain makes the ground slick, and a meteor shower falls on a clock. */
 export type Weather = 'rain' | 'meteor';
 
@@ -55,6 +57,8 @@ export interface Tile {
 }
 
 export interface MoveOption {
+  /** A court boss lands here and the deck shakes: every enemy beside the landing spot takes a blow. */
+  stomp?: boolean;
   /** Enemies the piece hits on its way through (rook sweeps, knight charges). */
   hits?: number[];
   /** A strike from beside the enemy: the piece hits without leaving its square. */
@@ -74,6 +78,8 @@ export type SimEvent =
   | { t: 'bump'; unitId: number; to: Coord }
   | { t: 'slip'; unitId: number; at: Coord }
   | { t: 'fall'; at: Coord; amount: number }
+  | { t: 'stomp'; unitId: number; at: Coord }
+  | { t: 'drown'; unitId: number; kind: PieceKind; side: Side; at: Coord }
   | { t: 'hazard'; unitId: number; amount: number; at: Coord }
   | { t: 'death'; unitId: number; kind: PieceKind; side: Side; at: Coord }
   | { t: 'spawn'; unitId: number; at: Coord }
@@ -118,8 +124,8 @@ export interface GameState {
 }
 
 export interface ActionIntent {
-  /** 'guard' braces the piece instead of moving; `to` is then its own tile. */
-  type: 'move' | 'guard';
+  /** 'guard' braces the piece instead of moving; `to` is then its own tile. 'stomp' is a boss's leap. */
+  type: 'move' | 'guard' | 'stomp';
   unitId: number;
   to: Coord;
 }

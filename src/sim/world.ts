@@ -4,10 +4,14 @@ import { rng } from './rng';
 import { STAGES, terrainFor, type StageDef } from './stages';
 import { key, square, type ActionIntent, type ActionResult, type Coord, type Falling, type GameState, type MoveOption, type SimEvent, type Side, type Tile, type Unit } from './types';
 
-/** The meteor clock, in ms. A rock hangs in the air, then hits: the turn clock never moves it. */
-const METEOR_START = 3000;
-const METEOR_GAP = 4200;
-const METEOR_WARN = 1800;
+/**
+ * The meteor clock, in ms. A rock is in the air for a moment and then hits: the turn clock never
+ * moves it. The shower is slow on purpose. A volley every eleven seconds is a decision about where
+ * to stand, not a clock that clears the board for you.
+ */
+const METEOR_START = 5000;
+const METEOR_GAP = 11000;
+const METEOR_WARN = 900;
 const METEOR_DMG = 3;
 const METEOR_SPLASH = 1;
 
@@ -66,7 +70,9 @@ export class World {
       // The black court fields fewer pieces, so each one is a step tougher than yours — one step,
       // not three. With the same orders per turn, a much tougher court wins on arithmetic alone.
       const hp = (u.hp ?? stat.hp) + bonus.hp;
-      const tough = u.side === 'black' && u.kind !== 'king' ? Math.min(hp, stat.hp + 1) : hp;
+      // The court's pieces are capped a step above their kind, so a pawn is never a wall. A boss is
+      // not a piece: the health the stage gives it is the health it has.
+      const tough = u.side === 'black' && u.kind !== 'king' && !u.boss ? Math.min(hp, stat.hp + 1) : hp;
       state.units.push({
         id: i + 1,
         side: u.side,
@@ -190,8 +196,8 @@ export class World {
     const used = st.lordUsed[id] ?? 0;
     // A boss is too big to be spent on one blow: it strikes twice a turn.
     if (u.boss) return Math.max(0, 2 - used);
-    // A slime oozes: one action a turn, however many the board hands out.
-    if (u.kind === 'slime') return Math.min(1, st.actions);
+    // A toy horse is wound once: one action a turn, however many the board hands out.
+    if (u.kind === 'toyknight') return Math.min(1, st.actions);
     if (u.kind === 'queen' || u.kind === 'king') {
       // The chess board keeps real chess: one action a turn for every piece.
       if (st.mode !== 'kingdoms') return Math.max(0, 1 - used);
@@ -293,7 +299,8 @@ export class World {
         }
         break;
       }
-      case 'knight': {
+      case 'knight':
+      case 'toyknight': {
         for (const [dx, dy] of KNIGHT_STEPS) {
           const sx = Math.sign(dx);
           const sy = Math.sign(dy);
@@ -319,11 +326,10 @@ export class World {
         break;
       }
       case 'pawn':
-      case 'wisp':
-      case 'slime': {
+      case 'idol': {
         if (field) {
-          // Foot soldiers and the court's monsters walk and strike in all eight directions once the
-          // board is gone.
+          // Foot soldiers and a shrine idol walk and strike in all eight directions once the board
+          // is gone.
           for (const [dx, dy] of KING_DIRS) {
             const x = u.x + dx;
             const y = u.y + dy;
@@ -376,6 +382,33 @@ export class World {
         }
       }
     }
+    // A boss never lands a normal blow: it leaps and the deck shakes. Its reach is the stomp.
+    return u.boss ? out.filter((o) => o.targetKind !== 'enemy') : out;
+  }
+
+  /**
+   * A boss's attack: it leaps up to two squares and lands. Every enemy beside the landing square
+   * takes half its blow, so a boss threatens a whole rank, not one piece. Only a square that
+   * shakes somebody is offered: the leap is a blow, never a walk.
+   */
+  private stompMoves(u: Unit): MoveOption[] {
+    const out: MoveOption[] = [];
+    if (!u.boss || this.state.mode !== 'kingdoms') return out;
+    const near = (x: number, y: number): boolean =>
+      KING_DIRS.some(([dx, dy]) => {
+        const o = this.occupied(x + dx, y + dy);
+        return !!o && o.side !== u.side;
+      });
+    for (let dy = -2; dy <= 2; dy++) {
+      for (let dx = -2; dx <= 2; dx++) {
+        if (!dx && !dy) continue;
+        const x = u.x + dx;
+        const y = u.y + dy;
+        if (!this.tile(x, y) || !this.isWalkable(x, y) || this.occupied(x, y)) continue;
+        if (!near(x, y)) continue;
+        out.push({ unitId: u.id, to: { x, y }, path: [], targetKind: 'empty', stomp: true });
+      }
+    }
     return out;
   }
 
@@ -387,6 +420,8 @@ export class World {
     const u = this.unit(unitId);
     if (!u || !u.alive || this.state.status !== 'playing') return [];
     const first = this.singleMoves(u);
+    // A boss adds its leap to whatever it can walk to.
+    if (u.boss) first.push(...this.stompMoves(u));
     // A king walks two tiles a turn at most, even with a third action left: a slower king can be run
     // down, and a caught king is the whole game. He may still strike with every action from where he
     // stands, so the cap is on the road, not on the blows.
@@ -453,6 +488,24 @@ export class World {
       return { ok: true, events };
     }
 
+    // A boss leaps and lands: the blow is the shockwave, and it never walks into a piece.
+    if (intent.type === 'stomp') {
+      const leap = this.stompMoves(u).find((o) => o.to.x === intent.to.x && o.to.y === intent.to.y);
+      if (!leap) return { ok: false, events };
+      u.fresh = false;
+      u.guard = false;
+      u.x = leap.to.x;
+      u.y = leap.to.y;
+      events.push({ t: 'move', unitId: u.id, path: [{ ...leap.to }] });
+      events.push({ t: 'stomp', unitId: u.id, at: { ...leap.to } });
+      this.quake(u, events);
+      if (st.turn === 'white') st.playerMoves++;
+      this.spend(u);
+      this.checkStatus(events);
+      if (st.actions <= 0 && st.status === 'playing') this.endTurn(events);
+      return { ok: true, events };
+    }
+
     const opt = this.queryMoves(u.id).find((o) => o.to.x === intent.to.x && o.to.y === intent.to.y);
     if (!opt) {
       if (DEBUG) console.log('[KC:PATH] rejected', intent.unitId, intent.to);
@@ -486,8 +539,6 @@ export class World {
       const killed = st.mode === 'chess' || foe.hp <= dmg;
       foe.hp = Math.max(0, foe.hp - dmg);
       events.push({ t: 'hit', unitId: u.id, targetId: foe.id, amount: dmg, at: { x: foe.x, y: foe.y }, killed });
-      // A boss swings wide: a blow that crosses a piece lands on its neighbours too.
-      if (u.boss) this.stomp(u, foe, events);
       // A braced piece answers the blow that crosses it, even when the blow kills it.
       this.riposte(foe, u, events);
       if (killed) {
@@ -553,7 +604,6 @@ export class World {
       emitMove(opt.path);
       target.hp = Math.max(0, target.hp - dmg);
       events.push({ t: 'hit', unitId: u.id, targetId: target.id, amount: dmg, at: { x: target.x, y: target.y }, killed });
-      if (u.boss) this.stomp(u, target, events);
       this.pushLog(`${PIECES[u.kind].glyph}${square(from.x, from.y, st.h)}x${square(target.x, target.y, st.h)}`);
       this.riposte(target, u, events);
       if (!u.alive) {
@@ -599,8 +649,9 @@ export class World {
     // Nothing may end this action on top of another piece.
     this.separate(events, u.id);
 
-    // A foot soldier, and a wisp, strikes every enemy beside it when it acts, so neither is free food.
-    if (st.mode === 'kingdoms' && (u.kind === 'pawn' || u.kind === 'wisp') && u.alive) {
+    // A foot soldier, and a shrine idol, strikes every enemy beside it when it acts, so neither is
+    // free food.
+    if (st.mode === 'kingdoms' && (u.kind === 'pawn' || u.kind === 'idol') && u.alive) {
       for (const [dx, dy] of KING_DIRS) {
         const foe = this.occupied(u.x + dx, u.y + dy);
         if (!foe || foe.side === u.side || foe.id === target?.id) continue;
@@ -681,7 +732,8 @@ export class World {
    * across the piece, so it leaves the road at right angles, on whichever side has more room.
    */
   private shove(foe: Unit, kx: number, ky: number, n: number, events: SimEvent[], sideways = false): void {
-    if (!n) return;
+    // A giant piece is too heavy to be shoved: its square is its own.
+    if (!n || foe.boss) return;
     let path = this.shovePath(foe, kx, ky, n);
     if (sideways) {
       const other = this.shovePath(foe, -kx, -ky, n);
@@ -691,15 +743,35 @@ export class World {
     foe.x = path[path.length - 1].x;
     foe.y = path[path.length - 1].y;
     events.push({ t: 'move', unitId: foe.id, path });
+    // A shoved piece that ends in the sea is gone: on a deck the water is the last step.
+    if (this.tile(foe.x, foe.y)?.terrain === 'water') this.drown(foe, events);
+  }
+
+  /** Over the side: the sea does not give a piece back. */
+  private drown(u: Unit, events: SimEvent[]): void {
+    if (!u.alive) return;
+    u.alive = false;
+    u.hp = 0;
+    u.guard = false;
+    events.push({ t: 'drown', unitId: u.id, kind: u.kind, side: u.side, at: { x: u.x, y: u.y } });
+    log('overboard', u.kind, u.x, u.y);
   }
 
   /** The free road a pushed piece would take, up to `n` tiles. */
   private shovePath(foe: Unit, kx: number, ky: number, n: number): Coord[] {
     const path: Coord[] = [];
+    // On a ship a blow may throw a piece over the side: the sea is the end of the shove, not a wall.
+    const deck = this.def.floor === 'deck';
     for (let i = 0; i < n; i++) {
       const nx = (path[i - 1]?.x ?? foe.x) + kx;
       const ny = (path[i - 1]?.y ?? foe.y) + ky;
-      if (!this.tile(nx, ny) || !this.isWalkable(nx, ny) || this.occupied(nx, ny)) break;
+      const t = this.tile(nx, ny);
+      if (!t || this.occupied(nx, ny)) break;
+      if (deck && t.terrain === 'water') {
+        path.push({ x: nx, y: ny });
+        break;
+      }
+      if (!this.isWalkable(nx, ny)) break;
       path.push({ x: nx, y: ny });
     }
     return path;
@@ -937,13 +1009,17 @@ export class World {
     events.push({ t: 'death', unitId: u.id, kind: u.kind, side: u.side, at: { x: u.x, y: u.y } });
   }
 
-  /** A boss lands on the squares beside its target: half its blow, at least one point. */
-  private stomp(boss: Unit, at: Unit, events: SimEvent[]): void {
-    const dmg = Math.max(1, Math.ceil(boss.atk / 2));
+  /**
+   * The landing: every enemy beside the boss takes a point of the quake, and a survivor is thrown
+   * outwards. Beside the rail that throw is the sea, so a stomp near the edge can clear a whole rank.
+   */
+  private quake(boss: Unit, events: SimEvent[]): void {
+    const dmg = Math.max(1, Math.floor(boss.atk / 2));
     for (const [dx, dy] of KING_DIRS) {
-      const foe = this.occupied(at.x + dx, at.y + dy);
-      if (!foe || foe.side === boss.side || foe.id === at.id) continue;
+      const foe = this.occupied(boss.x + dx, boss.y + dy);
+      if (!foe || foe.side === boss.side) continue;
       this.hurt(foe, dmg, events);
+      if (foe.alive) this.shove(foe, dx, dy, 1, events);
     }
   }
 
@@ -1002,30 +1078,29 @@ export class World {
   }
 
   /**
-   * Two rocks leave the sky over the ground the army is crossing. The roll is built from the board
-   * and a fall counter, so a check can repeat a volley; the rune is never a target.
+   * One rock leaves the sky over the ground the army is crossing. It is aimed by the board and a
+   * fall counter, so a check can repeat a volley; the rune is never a target.
    */
   private dropMeteors(): void {
     const st = this.state;
     const army = st.units.filter((u) => u.alive && u.side === 'white');
-    for (let n = 0; n < 2; n++) {
-      let spot: Coord | null = null;
-      for (let tries = 0; tries < 40 && !spot; tries++) {
-        const seed = st.turnNo + n * 17 + tries * 3;
-        const base = army.length ? army[Math.floor(this.roll(seed, 3) * army.length)] : null;
-        const x = Math.min(st.w - 1, Math.max(0, (base?.x ?? Math.floor(st.w / 2)) + Math.floor(this.roll(seed, 5) * 7) - 3));
-        const y = Math.min(st.h - 1, Math.max(0, (base?.y ?? Math.floor(st.h / 2)) + Math.floor(this.roll(seed, 11) * 7) - 3));
-        if (this.def.escape && this.def.escape.x === x && this.def.escape.y === y) continue;
-        if (st.falling.some((f) => f.x === x && f.y === y)) continue;
-        // The sky picks ground, not a piece: the rock must be seen and walked out of. A piece that
-        // steps onto the mark, or stands beside it, is what the shower catches.
-        if (this.occupied(x, y) || !this.isWalkable(x, y)) continue;
-        spot = { x, y };
-      }
-      if (!spot) continue;
-      const f: Falling = { x: spot.x, y: spot.y, left: METEOR_WARN + n * 260, total: METEOR_WARN + n * 260 };
-      st.falling.push(f);
+    let spot: Coord | null = null;
+    for (let tries = 0; tries < 40 && !spot; tries++) {
+      const seed = st.turnNo * 7 + tries * 13;
+      const base = army.length ? army[Math.floor(this.roll(seed, 3) * army.length)] : null;
+      const x = Math.min(st.w - 1, Math.max(0, (base?.x ?? Math.floor(st.w / 2)) + Math.floor(this.roll(seed, 5) * 7) - 3));
+      const y = Math.min(st.h - 1, Math.max(0, (base?.y ?? Math.floor(st.h / 2)) + Math.floor(this.roll(seed, 11) * 7) - 3));
+      if (this.def.escape && this.def.escape.x === x && this.def.escape.y === y) continue;
+      if (st.falling.some((f) => f.x === x && f.y === y)) continue;
+      // The rock hits open ground, never a piece and never the rim of the board, so the mark the
+      // sky leaves is on the field where the army can see it and step around it.
+      if (x < 1 || y < 1 || x > st.w - 2 || y > st.h - 2) continue;
+      if (this.occupied(x, y) || !this.isWalkable(x, y)) continue;
+      spot = { x, y };
     }
+    if (!spot) return;
+    const f: Falling = { x: spot.x, y: spot.y, left: METEOR_WARN, total: METEOR_WARN };
+    st.falling.push(f);
   }
 
   private checkStatus(events: SimEvent[]): void {

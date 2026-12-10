@@ -48,6 +48,24 @@ export function chooseAction(world: World): ActionIntent | null {
     // Closing distance is scored as progress, not as an absolute penalty, or the AI shuffles.
     const before = st.mode === 'kingdoms' ? Math.hypot(u.x - king.x, u.y - king.y) : Math.hypot(u.x - st.w / 2, u.y - 3.5);
     for (const o of world.queryMoves(u.id)) {
+      // A boss never strikes a piece: it leaps and lands, and the landing throws every neighbour.
+      // It only jumps where the quake catches somebody, and it would rather do that than walk.
+      if (o.stomp) {
+        let quake = 0;
+        for (const v of st.units) {
+          if (!v.alive || v.side === side) continue;
+          if (Math.max(Math.abs(v.x - o.to.x), Math.abs(v.y - o.to.y)) !== 1) continue;
+          quake += 30 + PIECES[v.kind].value * 5 + (v.hp <= Math.ceil(u.atk / 2) ? 40 : 0);
+          if (v.kind === 'king') quake += 600;
+        }
+        if (!quake) continue;
+        const score = quake + 55 + rand();
+        if (score > bestScore) {
+          bestScore = score;
+          best = { type: 'stomp', unitId: u.id, to: o.to };
+        }
+        continue;
+      }
       const target = o.targetKind === 'enemy' ? world.occupied(o.to.x, o.to.y) : undefined;
       let score = rand();
       if (target) {

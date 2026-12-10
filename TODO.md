@@ -448,3 +448,21 @@
 - [ ] Owner's call: two rocks every 4.2 s, 3 damage on the square and 1 beside it
 - [ ] Owner's call: should a wisp scorch all eight neighbours, or only the one it hits?
 - [ ] Owner's call: does the fleet demo need the boat larger, or a second boat type?
+
+## Owner pass 10: a real meteor, a stomping boss, one whole ship (done 2026-12-10)
+
+- [x] The shower is slow now: one rock every 11 s, from 5 s in, not a volley every 4.2 s
+- [x] A real meteor sprite (Lluc Entertainment, CC BY 4.0) instead of a crop of a grey rock
+- [x] No ring, mark or dark square on the ground: the rock falls almost straight down and lands
+- [x] The boss rook leaps up to two squares and lands, and the landing hurts the eight squares around it
+- [x] A boss never strikes a piece with a plain blow, and a boss cannot be shoved (giant pieces hold)
+- [x] A boss keeps the health its stage gives it (30), not the court's piece health cap
+- [x] The fleet is one whole ship from bluecarrot16's [LPC] Ship, drawn from the artist's own Tiled map
+- [x] A piece shoved over the rail drowns at once, with a splash
+- [x] Wisp and slime removed; the courts field an idol on a plinth and a wooden chess horse
+- [x] `?level=` boards are framed whole and draw no minimap
+- [x] `simcheck` covers the stomp, the giant's immunity, the drowning, the idol and the toy horse
+- [ ] Owner's call: is one rock every 11 s the right pace, or still too busy?
+- [ ] Owner's call: does a drowned piece need a few frames of sinking, or is the splash enough?
+- [ ] Owner's call: the idol and the toy horse are the only two court pieces; add a third?
+- [ ] A ship on the left of the map that fires on real time (still not built)

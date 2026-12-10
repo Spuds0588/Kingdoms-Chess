@@ -232,8 +232,9 @@ export const STAGES: StageDef[] = [
       foe('pawn', 3, 1, 3),
       foe('pawn', 6, 1, 3),
       foe('pawn', 4, 2, 3),
-      // The gate is the first board where the court sends something that was never a chess piece.
-      foe('wisp', 2, 3, 6),
+      // The gate is the first board where the court sends something that is not a chess piece: a
+      // shrine idol, standing on its own stone plinth.
+      foe('idol', 2, 3, 6),
     ],
     actions: 2,
   },
@@ -281,7 +282,7 @@ export const STAGES: StageDef[] = [
       foe('pawn', 6, 2, 3),
       foe('pawn', 3, 3, 3),
       foe('pawn', 7, 3, 3),
-      foe('slime', 6, 4, 8),
+      foe('toyknight', 6, 4, 8),
     ],
     actions: 2,
   },
@@ -532,8 +533,8 @@ export const STAGES: StageDef[] = [
       foe('pawn', 6, 2, 3),
       foe('pawn', 3, 2, 3),
       foe('pawn', 4, 2, 3),
-      foe('wisp', 1, 3, 6),
-      foe('wisp', 8, 3, 6),
+      foe('idol', 1, 3, 6),
+      foe('toyknight', 8, 3, 6),
     ],
     actions: 2,
   },
@@ -691,7 +692,7 @@ export const STAGES: StageDef[] = [
       foe('pawn', 6, 2, 3),
       foe('pawn', 2, 2, 3),
       foe('pawn', 7, 2, 3),
-      foe('slime', 4, 3, 8),
+      foe('toyknight', 4, 3, 8),
     ],
     actions: 3,
   },
@@ -766,8 +767,8 @@ export const DEMO_STAGES: Record<string, StageDef> = {
     ],
     units: [...army(12, 13)],
   },
-  // A court boss: a black rook three times the size of a piece, two blows a turn, and every blow
-  // lands on the squares beside its target too.
+  // A court boss: a black rook three times the size of a piece. It never strikes a neighbour: it
+  // leaps up to two squares and lands, and every piece beside the landing square takes the quake.
   boss: {
     name: 'DEMO: THE GREAT ROOK',
     mode: 'kingdoms',
@@ -781,46 +782,62 @@ export const DEMO_STAGES: Record<string, StageDef> = {
     rows: Array(8).fill('..........'),
     units: [
       ...army(6, 5),
-      { kind: 'rook', side: 'black', x: 4, y: 1, hp: 30, boss: true },
+      { kind: 'rook', side: 'black', x: 4, y: 3, hp: 30, boss: true },
       { kind: 'pawn', side: 'black', x: 2, y: 3, hp: 3 },
       { kind: 'pawn', side: 'black', x: 7, y: 3, hp: 3 },
       { kind: 'bishop', side: 'black', x: 1, y: 1, hp: 4 },
       { kind: 'bishop', side: 'black', x: 8, y: 1, hp: 4 },
     ],
   },
-  // The fleet: a deck with the sea on both sides, the pack's own boat moored in the water and a
-  // mast with its sail standing at the rails.
+  // The fleet: one ship from the ship tileset, drawn one 32 px tile to a cell, so the deck, the
+  // rail and the hull are the artist's own arrangement and the grid sits on top of it. The sea is
+  // one cell wide all round: a piece shoved off the deck is gone.
   fleet: {
     name: 'DEMO: THE FLEET DECK',
     mode: 'kingdoms',
-    w: 10,
-    h: 8,
+    w: 26,
+    h: 12,
     actions: 2,
-    floor: 'ship',
+    floor: 'deck',
     sky: '#0a1418',
     ground: '#5b4a35',
     kingdom: { name: 'THE PLUM COURT', color: '#7a2f63' },
+    // A row is the ship's own tile row, one cell to a tile. The rail and the hull are the water
+    // edge: a piece cannot walk there, and a blow that reaches it puts a piece in the sea.
     rows: [
-      '~........~',
-      '~........~',
-      '~..S...S.~',
-      '~........~',
-      '~........~',
-      '~b......b~',
-      '~........~',
-      '~........~',
+      '~~~~~~~~~~~~~~~~~~~~~~~~~~',
+      '~~~~~~~~~~~~~~~~~~~~~~~~~~',
+      '~~~~~~~~~~~~~~~~~~~~...~~~',
+      '~~~~~~..................~~',
+      '~~~~....................~~',
+      '~~......................~~',
+      '~.......................~~',
+      '~~......................~~',
+      '~~~.....................~~',
+      '~~~~...................~~~',
+      '~~~~~~~................~~~',
+      '~~~~~~~~~~~~~~~~~~~~~~~~~~',
     ],
     units: [
-      ...army(6, 5),
-      { kind: 'king', side: 'black', x: 4, y: 0, hp: 20 },
-      { kind: 'queen', side: 'black', x: 6, y: 0, hp: 7 },
-      { kind: 'rook', side: 'black', x: 1, y: 1, hp: 6 },
-      { kind: 'knight', side: 'black', x: 7, y: 1, hp: 5 },
-      { kind: 'pawn', side: 'black', x: 2, y: 2, hp: 3 },
-      { kind: 'pawn', side: 'black', x: 5, y: 2, hp: 3 },
+      { kind: 'rook', side: 'white', x: 5, y: 8 },
+      { kind: 'knight', side: 'white', x: 6, y: 8 },
+      { kind: 'bishop', side: 'white', x: 7, y: 8 },
+      { kind: 'king', side: 'white', x: 8, y: 8 },
+      { kind: 'queen', side: 'white', x: 9, y: 8 },
+      { kind: 'bishop', side: 'white', x: 10, y: 8 },
+      { kind: 'knight', side: 'white', x: 11, y: 8 },
+      { kind: 'rook', side: 'white', x: 12, y: 8 },
+      ...Array.from({ length: 8 }, (_, i): StageUnit => ({ kind: 'pawn', side: 'white', x: i + 5, y: 7 })),
+      { kind: 'king', side: 'black', x: 18, y: 3, hp: 20 },
+      { kind: 'queen', side: 'black', x: 17, y: 3, hp: 7 },
+      { kind: 'rook', side: 'black', x: 16, y: 4, hp: 6 },
+      { kind: 'toyknight', side: 'black', x: 20, y: 3, hp: 5 },
+      { kind: 'idol', side: 'black', x: 15, y: 4, hp: 6 },
+      { kind: 'pawn', side: 'black', x: 19, y: 4, hp: 3 },
+      { kind: 'pawn', side: 'black', x: 14, y: 3, hp: 3 },
     ],
   },
-  // The court's monsters: two wisps and a slime, which were never chess pieces, beside its king.
+  // The court's other board pieces: an idol on its plinth and a wooden horse, beside its king.
   horde: {
     name: 'DEMO: THE COURT HORDE',
     mode: 'kingdoms',
@@ -844,16 +861,16 @@ export const DEMO_STAGES: Record<string, StageDef> = {
     units: [
       ...army(6, 5),
       { kind: 'king', side: 'black', x: 4, y: 0, hp: 14 },
-      { kind: 'wisp', side: 'black', x: 2, y: 1, hp: 6 },
-      { kind: 'wisp', side: 'black', x: 6, y: 1, hp: 6 },
-      { kind: 'slime', side: 'black', x: 3, y: 3, hp: 8 },
+      { kind: 'idol', side: 'black', x: 2, y: 1, hp: 6 },
+      { kind: 'toyknight', side: 'black', x: 6, y: 1, hp: 5 },
+      { kind: 'idol', side: 'black', x: 3, y: 3, hp: 6 },
       { kind: 'pawn', side: 'black', x: 7, y: 2, hp: 3 },
     ],
   },
 };
 
 /** Terrain legend: . grass  , stone  d dirt  ~ water (blocks)  ^ spikes  # rock (rough, one step to break)
- *                 T tree  % bush  I pillar  S mast and sail  b boat in the water */
+ *                 T tree  % bush  I pillar */
 export const terrainFor = (c: string): { terrain: 'grass' | 'stone' | 'dirt' | 'water'; hazard: 'spikes' | null; prop: PropKind | null } => {
   switch (c) {
     case ',':
@@ -862,10 +879,6 @@ export const terrainFor = (c: string): { terrain: 'grass' | 'stone' | 'dirt' | '
       return { terrain: 'dirt', hazard: null, prop: null };
     case '~':
       return { terrain: 'water', hazard: null, prop: null };
-    case 'b':
-      return { terrain: 'water', hazard: null, prop: 'boat' };
-    case 'S':
-      return { terrain: 'stone', hazard: null, prop: 'sail' };
     case '^':
       return { terrain: 'stone', hazard: 'spikes', prop: null };
     case '#':

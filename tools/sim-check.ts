@@ -988,9 +988,12 @@ for (const [i, def] of STAGES.entries()) {
   const w = new World(1, [], 5, DEMO_STAGES.meteor);
   check('the sky starts empty', w.state.falling.length === 0);
   check('the first turn is white', w.state.turn === 'white' && w.state.turnNo === 1);
-  w.update(1500);
-  check('a meteor falls with no turn ended', w.state.falling.length === 2, `${w.state.falling.length} in the air`);
+  w.update(4200);
+  check('no rock falls in the first four seconds', w.state.falling.length === 0, `${w.state.falling.length} in the air`);
+  w.update(1000);
+  check('a meteor falls with no turn ended', w.state.falling.length === 1, `${w.state.falling.length} in the air`);
   const f = w.state.falling[0];
+  check('a rock is in the air for a moment, not for a turn', f.total <= 1000, `${f.total} ms`);
   const pawn = w.state.units.find((u) => u.kind === 'pawn' && u.side === 'white')!;
   pawn.x = f.x;
   pawn.y = f.y;
@@ -998,11 +1001,12 @@ for (const [i, def] of STAGES.entries()) {
   w.update(f.left + 10);
   check('a meteor hits the square it falls on', pawn.hp === 6, `pawn ${pawn.hp}`);
   check('the fall never moves the turn', w.state.turn === 'white' && w.state.turnNo === 1);
+  check('the next rock is a long way off', w.state.nextFall > 9000, `${Math.round(w.state.nextFall)} ms`);
 }
 
 {
   const w = new World(1, [], 5, DEMO_STAGES.meteor);
-  w.update(1500);
+  w.update(5200);
   const f = w.state.falling.find((m) => m.x < w.state.w - 1) ?? w.state.falling[0];
   const pawns = w.state.units.filter((u) => u.kind === 'pawn' && u.side === 'white');
   const mate = { x: f.x + 1, y: f.y };
@@ -1067,7 +1071,7 @@ for (const [i, def] of STAGES.entries()) {
   check('the rune wins the run', res.ok && run.state.status === 'won', run.state.status);
 }
 
-// 12. A boss: twice the actions, and its blow lands on the squares beside its target.
+// 12. A boss: twice the actions, and a jump-and-stomp instead of a plain blow.
 {
   const start = new World(1, [], 5, DEMO_STAGES.boss);
   check('a board with no black king is not won at the start', start.state.status === 'playing', start.state.status);
@@ -1080,30 +1084,82 @@ for (const [i, def] of STAGES.entries()) {
   boss.y = 2;
   const pawns = w.state.units.filter((u) => u.kind === 'pawn' && u.side === 'white');
   pawns[0].x = 4;
-  pawns[0].y = 3;
+  pawns[0].y = 4;
   pawns[1].x = 3;
-  pawns[1].y = 3;
+  pawns[1].y = 4;
   pawns[2].x = 5;
-  pawns[2].y = 3;
+  pawns[2].y = 4;
   for (const p of pawns) p.hp = 9;
   w.state.turn = 'black';
   w.state.actions = 9;
   w.state.lordUsed = {};
-  const res = w.applyAction({ type: 'move', unitId: boss!.id, to: { x: 4, y: 3 } });
-  check('a boss blow lands on the neighbours', res.ok && pawns[1].hp < 9 && pawns[2].hp < 9, `${pawns[1].hp} ${pawns[2].hp}`);
+  check('a boss never offers a plain blow', !w.queryMoves(boss.id).some((o) => o.targetKind === 'enemy'));
+  const landings = w.queryMoves(boss.id).filter((o) => o.stomp);
+  check('a boss offers a jump and stomp', landings.length > 0, `${landings.length} landings`);
+  const res = w.applyAction({ type: 'stomp', unitId: boss.id, to: { x: 4, y: 3 } });
+  const me = w.state.units.find((u) => u.id === boss.id)!;
+  check('the boss lands where it leaps', res.ok && me.x === 4 && me.y === 3, `${me.x},${me.y}`);
+  check('the landing hurts every neighbour', pawns.slice(0, 3).every((p) => p.hp < 9), pawns.slice(0, 3).map((p) => p.hp).join(','));
 }
 
-// 13. The court's monsters: a wisp that scorches what stands beside it, a slime that oozes.
+// 12b. A giant piece holds its square: no blow shoves it.
+{
+  const w = new World(1, [], 5, DEMO_STAGES.boss);
+  const boss = w.state.units.find((u) => u.boss)!;
+  const queen = w.state.units.find((u) => u.kind === 'queen' && u.side === 'white')!;
+  boss.x = 4;
+  boss.y = 4;
+  boss.hp = 99;
+  // Clear the file between the queen and the boss: the pawns move to the very back.
+  let i = 0;
+  for (const p of w.state.units) {
+    if (p.kind !== 'pawn' || p.side !== 'white') continue;
+    p.x = i++;
+    p.y = 7;
+  }
+  queen.x = 4;
+  queen.y = 5;
+  w.state.turn = 'white';
+  w.state.actions = 9;
+  w.state.lordUsed = {};
+  const res = w.applyAction({ type: 'move', unitId: queen.id, to: { x: 4, y: 4 } });
+  check('a giant piece is not shoved', res.ok && boss.x === 4 && boss.y === 4, `${boss.x},${boss.y}`);
+  check('a giant piece still takes the blow', boss.hp < 99, `${boss.hp}`);
+}
+
+// 12c. The deck: a piece shoved over the rail is in the sea, and the sea keeps it.
+{
+  const w = new World(1, [], 5, DEMO_STAGES.fleet);
+  const queen = w.state.units.find((u) => u.kind === 'queen' && u.side === 'white')!;
+  const foe = w.state.units.find((u) => u.kind === 'pawn' && u.side === 'black')!;
+  // (0,6) is the sea, one cell off the rail at (1,6).
+  queen.x = 2;
+  queen.y = 6;
+  foe.x = 1;
+  foe.y = 6;
+  foe.hp = 99;
+  w.state.turn = 'white';
+  w.state.actions = 9;
+  w.state.lordUsed = {};
+  const res = w.applyAction({ type: 'move', unitId: queen.id, to: { x: 1, y: 6 } });
+  check('a shove over the rail is a drowning', res.ok && res.events.some((e) => e.t === 'drown') && !foe.alive, `${foe.x},${foe.y} alive ${foe.alive}`);
+}
+
+// 13. The court's other board pieces: an idol on its plinth, and a wooden horse.
 {
   const w = new World(1, [], 5, DEMO_STAGES.horde);
-  check('a court can field a monster', w.state.units.some((u) => u.kind === 'wisp'));
-  const slime = w.state.units.find((u) => u.kind === 'slime')!;
-  check('a slime oozes once a turn', w.actionsLeft(slime.id) === 1, `${w.actionsLeft(slime.id)}`);
+  check('a court can field an idol', w.state.units.some((u) => u.kind === 'idol'));
+  const toy = w.state.units.find((u) => u.kind === 'toyknight')!;
+  check('a toy horse acts once a turn', w.actionsLeft(toy.id) === 1, `${w.actionsLeft(toy.id)}`);
+  toy.x = 4;
+  toy.y = 4;
+  const rides = w.queryMoves(toy.id).filter((o) => !o.steps && o.path.length > 0);
+  check('a toy horse rides a true L', rides.length > 0 && rides.every((o) => o.path.length === 3), `${rides.length} roads`);
 
-  const wisp = w.state.units.find((u) => u.kind === 'wisp')!;
+  const idol = w.state.units.find((u) => u.kind === 'idol')!;
   const pawns = w.state.units.filter((u) => u.kind === 'pawn' && u.side === 'white');
-  wisp.x = 4;
-  wisp.y = 4;
+  idol.x = 4;
+  idol.y = 4;
   pawns[0].x = 4;
   pawns[0].y = 5;
   pawns[0].hp = 9;
@@ -1113,8 +1169,8 @@ for (const [i, def] of STAGES.entries()) {
   w.state.turn = 'black';
   w.state.actions = 9;
   w.state.lordUsed = {};
-  const res = w.applyAction({ type: 'move', unitId: wisp.id, to: { x: 4, y: 5 } });
-  check('a wisp burns the squares beside it', res.ok && pawns[1].hp < 9, `${pawns[1].hp}`);
+  const res = w.applyAction({ type: 'move', unitId: idol.id, to: { x: 4, y: 5 } });
+  check('an idol strikes the squares beside it', res.ok && pawns[1].hp < 9, `${pawns[1].hp}`);
 }
 
 console.log(failed === 0 ? '\nSIM OK' : `\n${failed} FAILED`);

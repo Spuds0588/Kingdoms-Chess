@@ -10,6 +10,9 @@ Kingdoms Chess uses these free asset packs. Thank you to the artists.
 | Stage music — "Chiptune Adventures" (Stage 1, Stage 2, Stage Select, Boss Fight) | Juhani Junkala (SubspaceAudio) | CC0 1.0 | https://opengameart.org/content/4-chiptunes-adventure · https://subspaceaudio.itch.io/indie-game-music-loops |
 | Press Start 2P (title and menu art text) | CodeMan38 | SIL Open Font License 1.1 | https://fonts.google.com/specimen/Press+Start+2P |
 | Silkscreen (buttons and links) | Jason Kottke | SIL Open Font License 1.1 | https://fonts.google.com/specimen/Silkscreen |
+| Pixor library — the shrine idol and the wooden chess horse the courts field | Frakassets | CC0 1.0 | https://pixor.art/library/ |
+| Meteor (animated) [64x64] — the falling rock | Lluc Entertainment | CC BY 4.0 | https://opengameart.org/content/meteor-animated-64x64 |
+| [LPC] Ship — the whole ship the fleet deck stands on | bluecarrot16, commissioned by Sander Frenken | CC-BY 3.0 (also OGA-BY 3.0+ / GPL 2.0+) | https://opengameart.org/content/lpc-ship |
 
 Both fonts are self-hosted from `public/fonts/` (latin subsets, woff2), with their licence files beside
 them: `public/fonts/press-start-2p-OFL.txt` and `public/fonts/silkscreen-OFL.txt`.
@@ -51,17 +54,23 @@ Recoloured copies (`panel-beige.png`, `btn*-beige.png`) are made from the theme 
 All art in this game is hand-authored pixel art from those packs or a recoloured copy of it.
 No AI-generated art is used, and nothing on screen is painted with canvas shapes or CSS gradients.
 
-## The court's monsters, the sky and the fleet
+## The court's other board pieces, the sky and the ship
 
-- `public/sprites/foes/wisp.png`: `Actor/Monster/Skull/SpriteSheet.png`, the floating flaming skull.
-- `public/sprites/foes/slime.png`: `Actor/Monster/Slime/Slime.png`.
-- `public/sprites/fx/meteor.png`: one 30 px rock frame from `FX/Elemental/Rock/SpriteSheet.png`.
-- `public/sprites/fx/explosion.png`: `FX/Elemental/Explosion/SpriteSheet.png`, eleven 32 px frames,
-  played where a meteor hits the ground.
-- `public/sprites/props/boat.png`: `Backgrounds/Vehicles/Boat.png` (80x32), turned to lie along the
-  water channel it is moored in.
-- `public/sprites/props/sail.png`: `Backgrounds/Vehicles/Sail.png` (30x43), the mast at a ship's rail.
+- `public/sprites/foes/idol.png`: the front frame of `idol-selout-48.png` from Frakassets' Pixor
+  library (CC0). A carved shrine figure standing on a stone plinth, so it reads as a piece on a board.
+- `public/sprites/foes/toyknight.png`: the front frame of `chess-knight-selout-48.png` from the same
+  library: a wooden chess horse from another set, with its own turned base.
+- `public/sprites/fx/meteor.png`: `Meteor1`, `Meteor2` and `Meteor3` from Lluc Entertainment's
+  "Meteor (animated) [64x64]" (CC BY 4.0), cropped to the 16x32 rock and flame and laid out as one
+  three-frame strip. The rock burns all the way down.
+- `public/sprites/fx/explosion.png`: `FX/Elemental/Explosion/SpriteSheet.png` from the Ninja pack,
+  eleven 32 px frames, played where a meteor hits the ground.
+- `public/sprites/tiles/deck.png`: one whole ship from **bluecarrot16's [LPC] Ship** (CC-BY 3.0). The
+  pack ships a Tiled map (`lpc-ship-preview.tmx`) and its README explains the layer order: deck, then
+  ship, then masts, then sails. The game renders exactly those two layers of one ship in that map —
+  the deck and the ship itself — at 32 px to the tile, and draws that one image one tile to a board
+  cell. Nothing in it is placed by hand or at random: the arrangement is the artist's own.
 
-Both monsters and the boat come from the Ninja Adventure pack, already credited above, so no new
-licence is added. The pack also ships `Backgrounds/Tilesets/TilesetWater.png`, but the game keeps
-SciGho's open-water cell for the sea: the Ninja tiles read as cloud when they repeat.
+The Ninja pack also ships `Backgrounds/Tilesets/TilesetWater.png`, but the game keeps SciGho's
+open-water cell for the sea: the Ninja tiles read as cloud when they repeat. The boat and the sail
+props from the previous pass are gone: the deck is the whole ship now.

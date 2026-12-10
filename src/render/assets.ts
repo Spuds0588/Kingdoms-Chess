@@ -17,12 +17,11 @@ const FILES = {
   water: 'sprites/tiles/water.png',
   flagRed: 'sprites/props/flag-red.png',
   flagBlack: 'sprites/props/flag-black.png',
-  boat: 'sprites/props/boat.png',
-  sail: 'sprites/props/sail.png',
+  deck: 'sprites/tiles/deck.png',
   meteor: 'sprites/fx/meteor.png',
   explosion: 'sprites/fx/explosion.png',
-  foeWisp: 'sprites/foes/wisp.png',
-  foeSlime: 'sprites/foes/slime.png',
+  foeIdol: 'sprites/foes/idol.png',
+  foeToyKnight: 'sprites/foes/toyknight.png',
   markSkull: 'sprites/marks/skull.png',
   markHit: 'sprites/marks/hit.png',
   markWarn: 'sprites/marks/warn.png',
@@ -65,9 +64,10 @@ export const CHESS_FRAME: Record<PieceKind, { w: number; h: number }> = {
   rook: { w: 48, h: 80 },
   queen: { w: 48, h: 96 },
   king: { w: 48, h: 112 },
-  // The court's monsters are 16 px creatures, not chess frames: one cell each.
-  wisp: { w: 16, h: 16 },
-  slime: { w: 16, h: 16 },
+  // The court's other board pieces are 48 px frames from a wooden toy set, so they stand on the
+  // same square as a chess piece and read at the same size.
+  idol: { w: 48, h: 48 },
+  toyknight: { w: 48, h: 48 },
 };
 
 /** Measured art box inside one 48 px frame: x, y, w, h. Keeps every piece centred on its square. */
@@ -78,8 +78,9 @@ export const PIECE_ART: Record<PieceKind, { x: number; y: number; w: number; h: 
   rook: { x: 6, y: 7, w: 36, h: 67 },
   queen: { x: 6, y: 7, w: 36, h: 82 },
   king: { x: 3, y: 6, w: 42, h: 100 },
-  wisp: { x: 0, y: 0, w: 16, h: 16 },
-  slime: { x: 0, y: 0, w: 16, h: 16 },
+  // Measured art box inside the 48 px frame, so a figure on its plinth stands as tall as a piece.
+  idol: { x: 11, y: 4, w: 26, h: 38 },
+  toyknight: { x: 8, y: 2, w: 32, h: 44 },
 };
 
 /** The chess board PNG: 8x8 squares of 48x40 px, starting at (32, 32). */
@@ -150,6 +151,12 @@ export const FLOOR_ART: Record<Exclude<FloorName, 'grid'>, FloorSet> = {
     dirt: [[1, 8], [12, 8]],
     stone: STONE,
   },
+  // A whole ship, not a floor set: the deck board draws the ship's own 32 px tiles instead.
+  deck: {
+    grass: [[12, 8], [1, 8]],
+    dirt: [[1, 8], [12, 8]],
+    stone: STONE,
+  },
 };
 
 /** A prop crop: the sheet it comes from and the box inside it, in PNG pixels. */
@@ -169,10 +176,4 @@ export const PROP_ART: Record<PropKind, PropArt | null> = {
   pillar: { img: 'nature', x: 336, y: 224, w: 48, h: 48, cellsW: 1.6, cellsH: 1.6 },
   rubble: { img: 'nature', x: 240, y: 288, w: 16, h: 16 },
   banner: { img: 'nature', x: 0, y: 0, w: 16, h: 16 },
-  // A boat in the sea, turned to run along the water it is moored in, and a mast with its sail.
-  boat: { img: 'boat', x: 0, y: 0, w: 80, h: 32, cellsW: 1.15, cellsH: 3.6 },
-  sail: { img: 'sail', x: 0, y: 0, w: 30, h: 43, cellsW: 1.1, cellsH: 2.1 },
 };
-
-/** A court monster's sheet: 16 px frames, four directions by four steps. Frame (0,0) is enough. */
-export const FOE_SHEET = { w: 16, h: 16, row: 0 } as const;

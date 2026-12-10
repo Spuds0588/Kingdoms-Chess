@@ -180,6 +180,8 @@ function setBodyMode(boring: boolean): void {
 function startStage(): void {
   stopDemo();
   renderer.setDemoFrame(false);
+  // A `?level=` board shows one rule, so the whole board is on screen at once.
+  renderer.setFitBoard(!!draftStage);
   world = new World(stageIndex, relics, 11 + stageIndex * 7, draftStage ?? undefined);
   renderer.reset(world);
   renderer.clearFog();
@@ -457,6 +459,8 @@ async function afterEvents(events: { t: string }[]): Promise<void> {
   }
   if (events.some((e) => e.t === 'spawn')) noteTurn('REINFORCEMENTS ARRIVING', 2000);
   if (events.some((e) => e.t === 'fall')) sfx.play('impact', 0.45);
+  if (events.some((e) => e.t === 'drown')) sfx.play('impact', 0.55);
+  if (events.some((e) => e.t === 'stomp')) sfx.play('explosion', 0.4);
   if (events.some((e) => e.t === 'reveal')) await runReveal();
   if (world.state.status === 'won') {
     endStage('won');

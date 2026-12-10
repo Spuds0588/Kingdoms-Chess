@@ -113,6 +113,8 @@ export class Renderer {
   private frameKey = '';
   /** The attract demo: a wider frame with no turn band and no minimap, because nobody plays it. */
   private demoFrame = false;
+  /** A demo board from `?level=`: the whole board is framed, whatever its shape. */
+  private fitBoard = false;
   /** The bottom edge of the field in screen px: a piece rising in is clipped there, from the ground. */
   private boardBottomY = 0;
   /** Ground the army has opened: fog never returns to it. */
@@ -127,6 +129,12 @@ export class Renderer {
   private floats: FloatText[] = [];
   /** An explosion: the pack's fireball plays once where a meteor landed. */
   private blasts: { x: number; y: number; t: number }[] = [];
+  /** A piece thrown over the side: the ring the sea makes as it goes under. */
+  private splashes: { x: number; y: number; t: number }[] = [];
+  /** The deck shaking where a boss lands. */
+  private shocks: { x: number; y: number; t: number }[] = [];
+  /** A boss in the air: its age in ms, so the leap is an arc and not a slide. */
+  private jumps = new Map<number, number>();
   private shake = 0;
   /** The pause menu can turn the screen shake off. */
   private shakeOn = true;
@@ -166,10 +174,13 @@ export class Renderer {
       this.cellH = Math.round(this.cellW / 1.2);
     } else {
       // The field stays zoomed in. A phone starts closer, so a piece is a finger wide.
-      const z = this.demoFrame
-        ? Math.round(Math.min(this.w, this.h) / 13 / 8) * 8
+      // A demo board is framed to fit the whole board on the screen, whatever its shape: a wide
+      // deck and a tall field both get the size their own rows and columns ask for.
+      const fit = this.demoFrame || this.fitBoard;
+      const z = fit
+        ? Math.floor(Math.min(this.w / world.state.w, (this.h - (this.demoFrame ? 32 : 150)) / world.state.h) / 4) * 4
         : Math.round(Math.min(this.w, this.h) / (phone ? 6 : 9) / 8) * 8;
-      this.cellW = this.cellH = this.demoFrame ? clamp(z, 40, 72) : clamp(z, 56, 88);
+      this.cellW = this.cellH = fit ? clamp(z, 24, 88) : clamp(z, 56, 88);
     }
     // A pinch scales whatever the screen picked, on the board and on the field alike.
     this.cellW = clamp(Math.round(this.cellW * this.zoom), 28, 160);
@@ -338,6 +349,13 @@ export class Renderer {
     this.frameKey = '';
   }
 
+  /** A one-rule demo board is framed whole, so the player sees the rule, not a corner of it. */
+  setFitBoard(on: boolean): void {
+    if (this.fitBoard === on) return;
+    this.fitBoard = on;
+    this.frameKey = '';
+  }
+
   /** The minimap box in CSS px, so the HUD can be checked for overlap. */
   minimapRect(): { x: number; y: number; w: number; h: number } {
     return { ...this.mini };
@@ -435,6 +453,15 @@ export class Renderer {
     this.floats = this.floats.filter((f) => f.t < 900);
     for (const b of this.blasts) b.t += dt;
     this.blasts = this.blasts.filter((b) => b.t < 520);
+    for (const s of this.splashes) s.t += dt;
+    this.splashes = this.splashes.filter((s) => s.t < 760);
+    for (const s of this.shocks) s.t += dt;
+    this.shocks = this.shocks.filter((s) => s.t < 520);
+    for (const [id, t] of this.jumps) {
+      const n = t + dt;
+      if (n > 420) this.jumps.delete(id);
+      else this.jumps.set(id, n);
+    }
     this.shake = Math.max(0, this.shake - dt * 0.045);
     this.flash = Math.max(0, this.flash - dt * 0.0022);
     this.glitch = Math.max(0, this.glitch - dt * 0.0012);
@@ -482,6 +509,20 @@ export class Renderer {
         this.flash = Math.max(this.flash, 0.2);
         start += 200;
         end = Math.max(end, start);
+      } else if (e.t === 'drown') {
+        this.splashes.push({ x: e.at.x, y: e.at.y, t: 0 });
+        this.floats.push({ text: 'OVERBOARD', x: e.at.x + 0.5, y: e.at.y + 0.1, t: 0, color: '#a8d7f0' });
+        this.pos.delete(e.unitId);
+        this.shake = Math.max(this.shake, 6);
+        start += 220;
+        end = Math.max(end, start + 140);
+      } else if (e.t === 'stomp') {
+        this.jumps.set(e.unitId, 0);
+        this.shocks.push({ x: e.at.x, y: e.at.y, t: 0 });
+        this.shake = Math.max(this.shake, 16);
+        this.flash = Math.max(this.flash, 0.16);
+        start += 280;
+        end = Math.max(end, start);
       } else if (e.t === 'slip') {
         this.floats.push({ text: 'SLIP', x: e.at.x + 0.5, y: e.at.y + 0.2, t: 0, color: '#9fd0ff' });
         start += 150;
@@ -512,6 +553,9 @@ export class Renderer {
     this.ghosts = [];
     this.floats = [];
     this.blasts = [];
+    this.splashes = [];
+    this.shocks = [];
+    this.jumps.clear();
     this.puffs = [];
     this.spawns.clear();
     for (const u of world.state.units) this.pos.set(u.id, { x: u.x, y: u.y });
@@ -749,6 +793,11 @@ export class Renderer {
    * own colour is the white frame multiplied by that colour, alpha kept.
    */
   private art(kind: PieceKind, side: Side, color?: string, neon = false): { img: CanvasImageSource; x: number } | null {
+    // The court's other board pieces have art of their own, one 48 px frame each.
+    if (isFoe(kind)) {
+      const foeImg = IMG[kind === 'idol' ? 'foeIdol' : 'foeToyKnight'];
+      return foeImg ? { img: foeImg, x: 0 } : null;
+    }
     const img = IMG[chessKey(kind)];
     if (!img) return null;
     if (neon && side !== 'white') {
@@ -887,6 +936,7 @@ export class Renderer {
 
     if (view.telegraph && view.telegraph.length > 1) this.drawTelegraph(view.telegraph, now);
     this.drawBlasts();
+    this.drawOverboardFx();
     if (world.state.falling.length) this.drawFalling(world, now);
     if (world.def.weather === 'rain') this.drawRain(now);
     this.drawFloats();
@@ -895,19 +945,18 @@ export class Renderer {
       const ctx2 = this.ctx;
       const a = 1 - g.t / 620;
       ctx2.globalAlpha = Math.max(0, a);
-      const ghostMonster = isFoe(g.kind) ? IMG[g.kind === 'wisp' ? 'foeWisp' : 'foeSlime'] : null;
-      const sprite = ghostMonster ? null : this.art(g.kind, g.side, court, !!world.def.glitch);
+      const sprite = this.art(g.kind, g.side, court, !!world.def.glitch);
       const art = PIECE_ART[g.kind];
       const hgt = this.cell * 1.05;
       const wid = (hgt * art.w) / art.h;
-      if (ghostMonster) ctx2.drawImage(ghostMonster, 0, 0, 16, 16, this.sx(g.x + 0.5) - hgt / 2, this.sy(g.y + 1) - hgt, hgt, hgt);
-      else if (sprite) ctx2.drawImage(sprite.img, sprite.x + art.x, art.y, art.w, art.h, this.sx(g.x + 0.5) - wid / 2, this.sy(g.y + 1) - hgt, wid, hgt);
+      if (sprite) ctx2.drawImage(sprite.img, sprite.x + art.x, art.y, art.w, art.h, this.sx(g.x + 0.5) - wid / 2, this.sy(g.y + 1) - hgt, wid, hgt);
       else ctx2.fillRect(this.sx(g.x + 0.5) - wid / 2, this.sy(g.y + 1) - hgt, wid, hgt);
       ctx2.globalAlpha = 1;
     }
 
-    // The minimap draws last and always on top, so it reads the same over every piece.
-    if (!this.demoFrame) this.drawMinimap(world);
+    // The minimap draws last and always on top, so it reads the same over every piece. A demo board
+    // is framed whole, so it needs no map of itself.
+    if (!this.demoFrame && !this.fitBoard) this.drawMinimap(world);
   }
 
   /**
@@ -1046,7 +1095,7 @@ export class Renderer {
       if (!img) continue;
       const frame = Math.min(10, Math.floor(b.t / 46));
       const a = 1 - Math.max(0, b.t - 420) / 100;
-      const size = this.cell * 1.6;
+      const size = this.cell * 2.1;
       ctx.save();
       ctx.globalAlpha = Math.max(0, Math.min(1, a));
       ctx.drawImage(img, frame * 32, 0, 32, 32, this.sx(b.x + 0.5) - size / 2, this.sy(b.y + 0.6) - size * 0.7, size, size);
@@ -1055,8 +1104,9 @@ export class Renderer {
   }
 
   /**
-   * A meteor on its way down. Its clock is real time, not the turn: the ring closes as the rock
-   * falls, and the rock is already in the air before anybody moves.
+   * A meteor on its way down. It falls almost straight down from above the field, burns on the way,
+   * and is gone into the ground a moment later: no mark on the tile, no ring, no warning square.
+   * The clock behind it is real time, so the rock is in the air before anybody moves.
    */
   private drawFalling(world: World, now: number): void {
     const ctx = this.ctx;
@@ -1064,39 +1114,70 @@ export class Renderer {
     const img = IMG.meteor;
     for (const f of world.state.falling) {
       const k = clamp(1 - f.left / f.total, 0, 1);
-      const px = this.sx(f.x + 0.5);
-      const py = this.sy(f.y + 0.5);
+      // A hair off the vertical, and a little wander, so a bare sky still shows it coming.
+      const cx = this.sx(f.x + 0.5) + c * 0.1 + Math.sin(now * 0.011 + f.x) * c * 0.03;
+      const ground = this.sy(f.y + 1) - c * 0.04;
+      const drop = (1 - k) * (1 - k) * c * 7;
+      // Big enough that the burning rock, not the flame, is what the eye catches on the way down.
+      const h = c * 2.4;
+      const w = h * 0.5;
+      const top = ground - drop - h;
+      if (img) {
+        // Three frames of a burning rock: 16 px wide, 32 tall, the flame trailing upward.
+        const fw = img.width / 3;
+        const frame = Math.floor(now / 90) % 3;
+        ctx.drawImage(img, frame * fw, 0, fw, img.height, cx - w / 2, top, w, h);
+      } else {
+        ctx.fillStyle = '#d4622c';
+        ctx.fillRect(cx - w / 2, top, w, h);
+      }
+    }
+  }
+
+  /** The sea, drawn under everything on a deck board: one seamless cell, scrolled as one tide. */
+  private drawSea(px: number, py: number, now: number, world: World): void {
+    const ctx = this.ctx;
+    const c = this.cell;
+    if (!IMG.water) {
+      ctx.fillStyle = world.def.ground;
+      ctx.fillRect(px, py, c, c);
+      return;
+    }
+    const step = c / 16;
+    const shift = Math.floor(now / 150) % 16;
+    ctx.drawImage(IMG.water, 0, 0, 16, 16 - shift, px, py + shift * step, c, (16 - shift) * step);
+    if (shift) ctx.drawImage(IMG.water, 0, 16 - shift, 16, shift, px, py, c, shift * step);
+  }
+
+  /** The ring the sea makes over a piece that went over the side, and the deck shaking. */
+  private drawOverboardFx(): void {
+    const ctx = this.ctx;
+    const c = this.cell;
+    for (const s of this.splashes) {
+      const k = clamp(s.t / 760, 0, 1);
       ctx.save();
-      // The ground it will hit: a dark square, a ring that closes in and an X through it.
-      ctx.fillStyle = `rgba(60,16,10,${0.18 + k * 0.3})`;
-      ctx.fillRect(this.sx(f.x) + 2, this.sy(f.y) + 2, c - 4, c - 4);
-      ctx.strokeStyle = `rgba(232,86,60,${0.35 + k * 0.6})`;
-      ctx.lineWidth = Math.max(2, c * 0.06);
+      ctx.globalAlpha = (1 - k) * 0.9;
+      ctx.strokeStyle = '#dff2ff';
+      ctx.lineWidth = Math.max(1, c * 0.07 * (1 - k));
       ctx.beginPath();
-      ctx.arc(px, py, c * (0.46 - k * 0.16), 0, Math.PI * 2);
+      ctx.ellipse(this.sx(s.x + 0.5), this.sy(s.y + 0.6), c * (0.2 + k * 0.5), c * (0.12 + k * 0.3), 0, 0, Math.PI * 2);
       ctx.stroke();
+      ctx.globalAlpha = (1 - k) * 0.5;
+      ctx.fillStyle = '#7fc4e8';
       ctx.beginPath();
-      ctx.moveTo(px - c * 0.18, py - c * 0.18);
-      ctx.lineTo(px + c * 0.18, py + c * 0.18);
-      ctx.moveTo(px + c * 0.18, py - c * 0.18);
-      ctx.lineTo(px - c * 0.18, py + c * 0.18);
-      ctx.stroke();
-      // The rock itself: it comes out of the top of the view, growing as it nears the ground.
-      const size = c * (0.55 + k * 0.65);
-      const cx = px + Math.sin(now * 0.006 + f.x * 1.3) * c * 0.07;
-      const cy = py - size * 0.3 - (1 - k) * c * 3.4;
-      const trail = c * (1.1 + k * 2.2);
-      const grad = ctx.createLinearGradient(cx, cy, cx - c * 0.1, cy - trail);
-      grad.addColorStop(0, `rgba(255,196,110,${0.55 * (0.3 + k)})`);
-      grad.addColorStop(1, 'rgba(255,120,60,0)');
-      ctx.strokeStyle = grad;
-      ctx.lineWidth = Math.max(2, size * 0.26);
-      ctx.lineCap = 'round';
+      ctx.arc(this.sx(s.x + 0.5), this.sy(s.y + 0.5) - k * c * 0.2, c * 0.09 * (1 - k), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    for (const s of this.shocks) {
+      const k = clamp(s.t / 520, 0, 1);
+      ctx.save();
+      ctx.globalAlpha = (1 - k) * 0.8;
+      ctx.strokeStyle = 'rgba(240,230,205,0.9)';
+      ctx.lineWidth = Math.max(1, c * 0.09 * (1 - k));
       ctx.beginPath();
-      ctx.moveTo(cx, cy - size * 0.3);
-      ctx.lineTo(cx - c * 0.1, cy - size * 0.3 - trail);
+      ctx.arc(this.sx(s.x + 0.5), this.sy(s.y + 0.7), c * (0.3 + k * 1.5), 0, Math.PI * 2);
       ctx.stroke();
-      if (img) ctx.drawImage(img, 0, 0, img.width, img.height, cx - size / 2, cy - size / 2, size, size);
       ctx.restore();
     }
   }
@@ -1140,19 +1221,23 @@ export class Renderer {
       if (t.hazard === 'spikes' && IMG.spikes) ctx.drawImage(IMG.spikes, (s % 2) * 16, 0, 16, 16, px, py, c, c);
       return;
     }
-    const set = FLOOR_ART[floor];
-    // Sea: SciGho's Water+ open water. One seamless cell, scrolled a pixel at a time, so the whole
-    // sea moves as one tide and no tile ever shows a seam.
-    if (t.terrain === 'water') {
-      if (IMG.water) {
-        const step = c / 16;
-        const shift = Math.floor(now / 150) % 16;
-        ctx.drawImage(IMG.water, 0, 0, 16, 16 - shift, px, py + shift * step, c, (16 - shift) * step);
-        if (shift) ctx.drawImage(IMG.water, 0, 16 - shift, 16, shift, px, py, c, shift * step);
-      } else {
-        ctx.fillStyle = world.def.ground;
-        ctx.fillRect(px, py, c, c);
+    // The deck: one whole ship, one 32 px tile to a cell. The sea goes down first, so the water
+    // shows through the transparent corners the artist left around the bow and the stern. The tile
+    // is cut from the ship image at the cell's own place in it, never placed at random.
+    if (floor === 'deck') {
+      this.drawSea(px, py, now, world);
+      const deck = IMG.deck;
+      const tx = x - 1;
+      const ty = y - 1;
+      if (deck && tx >= 0 && ty >= 0 && (tx + 1) * 32 <= deck.width && (ty + 1) * 32 <= deck.height) {
+        ctx.drawImage(deck, tx * 32, ty * 32, 32, 32, px, py, c, c);
       }
+      return;
+    }
+    const set = FLOOR_ART[floor];
+    // Sea: SciGho's Water+ open water, one seamless cell, so the sea moves as one tide.
+    if (t.terrain === 'water') {
+      this.drawSea(px, py, now, world);
       return;
     }
     const carpet = t.terrain === 'dirt' && floor === 'throne' && IMG.floorCarpet;
@@ -1239,15 +1324,6 @@ export class Renderer {
     if (!img) return;
     const w = this.cell * (art.cellsW ?? 0.95);
     const h = art.cellsH ? this.cell * art.cellsH : w * (art.h / art.w);
-    // A boat is moored along the water it lies in, so its hull runs up the channel.
-    if (prop === 'boat') {
-      ctx.save();
-      ctx.translate(cx, baseY);
-      ctx.rotate(-Math.PI / 2);
-      ctx.drawImage(img, art.x, art.y, art.w, art.h, 0, -w / 2, h, w);
-      ctx.restore();
-      return;
-    }
     ctx.drawImage(img, art.x, art.y, art.w, art.h, cx - w / 2, baseY - h, w, h);
   }
 
@@ -1441,7 +1517,10 @@ export class Renderer {
     const rise = sp === undefined ? 0 : (1 - Math.min(1, sp / 520)) * this.cell;
     // A knight hops along its road, so a piece it jumps reads as a jump, not a slide over it.
     const hop = a && u.kind === 'knight' ? Math.sin((a.t / a.dur) * Math.PI) * this.cell * 0.5 : 0;
-    const foot = this.sy(p.y + 1) - this.cell * 0.06 + dy + rise - hop;
+    // A boss leaps: it leaves the ground and comes down where it lands.
+    const jt = this.jumps.get(u.id);
+    const leap = jt === undefined ? 0 : Math.sin(Math.min(1, jt / 380) * Math.PI) * this.cell * 1.3;
+    const foot = this.sy(p.y + 1) - this.cell * 0.06 + dy + rise - hop - leap;
     const bob = a ? 0 : Math.sin(now * 0.004 + u.id * 1.7) * this.cell * 0.014;
     // A boss stands three times the size of a piece, so the size alone says what is coming.
     const size = this.cell * (u.boss ? 2.3 : 1.05);
@@ -1456,9 +1535,8 @@ export class Renderer {
     }
     ctx.globalAlpha = sp === undefined ? 1 : Math.min(1, 0.2 + sp / 160);
 
-    // The player's army is chess in every stage. A court monster is a pack creature on its own sheet.
-    const monster = isFoe(u.kind) ? IMG[u.kind === 'wisp' ? 'foeWisp' : 'foeSlime'] : null;
-    const sprite = monster ? null : this.art(u.kind, u.side, color, neon);
+    // The player's army is chess. A court's board piece is its own 48 px frame, on the same square.
+    const sprite = this.art(u.kind, u.side, color, neon);
     const art = PIECE_ART[u.kind];
     const lift = a ? Math.abs(Math.sin(a.t * 0.02)) * this.cell * 0.12 : 0;
     // A piece on its way in is clipped at the bottom of the field, so it comes up out of the ground.
@@ -1468,11 +1546,7 @@ export class Renderer {
       ctx.rect(0, 0, this.w, this.boardBottomY);
       ctx.clip();
     }
-    if (monster) {
-      // Two walk steps of a 16 px creature, so a monster is never a still picture.
-      const frame = Math.floor(now / 240 + u.id) % 2;
-      ctx.drawImage(monster, frame * 16, 0, 16, 16, cx - size / 2, foot - size - lift + bob, size, size);
-    } else if (sprite) {
+    if (sprite) {
       const wDraw = (size * art.w) / art.h;
       ctx.drawImage(sprite.img, sprite.x + art.x, art.y, art.w, art.h, cx - wDraw / 2, foot - size - lift + bob, wDraw, size);
     } else {

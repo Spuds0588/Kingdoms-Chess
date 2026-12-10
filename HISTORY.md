@@ -1510,3 +1510,39 @@ wisp, slime, rain), layout and camera checks, 0 console errors, and a screenshot
 1024x900. Cache bumped to `kc-v38`.
 
 Next: one ship on the left of the map that fires on real time, and the owner's call on the meteor rate.
+
+## 2026-12-10 — pass 43: a real meteor, a stomping boss, one whole ship
+
+Goal: act on the owner's playtest of the cover, weather and boss demos.
+
+Done:
+- **The shower is a sky again.** One rock every 11 s from 5 s in (was two every 4.2 s), 900 ms in the
+  air, no ring or mark on the ground. `public/sprites/fx/meteor.png` is a real three-frame meteor
+  (Lluc Entertainment, CC BY 4.0): a burning rock with the flame trailing up. It aims at open ground
+  inside the field, never the rim, never the rune.
+- **Boss rook: jump and stomp.** It never lands a plain blow. `stompMoves` offers a leap of up to two
+  squares to any empty square with an enemy beside it; the landing (`quake`) hits the eight neighbours
+  for `max(1, atk/2)` and throws a survivor one square outwards. Two actions a turn, 30 HP with no
+  court cap, and `shove` returns at once for a boss, so no charge moves a giant.
+- **The fleet is one ship.** bluecarrot16's [LPC] Ship, `deck.png` rendered from its own Tiled map
+  (`deck` + `ship` layers, 32 px to the tile), drawn one tile to a cell on a 26x12 board with a
+  one-cell sea all round. The board's rows are read off that image, so the deck is the walkable shape.
+  `floor: 'deck'` draws the sea first, then the ship's slice, so the bow's transparent corners show
+  water. A blow can now carry a piece over the rail: `shovePath` lets it end on water and `drown` kills
+  it with a `drown` event, a splash and an OVERBOARD float.
+- **Court pieces, not creatures.** Wisp and slime are gone, art and all. The courts field `idol` (Pixor
+  shrine figure on a plinth, 6 HP, splashes its eight neighbours when it acts) and `toyknight` (Pixor
+  wooden horse, 5 HP, true knight's L, one action a turn). Both 48 px frames, credited to Frakassets
+  (CC0). The ninja boat and sail props are removed with them.
+- `?level=` boards are framed whole (`setFitBoard`) and draw no minimap. The demo cell is now a fit of
+  the board, not a fixed size.
+- Docs: AGENTS rules for the meteor, the boss, the deck, drowning and the court's pieces; CREDITS and
+  the manifest (three new packs); README table, controls and credits; TODO owner pass 10. Cache
+  `kc-v39`.
+
+Checked: `tsc`, build, `simcheck` (the slow clock, the fall, the landing, the giant's immunity, the
+drowning, the idol and the toy horse), layout and camera checks, credits audit, and screenshots of the
+meteor in the air and the impact, the whole fleet deck, the horde and the boss board at 1600x900 with
+0 console errors.
+
+Next: the owner's call on the meteor pace and on a sinking animation; the ship that fires on real time.

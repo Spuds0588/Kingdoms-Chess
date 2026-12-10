@@ -303,42 +303,50 @@ export const STAGES: StageDef[] = [
     floor: 'island',
     fog: true,
     kingdom: { name: 'THE KELP COURT', color: '#2f8a5f' },
-    // Sea against both walls, and channels two to four tiles wide through the field. Every
-    // passage is wide enough for a rank of pieces, so no piece is ever wedged.
+    // Three islands in a crooked chain, not a field with holes in it. Each island is a headland or
+    // a bay: its edge steps in and out by a cell, and the outermost ring of land is rock shore, so
+    // the eye reads a coast and not a ruler line. The army lands on the south beach, the court holds
+    // the north headland behind a banner, and two channels cut the chain: the first is crossed by a
+    // pair of gangplanks, the second by one plank beside a rock causeway. Every crossing is two cells
+    // wide, so no lane ever resolves to a single square, and no crossing is the only door.
     rows: [
-      sea(),
-      ground(','),
-      ground('d'),
-      sea(),
-      sea(),
-      sea([4, 2]),
-      sea([4, 2]),
-      sea(),
-      ground(','),
-      ground('d'),
-      sea([3, 4]),
-      sea([3, 4]),
-      sea(),
-      sea([5, 2]),
-      sea([5, 2]),
-      sea(),
-      ground(','),
-      ground('d'),
-      sea(),
-      sea(),
+      '~~~~I,,~~~',
+      '~~~,...,,~',
+      '~~,.....,~',
+      '~~,....,~~',
+      '~~~,..,~~~',
+      '~~,.,,.,~~',
+      '~~bb~~bb~~',
+      '~~bb~~bb~~',
+      '~~,.,,.,~~',
+      '~,..T...,~',
+      '~,......,~',
+      '~~,....,~~',
+      '~~~,.,,~~~',
+      '~~~bb~,,~~',
+      '~~~bb~,,~~',
+      '~~~,.,,~~~',
+      '~~,..%.,~~',
+      '~,......,~',
+      '~,......,~',
+      '~~,,,,,,~~',
     ],
     units: [
       ...army(18, 17),
-      foe('king', 5, 0, 20),
-      foe('queen', 4, 1, 7),
-      foe('rook', 2, 0, 6),
-      foe('rook', 7, 0, 6),
-      foe('knight', 6, 1, 5),
+      // The court stands in ranks on its headland: foot soldiers nearest the planks, lords behind
+      // them, the king at the banner.
+      foe('pawn', 4, 4, 3),
+      foe('pawn', 5, 4, 3),
+      foe('pawn', 2, 3, 3),
+      foe('pawn', 7, 3, 3),
+      foe('knight', 4, 3, 5),
+      foe('knight', 6, 3, 5),
       foe('bishop', 3, 1, 4),
-      foe('pawn', 1, 0, 3),
-      foe('pawn', 1, 1, 3),
-      foe('pawn', 6, 2, 3),
-      foe('pawn', 7, 2, 3),
+      foe('bishop', 7, 1, 4),
+      foe('rook', 2, 2, 6),
+      foe('rook', 7, 2, 6),
+      foe('queen', 6, 2, 7),
+      foe('king', 5, 1, 20),
     ],
     actions: 3,
   },
@@ -711,7 +719,7 @@ export const STAGES: StageDef[] = [
  * channel stays open water, so a blow can still throw a piece in.
  */
 for (const [name, x, y] of [
-  ['THE SALT SHORE', 4, 10],
+  // THE SALT SHORE lays its own planks in its rows: it is the island-chain board.
   ['THE TWIN ISLETS', 4, 13],
   ['THE LIGHTHOUSE', 4, 4],
   ['THE BROKEN BRIDGE', 4, 4],

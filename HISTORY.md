@@ -1757,3 +1757,31 @@ board with its pools, with 0 console errors.
 
 Next: the owner's call on the gate size, on wheel and arrow-key panning, and on whether the campaign's
 other sea boards should be deck boards rather than island floors.
+
+## 2026-12-10 — pass 50: a map-building skill, and art that cannot go stale
+
+The owner's fleet report was a cache bug, not a missing ship: the deck PNG kept its name, so the
+browser and the service worker served the old two-ship board under the new 31-row layout. Every
+sprite URL now carries `?v=ASSET_V`, and `ASSET_V` is bumped with the art. `public/sw.js` went to
+`kc-v49` with it.
+
+The rest of the pass is research. `MAP_BUILDING.md` is the new skill, linked first in the AGENTS docs
+table and required by the map-review rule:
+
+- **Land and coast:** a rectangle is not land; three scales of coastline; a shore band, not a shore
+  line; islands cluster; never cut a map edge with terrain; every walkable cell is drawn walkable.
+- **Roads, props, quiet space:** roads join real places and use the 16-cell verge mask; clutter lives
+  at edges; one-cell features are punctuation; one landmark per screen; judge at gameplay zoom.
+- **Tactics:** two or three routes that differ by risk; a chokepoint is a decision, never the only
+  door; no route resolves to one cell; the objective sits behind a choke with two ways in; cover in
+  bands; every strong position has a flank; spawn by role; fog needs cover to hide in.
+- **Checklist and past mistakes:** the fleet gap fill that made water walkable, the cropped gate, the
+  rectangle salt boards, the stale-image bug.
+- Sources: Tiled terrains and layers, cr31 blob tiles, Red Blob island shaping, Slynyrd, Aran Ink,
+  Stardew layers, Fire Emblem Awakening and FE Universe, Into the Breach GDC, XCOM 2 Plot and Parcel,
+  Advance Wars, Wargroove and Wesnoth terrain tables, Level Design Book.
+
+Checked: `tsc`, build, and the live fleet board after the URL change (`deck.png?v=49` fetched), with
+the army on its deck and all three ships and both planks drawn, 0 console errors.
+
+Next: rebuild the salt boards as real islands under these rules, then the three sea campaign boards.

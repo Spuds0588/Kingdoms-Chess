@@ -152,6 +152,57 @@ def icons() -> None:
         save(icon, str(ROOT / f"public/icons/{name}"))
 
 
+IRON = (86, 88, 100, 255)
+IRON_DARK = (54, 56, 66, 255)
+IRON_LIGHT = (134, 136, 150, 255)
+IRON_BORE = (22, 22, 28, 255)
+WOOD = (166, 99, 58, 255)
+WOOD_DARK = (105, 57, 32, 255)
+WOOD_LIGHT = (208, 152, 100, 255)
+STONE = (128, 128, 132, 255)
+STONE_DARK = (86, 86, 92, 255)
+
+
+def siege() -> None:
+    """The two field guns, drawn here on the 16 px grid: a cannon and a catapult, no pack art.
+
+    A cannon points right; the renderer mirrors it for a gun that points left.
+    """
+    cannon = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    d = ImageDraw.Draw(cannon)
+    d.rectangle([2, 10, 13, 13], fill=WOOD)
+    d.line([2, 13, 13, 13], fill=WOOD_DARK)
+    d.ellipse([2, 11, 6, 15], fill=WOOD_DARK, outline=(38, 22, 12, 255))
+    d.ellipse([9, 11, 13, 15], fill=WOOD_DARK, outline=(38, 22, 12, 255))
+    d.point([4, 13], fill=WOOD_LIGHT)
+    d.point([11, 13], fill=WOOD_LIGHT)
+    d.rectangle([1, 6, 14, 9], fill=IRON)
+    d.line([1, 6, 14, 6], fill=IRON_LIGHT)
+    d.line([1, 9, 14, 9], fill=IRON_DARK)
+    d.rectangle([1, 5, 5, 10], fill=IRON)
+    d.line([1, 5, 5, 5], fill=IRON_LIGHT)
+    d.rectangle([12, 5, 14, 10], fill=IRON_LIGHT)
+    d.rectangle([13, 6, 14, 9], fill=IRON_BORE)
+    save(cannon, str(ROOT / "public/sprites/props/cannon.png"))
+
+    cat = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    d = ImageDraw.Draw(cat)
+    d.rectangle([1, 12, 14, 14], fill=WOOD)
+    d.line([1, 14, 14, 14], fill=WOOD_DARK)
+    d.line([3, 12, 7, 4], fill=WOOD_DARK, width=2)
+    d.line([12, 12, 8, 4], fill=WOOD_DARK, width=2)
+    d.line([6, 4, 9, 4], fill=WOOD_LIGHT)
+    # The arm is cocked back over the frame, with a stone in its cup.
+    d.line([7, 6, 13, 3], fill=WOOD_LIGHT)
+    d.line([7, 7, 13, 4], fill=WOOD)
+    d.rectangle([12, 1, 14, 3], fill=WOOD_DARK)
+    d.point([13, 1], fill=STONE)
+    d.point([13, 2], fill=STONE_DARK)
+    d.ellipse([2, 11, 5, 14], fill=WOOD_DARK, outline=(38, 22, 12, 255))
+    d.ellipse([10, 11, 13, 14], fill=WOOD_DARK, outline=(38, 22, 12, 255))
+    save(cat, str(ROOT / "public/sprites/props/catapult.png"))
+
+
 def credits() -> None:
     data = json.loads(MANIFEST.read_text())
     code = {".js", ".css", ".html", ".webmanifest"}
@@ -182,6 +233,8 @@ def main(argv: list[str]) -> None:
         recolor(rest[0], rest[1], rest[2])
     elif cmd == "icons":
         icons()
+    elif cmd == "siege":
+        siege()
     elif cmd == "credits":
         credits()
     else:

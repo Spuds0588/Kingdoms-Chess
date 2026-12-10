@@ -1444,3 +1444,38 @@ Checks: `tsc`, build, credits audit clean (56 assets), SIM OK, `edge-check` 0 co
 bumped to `kc-v35`.
 
 Next: the owner's call on whether stone should stay brown or move to the pack's pale marble.
+
+## 2026-12-10 — pass 41: breakable ground cover, weather, a boss and five demo boards
+
+Goal: obstacles that break, weather that changes how a piece moves, a boss, and one URL per idea so
+the owner can feel each rule on its own.
+
+Built:
+- **Breakable cover.** `wall` (3), `crate` (2) and `powder` (1) are props with health: they block a
+  square and take a blow from any piece beside them (`targetKind: 'prop'`, `chop` event). Powder goes
+  off for 2 on its eight neighbours and chains into the crates beside it. Art: the pack's fence cell
+  from `TilesetHouse`, `Items/Object/CrateEmpty` and `Items/Projectile/CrateDynamite`.
+- **Field guns.** `cannon` (`N` right, `n` left) shoots down its row, five tiles, stops at the first
+  prop or piece, and hits white for 2; `catapult` (`A`) lobs at the nearest white within four and
+  splashes 1. Both fire in `endTurn` and both can be broken. Art drawn by `python3 tools/pixelart.py
+  siege`, so it can be rebuilt.
+- **Weather.** `rain`: +1 knockback and a 30% slip on a walked road, rolled from the board seed, the
+  turn and the piece, so checks repeat. `meteor`: three squares marked, three damage when the turn
+  ends, props included, and the escape rune is never marked.
+- **Escape runs.** A stage with `escape` is won by walking the king onto the rune (`checkStatus`).
+- **A boss.** `boss: true`: two actions a turn, a 2.3-cell sprite with a red ring, and a stomp that
+  puts half its blow, at least 1, on the squares beside its target, on a strike and on a sweep.
+- **Five demo boards** in `DEMO_STAGES`, all 10x9 so the rule is on screen at once: `?level=walls`,
+  `siege`, `rain`, `meteor`, `boss`. They are not in `STAGES` and never touch a save.
+- Renderer: the fence fills its cell, a cannon mirrors for `face: -1`, the pack's 11-frame fireball
+  plays on every break, gunshot tracers, meteor marks, the rain overlay and the escape rune.
+- Credits: four new pack crops and the two drawn guns, 62 assets in the manifest, `credits` clean.
+
+Checked: `simcheck` gained nine cases (crate two blows, powder blast, cannon, catapult and its splash,
+rain knockback and a slip, meteor fall and mark, rune win, boss actions and stomp) and all pass. In the
+browser at 1024x900: a crate opened with two blows, the guns killed a pawn on their row, the marks
+moved on after the fall, the rain fell and a pawn slipped two squares, 0 console errors.
+
+Cache bumped to `kc-v36`.
+
+Next: the owner's call on damage numbers and on whether guns should hit both sides.

@@ -3,7 +3,7 @@ import { IMG, PIECE_ART, chessKey, loadAssets } from './render/assets';
 import { Renderer, type ViewState } from './render/renderer';
 import { chooseAction } from './sim/ai';
 import { RELICS } from './sim/relics';
-import { STAGES } from './sim/stages';
+import { DEMO_STAGES, STAGES, type StageDef } from './sim/stages';
 import type { MoveOption, PieceKind, Unit } from './sim/types';
 import { World, setSimDebug } from './sim/world';
 
@@ -30,6 +30,8 @@ const clearPreview = (): void => {
 let world = new World(0);
 let phase: 'title' | 'map' | 'battle' | 'relic' | 'defeat' | 'victory' | 'credits' | 'demo' = 'title';
 let stageIndex = 0;
+/** A demo board from `?level=`: it replaces the map of the next stage and never touches a save. */
+let draftStage: StageDef | null = null;
 let relics: string[] = [];
 let busy = false;
 let revealShown = false;
@@ -178,7 +180,7 @@ function setBodyMode(boring: boolean): void {
 function startStage(): void {
   stopDemo();
   renderer.setDemoFrame(false);
-  world = new World(stageIndex, relics, 11 + stageIndex * 7);
+  world = new World(stageIndex, relics, 11 + stageIndex * 7, draftStage ?? undefined);
   renderer.reset(world);
   renderer.clearFog();
   view.visualMode = world.state.mode;
@@ -196,7 +198,7 @@ function startStage(): void {
 
   // Every board opens straight into the fight. No card, no title, no announcement.
   beginBattle();
-  console.log('[KC:SIM] stage start', stageIndex + 1, STAGES[stageIndex].name, 'relics', relics.join(','));
+  console.log('[KC:SIM] stage start', stageIndex + 1, world.def.name, 'relics', relics.join(','));
 }
 
 function beginBattle(): void {
@@ -204,6 +206,16 @@ function beginBattle(): void {
   busy = false;
   showScreen(null);
   updateHud();
+  // A stage with weather says what it will do before the first move, in one line.
+  const weather = world.def.weather;
+  if (weather === 'rain') {
+    noteTurn('RAIN — THE GROUND IS SLICK', 2400);
+    return;
+  }
+  if (weather === 'meteor') {
+    noteTurn('METEOR SHOWER — REACH THE RUNE', 2600);
+    return;
+  }
   noteTurn('YOUR TURN');
 }
 
@@ -214,7 +226,7 @@ let goalPending = false;
 function turnNote(): void {
   if (goalPending) {
     goalPending = false;
-    noteTurn('KILL THEIR KING', 2600);
+    noteTurn(world.def.escape ? 'GET YOUR KING TO THE RUNE' : 'KILL THEIR KING', 2600);
     return;
   }
   noteTurn('YOUR TURN');
@@ -444,6 +456,9 @@ async function afterEvents(events: { t: string }[]): Promise<void> {
     if (settings.vibrate) navigator.vibrate?.(18);
   }
   if (events.some((e) => e.t === 'spawn')) noteTurn('REINFORCEMENTS ARRIVING', 2000);
+  if (events.some((e) => e.t === 'fall')) sfx.play('impact', 0.45);
+  if (events.some((e) => e.t === 'shot')) sfx.play('hit', 0.4);
+  if (events.some((e) => e.t === 'chop')) sfx.play('slash', 0.35);
   if (events.some((e) => e.t === 'reveal')) await runReveal();
   if (world.state.status === 'won') {
     endStage('won');
@@ -952,6 +967,9 @@ async function boot(): Promise<void> {
         phase,
         busy,
         alive: world.state.units.filter((u) => u.alive).length,
+        weather: world.def.weather ?? null,
+        incoming: world.state.incoming.map((c) => ({ x: c.x, y: c.y })),
+        escape: world.def.escape ?? null,
       }),
       units: () => world.state.units.map((u) => ({ ...u })),
       selected: () => view.selected,
@@ -1086,6 +1104,18 @@ async function boot(): Promise<void> {
     relics = (params.get('relics') ?? '').split(',').filter(Boolean);
     startStage();
     if (params.get('begin') === '1') beginBattle();
+  }
+
+  // A demo board for one new rule of the field: `?level=walls`, `siege`, `rain`, `meteor` or `boss`.
+  const level = params.get('level');
+  if (level && DEMO_STAGES[level]) {
+    draftStage = DEMO_STAGES[level];
+    stageIndex = 1;
+    relics = [];
+    startStage();
+    // A demo opens on the middle of its board, so the rule it shows is on screen at once.
+    renderer.focus(world.state.w / 2, world.state.h / 2);
+    beginBattle();
   }
 
   // Dev only: registering the cache sw against Vite's unbundled URLs serves a stale sheet.

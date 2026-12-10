@@ -125,6 +125,10 @@ export class Renderer {
   private spawns = new Map<number, number>();
   private ghosts: Ghost[] = [];
   private floats: FloatText[] = [];
+  /** A gunshot: a tracer that fades, so a shot reads as coming from the gun that fired it. */
+  private bolts: { from: Coord; to: Coord; t: number; kind: 'cannon' | 'catapult' }[] = [];
+  /** An explosion: the pack's fireball plays once where a crate or a meteor landed. */
+  private blasts: { x: number; y: number; t: number }[] = [];
   private shake = 0;
   /** The pause menu can turn the screen shake off. */
   private shakeOn = true;
@@ -431,6 +435,10 @@ export class Renderer {
     this.ghosts = this.ghosts.filter((g) => g.t < 620);
     for (const f of this.floats) f.t += dt;
     this.floats = this.floats.filter((f) => f.t < 900);
+    for (const b of this.bolts) b.t += dt;
+    this.bolts = this.bolts.filter((b) => b.t < 420);
+    for (const b of this.blasts) b.t += dt;
+    this.blasts = this.blasts.filter((b) => b.t < 520);
     this.shake = Math.max(0, this.shake - dt * 0.045);
     this.flash = Math.max(0, this.flash - dt * 0.0022);
     this.glitch = Math.max(0, this.glitch - dt * 0.0012);
@@ -472,6 +480,28 @@ export class Renderer {
         this.shake = Math.max(this.shake, 5);
         start += 240;
         end = Math.max(end, start);
+      } else if (e.t === 'chop') {
+        // A blow on ground cover: chips come off it, and the last blow goes off in a fireball.
+        this.floats.push({ text: `-${e.amount}`, x: e.at.x + 0.5, y: e.at.y + 0.3, t: 0, color: '#e8d6a8' });
+        this.shake = Math.max(this.shake, e.broke ? 9 : 4);
+        if (e.broke) this.blasts.push({ x: e.at.x, y: e.at.y, t: 0 });
+        start += 170;
+        end = Math.max(end, start);
+      } else if (e.t === 'shot') {
+        this.bolts.push({ from: e.from, to: e.to, t: 0, kind: e.kind });
+        this.shake = Math.max(this.shake, 5);
+        start += 180;
+        end = Math.max(end, start + 120);
+      } else if (e.t === 'fall') {
+        this.blasts.push({ x: e.at.x, y: e.at.y, t: 0 });
+        this.shake = Math.max(this.shake, 10);
+        this.flash = Math.max(this.flash, 0.2);
+        start += 200;
+        end = Math.max(end, start);
+      } else if (e.t === 'slip') {
+        this.floats.push({ text: 'SLIP', x: e.at.x + 0.5, y: e.at.y + 0.2, t: 0, color: '#9fd0ff' });
+        start += 150;
+        end = Math.max(end, start);
       } else if (e.t === 'reveal') {
         this.glitch = 1;
         this.shake = 12;
@@ -497,6 +527,8 @@ export class Renderer {
     this.anim.clear();
     this.ghosts = [];
     this.floats = [];
+    this.bolts = [];
+    this.blasts = [];
     this.puffs = [];
     this.spawns.clear();
     for (const u of world.state.units) this.pos.set(u.id, { x: u.x, y: u.y });
@@ -859,7 +891,7 @@ export class Renderer {
     items.sort((a, b) => a.y - b.y || (a.prop ? -1 : 1));
     for (const it of items) {
       if (it.prop !== undefined && it.x !== undefined) {
-        this.drawProp(it.prop, it.x, it.y, now, it.y < ins ? rowDy : 0);
+        this.drawProp(it.prop, it.x, it.y, now, it.y < ins ? rowDy : 0, world.tile(it.x, it.y)?.face ?? 1);
         continue;
       }
       const u = it.unit;
@@ -871,6 +903,10 @@ export class Renderer {
     this.drawThreats(world, view, fogged ? this.explored : null, now);
 
     if (view.telegraph && view.telegraph.length > 1) this.drawTelegraph(view.telegraph, now);
+    this.drawBolts();
+    this.drawBlasts();
+    if (world.state.incoming.length) this.drawIncoming(world, now);
+    if (world.def.weather === 'rain') this.drawRain(now);
     this.drawFloats();
 
     for (const g of this.ghosts) {
@@ -1018,6 +1054,93 @@ export class Renderer {
     this.drawSprite('markSkull', cx, cy, s, alpha);
   }
 
+  /** The tracer of a gunshot: a cannon fires flat, a catapult lobs in an arc. */
+  private drawBolts(): void {
+    const ctx = this.ctx;
+    for (const b of this.bolts) {
+      const a = 1 - b.t / 420;
+      const x0 = this.sx(b.from.x + 0.5);
+      const y0 = this.sy(b.from.y + 0.5);
+      const x1 = this.sx(b.to.x + 0.5);
+      const y1 = this.sy(b.to.y + 0.5);
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, a);
+      ctx.strokeStyle = b.kind === 'cannon' ? '#ffe2a0' : '#e8c489';
+      ctx.lineWidth = Math.max(2, this.cell * 0.07);
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      if (b.kind === 'cannon') {
+        ctx.lineTo(x1, y1);
+      } else {
+        // An arc, high in the middle, so a stone that was thrown reads differently from a shot.
+        ctx.quadraticCurveTo((x0 + x1) / 2, Math.min(y0, y1) - this.cell * 1.6, x1, y1);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  /** A fireball from the pack's own sheet: eleven 32 px frames, played once over the square. */
+  private drawBlasts(): void {
+    const ctx = this.ctx;
+    const img = IMG.explosion;
+    for (const b of this.blasts) {
+      if (!img) continue;
+      const frame = Math.min(10, Math.floor(b.t / 46));
+      const a = 1 - Math.max(0, b.t - 420) / 100;
+      const size = this.cell * 1.6;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, a));
+      ctx.drawImage(img, frame * 32, 0, 32, 32, this.sx(b.x + 0.5) - size / 2, this.sy(b.y + 0.6) - size * 0.7, size, size);
+      ctx.restore();
+    }
+  }
+
+  /** Squares a meteor shower has marked: they take the hit when this turn ends. */
+  private drawIncoming(world: World, now: number): void {
+    const ctx = this.ctx;
+    const c = this.cell;
+    const pulse = 0.5 + Math.abs(Math.sin(now * 0.006)) * 0.4;
+    for (const p of world.state.incoming) {
+      const px = this.sx(p.x);
+      const py = this.sy(p.y);
+      ctx.save();
+      ctx.strokeStyle = `rgba(232,86,60,${pulse})`;
+      ctx.lineWidth = Math.max(2, c * 0.07);
+      ctx.strokeRect(px + 2, py + 2, c - 4, c - 4);
+      ctx.beginPath();
+      ctx.moveTo(px + c * 0.22, py + c * 0.22);
+      ctx.lineTo(px + c * 0.78, py + c * 0.78);
+      ctx.moveTo(px + c * 0.78, py + c * 0.22);
+      ctx.lineTo(px + c * 0.22, py + c * 0.78);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  /** Rain: a cold wash over the field and streaks that fall at a walking pace. */
+  private drawRain(now: number): void {
+    const ctx = this.ctx;
+    const top = this.oy;
+    const bottom = this.boardBottomY;
+    if (bottom <= top) return;
+    ctx.save();
+    ctx.fillStyle = 'rgba(30,52,78,0.16)';
+    ctx.fillRect(0, top, this.w, bottom - top);
+    ctx.strokeStyle = 'rgba(196,220,244,0.4)';
+    ctx.lineWidth = Math.max(1, this.cell * 0.02);
+    const span = bottom - top;
+    for (let i = 0; i < 110; i++) {
+      const x = ((i * 137) % this.w) + 20;
+      const y = top + ((i * 71 + now * 1.1) % span);
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x - this.cell * 0.1, y + this.cell * 0.42);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   private drawTile(world: World, x: number, y: number, dy: number, now: number): void {
     const ctx = this.ctx;
     const t = world.tile(x, y);
@@ -1067,6 +1190,25 @@ export class Renderer {
       const fx = (s % 2) * 16;
       ctx.drawImage(IMG.spikes, fx, 0, 16, 16, px, py, c, c);
     }
+    // The escape rune: a gold ring and an arrow up, so the way out shows through the weather.
+    const esc = world.def.escape;
+    if (esc && esc.x === x && esc.y === y) {
+      const pulse = 0.55 + Math.sin(now * 0.005) * 0.25;
+      ctx.save();
+      ctx.strokeStyle = `rgba(242,214,138,${pulse})`;
+      ctx.lineWidth = Math.max(1, c * 0.06);
+      ctx.beginPath();
+      ctx.arc(px + c / 2, py + c / 2, c * 0.33, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(px + c * 0.5, py + c * 0.68);
+      ctx.lineTo(px + c * 0.5, py + c * 0.34);
+      ctx.moveTo(px + c * 0.37, py + c * 0.46);
+      ctx.lineTo(px + c * 0.5, py + c * 0.34);
+      ctx.lineTo(px + c * 0.63, py + c * 0.46);
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 
   /** Cyberspace: a cold plate under a neon grid that pulses at a walking pace. */
@@ -1097,7 +1239,7 @@ export class Renderer {
     ctx.drawImage(img, col * 16, row * 16, 16, 16, px, py, this.cell, this.cell);
   }
 
-  private drawProp(prop: PieceKind | string, x: number, y: number, now: number, dy = 0): void {
+  private drawProp(prop: PieceKind | string, x: number, y: number, now: number, dy = 0, face = 1): void {
     const ctx = this.ctx;
     const cx = this.sx(x + 0.5);
     const baseY = this.sy(y + 1) + dy;
@@ -1109,11 +1251,23 @@ export class Renderer {
       return;
     }
     const art = PROP_ART[prop as keyof typeof PROP_ART];
-    if (!art || !IMG.nature) return;
-    // The tree art is 48x48, drawn two cells square so its roots sit on the tile.
-    const w = this.cell * (prop === 'tree' ? 2 : 0.95);
+    if (!art) return;
+    const img = IMG[art.img];
+    if (!img) return;
+    // The tree art is 48x48, drawn two cells square so its roots sit on the tile. A wall fills its
+    // square edge to edge, because a gap in a wall would read as a way through.
+    const w = this.cell * (prop === 'tree' ? 2 : prop === 'wall' ? 1 : 0.95);
     const h = w * (art.h / art.w);
-    ctx.drawImage(IMG.nature, art.x, art.y, art.w, art.h, cx - w / 2, baseY - h, w, h);
+    // A gun that points left is the same sprite turned round.
+    if ((prop === 'cannon' || prop === 'catapult') && face < 0) {
+      ctx.save();
+      ctx.translate(cx, 0);
+      ctx.scale(-1, 1);
+      ctx.drawImage(img, art.x, art.y, art.w, art.h, -w / 2, baseY - h, w, h);
+      ctx.restore();
+      return;
+    }
+    ctx.drawImage(img, art.x, art.y, art.w, art.h, cx - w / 2, baseY - h, w, h);
   }
 
   /** Thin boxes and a dotted trail: the move, the road it takes and the square it hits. */
@@ -1308,7 +1462,17 @@ export class Renderer {
     const hop = a && u.kind === 'knight' ? Math.sin((a.t / a.dur) * Math.PI) * this.cell * 0.5 : 0;
     const foot = this.sy(p.y + 1) - this.cell * 0.06 + dy + rise - hop;
     const bob = a ? 0 : Math.sin(now * 0.004 + u.id * 1.7) * this.cell * 0.014;
-    const size = this.cell * 1.05;
+    // A boss stands three times the size of a piece, so the size alone says what is coming.
+    const size = this.cell * (u.boss ? 2.3 : 1.05);
+    if (u.boss) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(214,74,60,0.55)';
+      ctx.lineWidth = Math.max(2, this.cell * 0.05);
+      ctx.beginPath();
+      ctx.ellipse(cx, foot - this.cell * 0.06, this.cell * 0.72, this.cell * 0.3, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
     ctx.globalAlpha = sp === undefined ? 1 : Math.min(1, 0.2 + sp / 160);
 
     // Every fighter on every board is still a chess piece. Only the colour of the court changes.

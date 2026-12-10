@@ -1,4 +1,4 @@
-import type { FloorName, PieceKind, Side } from './types';
+import type { FloorName, PieceKind, Side, Weather } from './types';
 
 export interface StageUnit {
   kind: PieceKind;
@@ -6,6 +6,8 @@ export interface StageUnit {
   x: number;
   y: number;
   hp?: number;
+  /** A court boss: three times the size, two actions a turn, and its blow lands on neighbours. */
+  boss?: boolean;
 }
 
 export interface StageDef {
@@ -31,6 +33,10 @@ export interface StageDef {
   kingdom?: { name: string; color: string };
   /** The rogue court hacks the grid: its foot soldiers strike two tiles away, not one. */
   glitch?: boolean;
+  /** Weather: rain slips the footing, a meteor shower falls on marked squares every turn. */
+  weather?: Weather;
+  /** A run that is won by reaching a square, not by taking a king. */
+  escape?: { x: number; y: number };
 }
 
 /** Your army, on the two rows a stage leaves open at its near end. */
@@ -685,7 +691,184 @@ export const STAGES: StageDef[] = [
   },
 ];
 
-export const terrainFor = (c: string): { terrain: 'grass' | 'stone' | 'dirt' | 'water'; hazard: 'spikes' | null; prop: 'tree' | 'rock' | 'bush' | 'pillar' | 'banner' | null } => {
+/**
+ * Breakable ground cover and the two field guns. A wall is three blows, a crate two, a powder crate
+ * one, and a gun three. `N` points its barrel right, `n` left.
+ */
+const BUILD: Record<string, { prop: 'wall' | 'crate' | 'powder' | 'cannon' | 'catapult'; hp: number; face?: number }> = {
+  W: { prop: 'wall', hp: 3 },
+  C: { prop: 'crate', hp: 2 },
+  P: { prop: 'powder', hp: 1 },
+  N: { prop: 'cannon', hp: 3, face: 1 },
+  n: { prop: 'cannon', hp: 3, face: -1 },
+  A: { prop: 'catapult', hp: 3 },
+};
+
+/**
+ * Demo boards. Each one shows a single new rule on its own, so the field can be felt without the
+ * campaign around it: `?level=walls`, `siege`, `rain`, `meteor` or `boss`. They are not in STAGES and
+ * never touch a save.
+ */
+export const DEMO_STAGES: Record<string, StageDef> = {
+  // A wall line across the board with one crate in it, and powder beside the crate: break through,
+  // or shoot the powder and let the blast open the line for you.
+  walls: {
+    name: 'DEMO: THE BREACH',
+    mode: 'kingdoms',
+    w: 10,
+    h: 9,
+    actions: 2,
+    floor: 'meadow',
+    sky: '#101a16',
+    ground: '#2d4a2a',
+    rows: [
+      '..C....C..',
+      '..........',
+      '..........',
+      'WWWWCWWWWW',
+      '...P.P....',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+    ],
+    units: [
+      ...army(7, 6),
+      { kind: 'king', side: 'black', x: 3, y: 1, hp: 14 },
+      { kind: 'rook', side: 'black', x: 0, y: 2, hp: 6 },
+      { kind: 'knight', side: 'black', x: 6, y: 2, hp: 5 },
+      { kind: 'pawn', side: 'black', x: 3, y: 2, hp: 3 },
+      { kind: 'pawn', side: 'black', x: 5, y: 2, hp: 3 },
+    ],
+  },
+  // Two guns on one row and a catapult behind them: cross the row and you are shot, so break the
+  // guns, or walk the crates for cover.
+  siege: {
+    name: 'DEMO: THE GUN DECK',
+    mode: 'kingdoms',
+    w: 10,
+    h: 9,
+    actions: 2,
+    floor: 'ship',
+    sky: '#0c1418',
+    ground: '#2a3b44',
+    kingdom: { name: 'THE IRON COURT', color: '#8a4a3c' },
+    rows: [
+      '...K......',
+      '.p.p.p....',
+      '..A.......',
+      '..........',
+      'N........n',
+      '..........',
+      '...C..C...',
+      '..........',
+      '..........',
+    ],
+    units: [
+      ...army(7, 6),
+      { kind: 'king', side: 'black', x: 3, y: 0, hp: 14 },
+      { kind: 'pawn', side: 'black', x: 1, y: 2, hp: 3 },
+      { kind: 'pawn', side: 'black', x: 3, y: 2, hp: 3 },
+      { kind: 'pawn', side: 'black', x: 5, y: 2, hp: 3 },
+      { kind: 'bishop', side: 'black', x: 7, y: 2, hp: 4 },
+    ],
+  },
+  // Rain: every step can slip, and every push goes one square further.
+  rain: {
+    name: 'DEMO: THE SLICK FIELD',
+    mode: 'kingdoms',
+    w: 10,
+    h: 9,
+    actions: 2,
+    floor: 'meadow',
+    sky: '#0b1114',
+    ground: '#2d4a2a',
+    weather: 'rain',
+    rows: [
+      '..........',
+      '..#....#..',
+      '..........',
+      '....%.....',
+      '..........',
+      '..#....#..',
+      '..........',
+      '.....%....',
+      '..........',
+    ],
+    units: [
+      ...army(7, 6),
+      { kind: 'king', side: 'black', x: 4, y: 1, hp: 14 },
+      { kind: 'queen', side: 'black', x: 6, y: 1, hp: 7 },
+      { kind: 'rook', side: 'black', x: 2, y: 1, hp: 6 },
+      { kind: 'pawn', side: 'black', x: 3, y: 2, hp: 3 },
+      { kind: 'pawn', side: 'black', x: 5, y: 2, hp: 3 },
+      { kind: 'knight', side: 'black', x: 7, y: 2, hp: 5 },
+    ],
+  },
+  // Meteors: no court to fight. Break out of the near ground and get the king to the rune at the far
+  // end before the sky takes the board apart.
+  meteor: {
+    name: 'DEMO: THE FALLING SKY',
+    mode: 'kingdoms',
+    w: 10,
+    h: 9,
+    actions: 2,
+    floor: 'trampled',
+    sky: '#160f10',
+    ground: '#3a2f2a',
+    fog: false,
+    weather: 'meteor',
+    escape: { x: 5, y: 0 },
+    rows: [
+      '.....E....',
+      '..........',
+      'WWWW.WWWWW',
+      '..........',
+      '..C..C....',
+      '..........',
+      '....WW....',
+      '..........',
+      '..........',
+    ],
+    units: [...army(7, 6)],
+  },
+  // A court boss: a black rook three times the size of a piece, two blows a turn, and every blow
+  // lands on the squares beside its target too.
+  boss: {
+    name: 'DEMO: THE GREAT ROOK',
+    mode: 'kingdoms',
+    w: 10,
+    h: 9,
+    actions: 2,
+    floor: 'throne',
+    sky: '#120f0c',
+    ground: '#4a3f33',
+    kingdom: { name: 'THE STONE COURT', color: '#6b5a44' },
+    rows: [
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+    ],
+    units: [
+      ...army(7, 6),
+      { kind: 'rook', side: 'black', x: 4, y: 1, hp: 30, boss: true },
+      { kind: 'pawn', side: 'black', x: 2, y: 3, hp: 3 },
+      { kind: 'pawn', side: 'black', x: 7, y: 3, hp: 3 },
+      { kind: 'bishop', side: 'black', x: 1, y: 1, hp: 4 },
+      { kind: 'bishop', side: 'black', x: 8, y: 1, hp: 4 },
+    ],
+  },
+};
+
+export const terrainFor = (c: string): { terrain: 'grass' | 'stone' | 'dirt' | 'water'; hazard: 'spikes' | null; prop: 'tree' | 'rock' | 'bush' | 'pillar' | 'banner' | 'wall' | 'crate' | 'powder' | 'cannon' | 'catapult' | null; hp?: number; face?: number } => {
+  const build = BUILD[c];
+  if (build) return { terrain: c === 'W' || c === 'C' || c === 'P' ? 'dirt' : 'stone', hazard: null, prop: build.prop, hp: build.hp, face: build.face };
   switch (c) {
     case ',':
       return { terrain: 'stone', hazard: null, prop: null };

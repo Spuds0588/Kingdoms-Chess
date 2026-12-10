@@ -10,6 +10,19 @@ board 2 on plays itself. Add `?demo=1` to any URL, or iframe it, to show the gam
 A turn-based tactics roguelike that begins as a familiar chess program and escalates, stage by stage,
 into a terrain-warping, rule-breaking army skirmish.
 
+## Try one rule at a time
+
+Five small boards, one new rule each. They are not in the campaign and they never touch a save:
+
+| Board | What it shows | Link |
+| --- | --- | --- |
+| The Breach | walls, crates and powder crates that break, and a fence you have to go through | [walls](https://spuds0588.github.io/Kingdoms-Chess/?level=walls) |
+| The Gun Deck | a cannon at each side of the deck and a catapult behind them | [siege](https://spuds0588.github.io/Kingdoms-Chess/?level=siege) |
+| The Slick Field | rain: a walk can slip, and every push carries one square further | [rain](https://spuds0588.github.io/Kingdoms-Chess/?level=rain) |
+| The Falling Sky | a meteor shower and a rune to reach with the king | [meteor](https://spuds0588.github.io/Kingdoms-Chess/?level=meteor) |
+| The Great Rook | a boss three times the size, two blows a turn, and a stomp | [boss](https://spuds0588.github.io/Kingdoms-Chess/?level=boss) |
+
+
 ## Run it
 
 ```bash

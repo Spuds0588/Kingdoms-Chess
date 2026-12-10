@@ -425,3 +425,13 @@
 - [x] Rock, bush and pillar crops now show a stone, a shrub and a tall rock
 - [x] Ship deck is two clean board cells, so no grass splodge or field mark shows
 - [x] `AGENTS.md` names the rule and the check, so the next pass does not repeat the mistake
+
+## Owner pass 23: breakable cover, weather, a boss, demo boards (done 2026-12-10)
+
+- [x] Walls, crates and powder crates that block and take blows, with a fireball on the last one
+- [x] Cannons and a catapult that fire once a round and can be broken
+- [x] Rain that slips a walk and pushes one square further
+- [x] Meteor shower with a marked sky and an escape rune to reach
+- [x] A boss rook: twice the actions, three times the size, and a stomp
+- [x] Five demo boards behind `?level=`, one rule each, 10x9 so it fits one screen
+- [x] `simcheck` covers every new rule; credits and the cache are up to date

@@ -4,7 +4,7 @@
  */
 import { chooseAction } from '../src/sim/ai';
 import { PIECES } from '../src/sim/pieces';
-import { STAGES } from '../src/sim/stages';
+import { DEMO_STAGES, STAGES } from '../src/sim/stages';
 import { World } from '../src/sim/world';
 
 let failed = 0;
@@ -981,6 +981,139 @@ for (const [i, def] of STAGES.entries()) {
     if (seen.size < land.length - 1) gates.push(`${t.x},${t.y}`);
   }
   check(`stage ${i + 1} has no one-tile gate`, gates.length === 0, gates.slice(0, 4).join(' '));
+}
+
+// 9. Breakable ground cover: walls, crates and powder.
+
+{
+  const w = new World(1, [], 5, DEMO_STAGES.walls);
+  const pawn = w.state.units.find((u) => u.kind === 'pawn' && u.side === 'white')!;
+  pawn.x = 4;
+  pawn.y = 4;
+  w.state.actions = 9;
+  const crate = w.tile(4, 3)!;
+  const first = w.applyAction({ type: 'move', unitId: pawn.id, to: { x: 4, y: 3 } });
+  check('a blow lands on a crate', first.ok && first.events.some((e) => e.t === 'chop'));
+  check('a crate holds one blow', crate.prop === 'crate' && crate.hp === 1);
+  const second = w.applyAction({ type: 'move', unitId: pawn.id, to: { x: 4, y: 3 } });
+  check('a crate breaks on the second blow', second.events.some((e) => e.t === 'chop' && e.broke) && crate.prop === null);
+  check('a broken crate leaves open ground', w.isWalkable(4, 3));
+  check('a wall blocks a walk', !w.isWalkable(0, 3));
+}
+
+{
+  const w = new World(1, [], 5, DEMO_STAGES.walls);
+  const pawn = w.state.units.find((u) => u.kind === 'pawn' && u.side === 'white')!;
+  pawn.x = 2;
+  pawn.y = 4;
+  const foe = w.state.units.find((u) => u.kind === 'pawn' && u.side === 'black')!;
+  foe.x = 3;
+  foe.y = 5;
+  w.state.actions = 9;
+  const res = w.applyAction({ type: 'move', unitId: pawn.id, to: { x: 3, y: 4 } });
+  check('powder goes off when it breaks', res.events.some((e) => e.t === 'chop' && e.broke));
+  check('powder hits its neighbours', pawn.hp < pawn.maxHp, `pawn ${pawn.hp}/${pawn.maxHp}`);
+}
+
+// 10. The field guns fire at the end of a turn and cover their own deck.
+{
+  const w = new World(1, [], 5, DEMO_STAGES.siege);
+  const pawn = w.state.units.find((u) => u.kind === 'pawn' && u.side === 'white')!;
+  pawn.x = 3;
+  pawn.y = 5;
+  const before = pawn.hp;
+  w.endTurn([]);
+  check('a cannon shoots down its row', pawn.hp === before - 2, `pawn ${pawn.hp}`);
+}
+
+{
+  const w = new World(1, [], 5, DEMO_STAGES.siege);
+  const pawn = w.state.units.find((u) => u.kind === 'pawn' && u.side === 'white')!;
+  pawn.x = 3;
+  pawn.y = 4;
+  const mate = w.state.units.filter((u) => u.kind === 'pawn' && u.side === 'white')[1];
+  mate.x = 2;
+  mate.y = 5;
+  const before = pawn.hp;
+  const mateHp = mate.hp;
+  w.endTurn([]);
+  check('a catapult lobs at the nearest piece', pawn.hp === before - 2, `pawn ${pawn.hp}`);
+  check('a catapult splashes a neighbour', mate.hp === mateHp - 1, `mate ${mate.hp}`);
+}
+
+// 11. Rain: a push carries one square further, and a walk can slip.
+{
+  const w = new World(1, [], 5, DEMO_STAGES.rain);
+  // A king shoves one square on dry ground, so a shower is two: the wet road takes it further.
+  const king = w.king('white')!;
+  king.x = 4;
+  king.y = 5;
+  const foe = w.state.units.find((u) => u.kind === 'pawn' && u.side === 'black')!;
+  foe.x = 4;
+  foe.y = 4;
+  foe.hp = 99;
+  check('rain pushes a survivor one square further', w.projectPush(king.id, { x: 4, y: 4 }).length === 2);
+}
+
+{
+  let slipped = false;
+  for (let seed = 1; seed <= 60 && !slipped; seed++) {
+    const w = new World(1, [], seed, DEMO_STAGES.rain);
+    const pawn = w.state.units.find((u) => u.kind === 'pawn' && u.side === 'white')!;
+    pawn.x = 4;
+    pawn.y = 6;
+    w.state.actions = 9;
+    w.applyAction({ type: 'move', unitId: pawn.id, to: { x: 4, y: 5 } });
+    if (pawn.y === 4) {
+      slipped = true;
+      check('a slip carries the piece one more square', true);
+    }
+  }
+  check('rain slips a walk somewhere in sixty boards', slipped);
+}
+
+// 12. Meteors: marked squares take the fall, and the rune wins the run.
+{
+  const w = new World(1, [], 5, DEMO_STAGES.meteor);
+  check('the sky is marked on the first turn', w.state.incoming.length === 3);
+  const spot = w.state.incoming[0];
+  const pawn = w.state.units.find((u) => u.kind === 'pawn' && u.side === 'white')!;
+  pawn.x = spot.x;
+  pawn.y = spot.y;
+  pawn.hp = 9;
+  w.endTurn([]);
+  check('a marked square takes the fall', pawn.hp === 6, `pawn ${pawn.hp}`);
+  check('the next fall is marked', w.state.incoming.length === 3);
+
+  const run = new World(1, [], 5, DEMO_STAGES.meteor);
+  const king = run.king('white')!;
+  king.x = 5;
+  king.y = 1;
+  const res = run.applyAction({ type: 'move', unitId: king.id, to: { x: 5, y: 0 } });
+  check('the rune wins the run', res.ok && run.state.status === 'won', run.state.status);
+}
+
+// 13. A boss: twice the actions, and its blow lands on the squares beside its target.
+{
+  const w = new World(1, [], 5, DEMO_STAGES.boss);
+  const boss = w.state.units.find((u) => u.boss)!;
+  check('a court boss stands on the board', !!boss);
+  check('a boss acts twice a turn', !!boss && w.actionsLeft(boss.id) === 2);
+  boss.x = 4;
+  boss.y = 2;
+  const pawns = w.state.units.filter((u) => u.kind === 'pawn' && u.side === 'white');
+  pawns[0].x = 4;
+  pawns[0].y = 3;
+  pawns[1].x = 3;
+  pawns[1].y = 3;
+  pawns[2].x = 5;
+  pawns[2].y = 3;
+  for (const p of pawns) p.hp = 9;
+  w.state.turn = 'black';
+  w.state.actions = 9;
+  w.state.lordUsed = {};
+  const res = w.applyAction({ type: 'move', unitId: boss!.id, to: { x: 4, y: 3 } });
+  check('a boss blow lands on the neighbours', res.ok && pawns[1].hp < 9 && pawns[2].hp < 9, `${pawns[1].hp} ${pawns[2].hp}`);
 }
 
 console.log(failed === 0 ? '\nSIM OK' : `\n${failed} FAILED`);

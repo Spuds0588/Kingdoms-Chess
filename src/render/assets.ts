@@ -17,6 +17,12 @@ const FILES = {
   water: 'sprites/tiles/water.png',
   flagRed: 'sprites/props/flag-red.png',
   flagBlack: 'sprites/props/flag-black.png',
+  fence: 'sprites/props/fence.png',
+  crate: 'sprites/props/crate.png',
+  powder: 'sprites/props/powder.png',
+  cannon: 'sprites/props/cannon.png',
+  catapult: 'sprites/props/catapult.png',
+  explosion: 'sprites/fx/explosion.png',
   markSkull: 'sprites/marks/skull.png',
   markHit: 'sprites/marks/hit.png',
   markWarn: 'sprites/marks/warn.png',
@@ -141,13 +147,25 @@ export const FLOOR_ART: Record<Exclude<FloorName, 'grid'>, FloorSet> = {
   },
 };
 
-/** Prop crops, all 16 px grid source rects from TilesetNature (PNG coordinates). */
-export const PROP_ART: Record<PropKind, { x: number; y: number; w: number; h: number } | null> = {
-  tree: { x: 48, y: 288, w: 48, h: 48 },
-  // A loose grey stone, a green shrub and a tall mossy rock: each crop is the sprite it claims to be.
-  rock: { x: 240, y: 272, w: 16, h: 16 },
-  bush: { x: 16, y: 128, w: 16, h: 16 },
-  pillar: { x: 336, y: 224, w: 48, h: 48 },
-  rubble: { x: 240, y: 288, w: 16, h: 16 },
-  banner: { x: 0, y: 0, w: 16, h: 16 },
+/** A prop crop: the sheet it comes from and the box inside it, in PNG pixels. */
+export type PropArt = { img: AssetKey; x: number; y: number; w: number; h: number };
+
+/**
+ * Ground cover and the field guns. The scenery is cut from TilesetNature; the breakable cover comes
+ * from the pack's own object sprites, and the two guns are drawn by `pixelart.py siege`.
+ */
+export const PROP_ART: Record<PropKind, PropArt | null> = {
+  tree: { img: 'nature', x: 48, y: 288, w: 48, h: 48 },
+  // A cluster of loose stones and a round green shrub, both one cell on the pack's sheet. A crop from
+  // the inside of a bigger boulder fills its square with flat grey, so the props never use one.
+  rock: { img: 'nature', x: 176, y: 192, w: 16, h: 16 },
+  bush: { img: 'nature', x: 0, y: 160, w: 16, h: 16 },
+  pillar: { img: 'nature', x: 336, y: 224, w: 48, h: 48 },
+  rubble: { img: 'nature', x: 240, y: 288, w: 16, h: 16 },
+  banner: { img: 'nature', x: 0, y: 0, w: 16, h: 16 },
+  wall: { img: 'fence', x: 0, y: 0, w: 16, h: 16 },
+  crate: { img: 'crate', x: 0, y: 0, w: 16, h: 16 },
+  powder: { img: 'powder', x: 0, y: 0, w: 16, h: 16 },
+  cannon: { img: 'cannon', x: 0, y: 0, w: 16, h: 16 },
+  catapult: { img: 'catapult', x: 0, y: 0, w: 16, h: 16 },
 };

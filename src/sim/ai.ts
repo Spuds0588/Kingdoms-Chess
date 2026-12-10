@@ -48,6 +48,15 @@ export function chooseAction(world: World): ActionIntent | null {
     // Closing distance is scored as progress, not as an absolute penalty, or the AI shuffles.
     const before = st.mode === 'kingdoms' ? Math.hypot(u.x - king.x, u.y - king.y) : Math.hypot(u.x - st.w / 2, u.y - 3.5);
     for (const o of world.queryMoves(u.id)) {
+      // Ground cover is worth a swing when nothing better is in reach, but never more than a piece.
+      if (o.targetKind === 'prop') {
+        const score = 10 + rand() * 8;
+        if (score > bestScore) {
+          bestScore = score;
+          best = { type: 'move', unitId: u.id, to: o.to };
+        }
+        continue;
+      }
       const target = o.targetKind === 'enemy' ? world.occupied(o.to.x, o.to.y) : undefined;
       let score = rand();
       if (target) {

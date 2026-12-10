@@ -76,6 +76,32 @@ This is a low-memory development machine. Every task leaves the machine idle:
   loose grey stone, `bush` the green shrub, `pillar` the tall mossy rock, `tree` the 48x48 canopy.
   Check every crop at 6x before you name it: `python3 tools/pixelart.py grid <sheet> --zoom 4 --out
   /tmp/grid.png`, then look at that image.
+- **Ground cover breaks; it never opens on a step.** A wall (3 health), a crate (2) and a powder crate
+  (1) block their square (`isWalkable` false) and take blows from the eight squares around them
+  (`isBreakable`, `targetKind: 'prop'`). A powder crate that breaks hits its eight neighbours for two
+  and can chain into the crates beside it. The last blow opens the square and plays the pack's own
+  fireball. Map marks: `W` wall, `C` crate, `P` powder.
+- **The guns fire once a round.** `N` is a cannon that points right and `n` one that points left; `A`
+  is a catapult. They fire in `endTurn`, after the turn has changed, so the player sees the shot land
+  on the turn they just ended. A cannon shoots down its own row up to five tiles and stops at the
+  first prop or piece; it hits white pieces for two, because the guns cover their own deck. A catapult
+  lobs at the nearest white piece within four and splashes one onto its neighbours. A gun is a prop
+  with health, so it can be broken like a wall.
+- **Weather is stage data, never a random seed.** `weather: 'rain'` adds one square to every knockback
+  (`knockOf`) and slips one walk in three: `slip` rolls on the board seed, the turn and the piece id,
+  so a check can repeat it, and the piece carries one square further the way it was going.
+  `weather: 'meteor'` marks three squares at the start and after every fall; a marked square takes
+  three at the end of a turn, and a prop on it takes three too. The escape rune is never marked.
+- **A run can be won at a square.** A stage with `escape: {x, y}` is won when the white king stands on
+  that tile (`checkStatus`), not by taking a king, and lost only when the king falls. `E` in a map row
+  is the rune: the renderer draws the gold ring, no prop is needed.
+- **A boss is three times the size and swings wide.** `boss: true` on a stage unit gives it two actions
+  a turn, a 2.3-cell sprite with a red ring at its foot, and a stomp: every blow, struck or swept,
+  lands half its damage (at least 1) on the squares beside the target.
+- **Demo boards live in `DEMO_STAGES`, not `STAGES`.** `?level=walls`, `siege`, `rain`, `meteor` or
+  `boss` starts one on field rules with the camera on the middle of the board, and never touches a
+  save. A demo board must fit one screen: keep it 10 wide and 9 tall, put the new rule in view from
+  the first frame, and keep the army on rows 6 and 7.
 - **The field stays zoomed in.** One tile is about 80 CSS px on a desktop and 64 on a phone. The player
   drags to look around and pinches with two fingers to zoom (28-160 px per tile); the camera never zooms
   out to fit the whole board on its own. The camera may pull a far edge two tiles inside the screen, so

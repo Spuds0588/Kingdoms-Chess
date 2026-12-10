@@ -8,7 +8,7 @@ const BASE = import.meta.env.BASE_URL;
  * minute max-age, so a redrawn deck or castle can stay old for a whole session. A new `?v=` is a new
  * URL, so the new pixels are always fetched. `public/sw.js` carries the same number for the shell.
  */
-const ASSET_V = '49';
+const ASSET_V = '50';
 
 const FILES = {
   board: 'sprites/chess/board.png',
@@ -23,6 +23,7 @@ const FILES = {
   spikes: 'sprites/tiles/spikes.png',
   floorCarpet: 'sprites/tiles/floor-carpet.png',
   water: 'sprites/tiles/water.png',
+  beach: 'sprites/tiles/beach.png',
   flagRed: 'sprites/props/flag-red.png',
   flagBlack: 'sprites/props/flag-black.png',
   deck: 'sprites/tiles/deck.png',
@@ -149,6 +150,8 @@ export type FloorSet = {
   grass: [number, number][];
   dirt: [number, number][];
   stone: [number, number][];
+  /** Beach sand, for the ring of land that meets the sea. */
+  sand?: [number, number][];
   /** A floor with grass beside its track turns its road; a solid floor has no track at all. */
   road?: boolean;
 };
@@ -190,6 +193,10 @@ export const FLOOR_ART: Record<Exclude<FloorName, 'grid'>, FloorSet> = {
     grass: [[1, 12], [2, 12], [3, 12], [4, 12], [0, 12]],
     dirt: SOIL,
     stone: STONE,
+    // Beach sand from the coast pack: five plain cells in the middle of its sand field, so the shore
+    // band tiles without a shellfish or a footprint repeating every other cell. `pixelart.py beach`
+    // lifts the pack's one dark sand tone to a pale beach.
+    sand: [[7, 5], [5, 5], [2, 5], [6, 4], [7, 4]],
     road: true,
   },
   // The iron fleet: a deck of ridged brown boards with peg holes. Both ground lists name the same two

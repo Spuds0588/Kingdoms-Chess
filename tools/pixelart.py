@@ -369,6 +369,25 @@ def puddles() -> None:
     save(strip, str(ROOT / "public/sprites/fx/puddle.png"))
 
 
+def beach() -> None:
+    """The coast pack's sand, lifted to a pale beach tone.
+
+    The set ships one sand tone only, and it is a dark brown that reads as wet earth beside this
+    game's bright sea. Every cell of the sheet is brightened by the same curve, so the band still
+    tiles seamlessly and no cell stands out. The source sheet lives in tools/, not in public/, so it
+    is not shipped.
+    """
+    im = Image.open(ROOT / "tools/beach-src.png").convert("RGBA")
+    px = im.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b, a = px[x, y]
+            if a == 0:
+                continue
+            px[x, y] = (min(255, int(r * 1.55 + 34)), min(255, int(g * 1.5 + 30)), min(255, int(b * 1.45 + 26)), a)
+    save(im, str(ROOT / "public/sprites/tiles/beach.png"))
+
+
 def credits() -> None:
     data = json.loads(MANIFEST.read_text())
     code = {".js", ".css", ".html", ".webmanifest"}
@@ -405,6 +424,8 @@ def main(argv: list[str]) -> None:
         gate()
     elif cmd == "puddles":
         puddles()
+    elif cmd == "beach":
+        beach()
     elif cmd == "credits":
         credits()
     else:

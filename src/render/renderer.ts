@@ -936,6 +936,9 @@ export class Renderer {
     if (world.def.floor !== 'grid' && world.def.floor !== 'deck') {
       for (let y = ins; y < h; y++) for (let x = 0; x < w; x++) this.drawPuddle(world, x, y, 0);
       if (ins > 0) for (let y = 0; y < ins; y++) for (let x = 0; x < w; x++) this.drawPuddle(world, x, y, rowDy);
+      // The coast goes on in its own pass, after every cell of the sea is down: a shallow band and
+      // its foam sit on the water side of each land edge, so they never fight with a neighbour.
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) this.drawShore(world, x, y);
     }
 
     // Path breadcrumbs.
@@ -1334,6 +1337,12 @@ export class Renderer {
       return;
     }
     const set = FLOOR_ART[floor];
+    // Beach: the coast pack's sand, laid on the ring of land that meets the sea.
+    if (t.terrain === 'sand' && set.sand && IMG.beach) {
+      const [fc, fr] = set.sand[s % set.sand.length];
+      ctx.drawImage(IMG.beach, fc * 16, fr * 16, 16, 16, px, py, c, c);
+      return;
+    }
     // Sea: SciGho's Water+ open water, one seamless cell, so the sea moves as one tide.
     if (t.terrain === 'water') {
       this.drawSea(px, py, now, world);
@@ -1375,6 +1384,57 @@ export class Renderer {
       const ww = (hh * img.width) / img.height;
       ctx.drawImage(img, this.sx(x + 0.5) - ww / 2, this.sy(y + 1) - hh, ww, hh);
     }
+  }
+
+  /**
+   * A coast: the sea beside land goes shallow and breaks on a foam line. The band is drawn on the
+   * water side of every land edge, so one rule paints a beach, a quay and a hull against the sea,
+   * and it follows whatever coast the board lays down.
+   */
+  private drawShore(world: World, x: number, y: number): void {
+    const ctx = this.ctx;
+    const c = this.cell;
+    const px = this.sx(x);
+    const py = this.sy(y);
+    if (world.tile(x, y)?.terrain !== 'water') return;
+    const isLand = (dx: number, dy: number): boolean => {
+      const n = world.tile(x + dx, y + dy);
+      return !!n && n.terrain !== 'water' && n.terrain !== 'void';
+    };
+    const seed = world.tile(x, y)?.seed ?? 0;
+    const band = Math.max(3, c * 0.42);
+    const two = Math.max(2, c * 0.05);
+    ctx.save();
+    for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]] as [number, number][]) {
+      if (!isLand(dx, dy)) continue;
+      // The shelf: water going shallow from the land edge out, soft at its far side so the coast has
+      // no drawn border.
+      const inX = dx !== 0 ? px + c * 0.5 + dx * c * 0.5 : px + c * 0.5;
+      const inY = dy !== 0 ? py + c * 0.5 + dy * c * 0.5 : py + c * 0.5;
+      const shelf = ctx.createLinearGradient(inX, inY, inX - dx * band, inY - dy * band);
+      shelf.addColorStop(0, 'rgba(172,232,226,0.55)');
+      shelf.addColorStop(0.55, 'rgba(160,222,216,0.22)');
+      shelf.addColorStop(1, 'rgba(150,214,212,0)');
+      ctx.fillStyle = shelf;
+      if (dx !== 0) ctx.fillRect(dx > 0 ? px + c - band : px, py, band, c);
+      else ctx.fillRect(px, dy > 0 ? py + c - band : py, c, band);
+      // The foam: a broken line on the very edge, its pieces uneven so it never reads as a border.
+      ctx.fillStyle = 'rgba(242,252,249,0.88)';
+      for (let i = 0; i < 4; i++) {
+        const t = i / 4;
+        const span = c * 0.17 * ((seed * 7 + i * 13) % 3 === 0 ? 1.5 : 1);
+        if (dx !== 0) ctx.fillRect(dx > 0 ? px + c - two : px, py + c * t, two, span);
+        else ctx.fillRect(px + c * t, dy > 0 ? py + c - two : py, span, two);
+      }
+    }
+    // A corner where land only touches the diagonal: a soft nub, so no corner of a coast is square.
+    for (const [dx, dy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]] as [number, number][]) {
+      if (!isLand(dx, dy) || isLand(dx, 0) || isLand(0, dy)) continue;
+      ctx.fillStyle = 'rgba(150,214,212,0.3)';
+      const nub = c * 0.36;
+      ctx.fillRect(px + c * 0.5 + dx * c * 0.5 - nub / 2, py + c * 0.5 + dy * c * 0.5 - nub / 2, nub, nub);
+    }
+    ctx.restore();
   }
 
   /**

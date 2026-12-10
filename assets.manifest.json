@@ -1,428 +1,441 @@
 {
-  "packs": [
-    {
-      "name": "Ninja Adventure Asset Pack",
-      "authors": [
-        "Pixel-boy",
-        "AAA"
-      ],
-      "license": "CC0 1.0",
-      "url": "https://pixel-boy.itch.io/ninja-adventure-asset-pack"
-    },
-    {
-      "name": "Chess",
-      "authors": [
-        "FromEarthDev"
-      ],
-      "license": "Free to use, see pack page",
-      "url": "https://fromearthdev.itch.io/chess"
-    },
-    {
-      "name": "Kingdoms Chess project art",
-      "authors": [
-        "Kingdoms Chess"
-      ],
-      "license": "Own work, drawn by hand, no third-party pack",
-      "url": "https://github.com/"
-    },
-    {
-      "name": "Chiptune Adventures",
-      "authors": [
-        "Juhani Junkala (SubspaceAudio)"
-      ],
-      "license": "CC0 1.0",
-      "url": "https://opengameart.org/content/4-chiptunes-adventure"
-    },
-    {
-      "name": "Water+ by SciGho",
-      "authors": [
-        "SciGho"
-      ],
-      "license": "CC BY 4.0, credit required",
-      "url": "https://ninjikin.itch.io/water"
-    },
-    {
-      "name": "Press Start 2P and Silkscreen fonts",
-      "authors": [
-        "CodeMan38 (Press Start 2P)",
-        "Jason Kottke (Silkscreen)"
-      ],
-      "license": "SIL Open Font License 1.1",
-      "url": "https://fonts.google.com/specimen/Press+Start+2P"
-    },
-    {
-      "name": "Pixor library (idol, sphinx, totem, stone head)",
-      "authors": [
-        "Frakassets"
-      ],
-      "license": "CC0 1.0",
-      "url": "https://pixor.art/library/"
-    },
-    {
-      "name": "Meteor (animated) [64x64]",
-      "authors": [
-        "Lluc Entertainment"
-      ],
-      "license": "CC BY 4.0",
-      "url": "https://opengameart.org/content/meteor-animated-64x64"
-    },
-    {
-      "name": "[LPC] Ship",
-      "authors": [
-        "bluecarrot16"
-      ],
-      "license": "CC-BY 3.0 / OGA-BY 3.0+ / GPL 2.0+",
-      "url": "https://opengameart.org/content/lpc-ship"
-    },
-    {
-      "name": "SpritePilot weather and effect strips",
-      "authors": [
-        "SpritePilot"
-      ],
-      "license": "CC0 1.0",
-      "url": "https://spritepilot.com/free-game-assets/"
-    }
-  ],
-  "assets": [
-    {
-      "file": "public/sprites/chess/board.png",
-      "pack": 1,
-      "source": "CHESS/CHESSBOARD.png"
-    },
-    {
-      "file": "public/sprites/chess/pawn.png",
-      "pack": 1,
-      "source": "CHESS/PAWN.png"
-    },
-    {
-      "file": "public/sprites/chess/knight.png",
-      "pack": 1,
-      "source": "CHESS/KNIGHT.png"
-    },
-    {
-      "file": "public/sprites/chess/bishop.png",
-      "pack": 1,
-      "source": "CHESS/BISHOP.png"
-    },
-    {
-      "file": "public/sprites/chess/rook.png",
-      "pack": 1,
-      "source": "CHESS/ROOK.png"
-    },
-    {
-      "file": "public/sprites/chess/queen.png",
-      "pack": 1,
-      "source": "CHESS/QUEEN.png"
-    },
-    {
-      "file": "public/sprites/chess/king.png",
-      "pack": 1,
-      "source": "CHESS/KING.png"
-    },
-    {
-      "file": "public/sprites/tiles/TilesetNature.png",
-      "pack": 0,
-      "source": "Backgrounds/Tilesets/TilesetNature.png"
-    },
-    {
-      "file": "public/sprites/tiles/TilesetElement.png",
-      "pack": 0,
-      "source": "Backgrounds/Tilesets/TilesetElement.png"
-    },
-    {
-      "file": "public/sprites/tiles/TilesetFloor.png",
-      "pack": 0,
-      "source": "Backgrounds/Tilesets/TilesetFloor.png"
-    },
-    {
-      "file": "public/sprites/tiles/TilesetTemple.png",
-      "pack": 0,
-      "source": "Backgrounds/Tilesets/TilesetTemple.png"
-    },
-    {
-      "file": "public/audio/sfx/hit.wav",
-      "pack": 0,
-      "source": "Audio/Sounds/Hit & Impact/Hit1.wav"
-    },
-    {
-      "file": "public/audio/sfx/impact.wav",
-      "pack": 0,
-      "source": "Audio/Sounds/Hit & Impact/Impact.wav"
-    },
-    {
-      "file": "public/audio/sfx/move.wav",
-      "pack": 0,
-      "source": "Audio/Sounds/Menu/Move1.wav"
-    },
-    {
-      "file": "public/audio/sfx/menu.wav",
-      "pack": 0,
-      "source": "Audio/Sounds/Menu/Menu5.wav"
-    },
-    {
-      "file": "public/audio/sfx/accept.wav",
-      "pack": 0,
-      "source": "Audio/Sounds/Menu/Accept.wav"
-    },
-    {
-      "file": "public/audio/sfx/coin.wav",
-      "pack": 0,
-      "source": "Audio/Sounds/Bonus/Coin.wav"
-    },
-    {
-      "file": "public/audio/sfx/powerup.wav",
-      "pack": 0,
-      "source": "Audio/Sounds/Bonus/PowerUp1.wav"
-    },
-    {
-      "file": "public/audio/sfx/explosion.wav",
-      "pack": 0,
-      "source": "Audio/Sounds/Elemental/Explosion.wav"
-    },
-    {
-      "file": "public/audio/sfx/alert.wav",
-      "pack": 0,
-      "source": "Audio/Sounds/Alert/Alert.wav"
-    },
-    {
-      "file": "public/audio/sfx/slash.wav",
-      "pack": 0,
-      "source": "Audio/Sounds/Whoosh & Slash/Slash.wav"
-    },
-    {
-      "file": "public/audio/music/menu.ogg",
-      "pack": 0,
-      "source": "Audio/Musics/6 - Story (Short).ogg"
-    },
-    {
-      "file": "public/audio/music/battle.ogg",
-      "pack": 0,
-      "source": "Audio/Musics/28 - Tension.ogg"
-    },
-    {
-      "file": "public/audio/music/stage1.ogg",
-      "pack": 4,
-      "source": "Chiptune Adventures, Stage 1 (re-encoded to Ogg Vorbis)"
-    },
-    {
-      "file": "public/audio/music/stage2.ogg",
-      "pack": 4,
-      "source": "Chiptune Adventures, Stage 2 (re-encoded to Ogg Vorbis)"
-    },
-    {
-      "file": "public/audio/music/stage3.ogg",
-      "pack": 4,
-      "source": "Chiptune Adventures, Stage Select (re-encoded to Ogg Vorbis)"
-    },
-    {
-      "file": "public/audio/music/stage4.ogg",
-      "pack": 4,
-      "source": "Chiptune Adventures, Boss Fight (re-encoded to Ogg Vorbis)"
-    },
-    {
-      "file": "public/sprites/ui/rook-title.png",
-      "pack": 1,
-      "source": "CHESS/ROOK.png black frame, art box cropped to its top two thirds (pixelart.py icons)"
-    },
-    {
-      "file": "public/sprites/ui/panel.png",
-      "pack": 0,
-      "source": "Ui/Theme/Theme Wood/nine_path_panel_2.png"
-    },
-    {
-      "file": "public/sprites/ui/panel-beige.png",
-      "pack": 0,
-      "source": "Ui/Theme/Theme Wood/nine_path_panel_2.png, recolored beige"
-    },
-    {
-      "file": "public/sprites/ui/btn.png",
-      "pack": 0,
-      "source": "Ui/Theme/Theme Wood/button_normal.png"
-    },
-    {
-      "file": "public/sprites/ui/btn-hover.png",
-      "pack": 0,
-      "source": "Ui/Theme/Theme Wood/button_hover.png"
-    },
-    {
-      "file": "public/sprites/ui/btn-active.png",
-      "pack": 0,
-      "source": "Ui/Theme/Theme Wood/button_pressed.png"
-    },
-    {
-      "file": "public/sprites/ui/btn-beige.png",
-      "pack": 0,
-      "source": "Ui/Theme/Theme Wood/button_normal.png, recolored beige"
-    },
-    {
-      "file": "public/sprites/ui/btn-hover-beige.png",
-      "pack": 0,
-      "source": "Ui/Theme/Theme Wood/button_hover.png, recolored beige"
-    },
-    {
-      "file": "public/sprites/ui/btn-active-beige.png",
-      "pack": 0,
-      "source": "Ui/Theme/Theme Wood/button_pressed.png, recolored beige"
-    },
-    {
-      "file": "public/sprites/marks/skull.png",
-      "pack": 0,
-      "source": "Items/Object/Skull.png"
-    },
-    {
-      "file": "public/sprites/marks/hit.png",
-      "pack": 0,
-      "source": "Items/Action/Hit.png"
-    },
-    {
-      "file": "public/sprites/marks/warn.png",
-      "pack": 0,
-      "source": "Items/Symbol/Downgrade.png"
-    },
-    {
-      "file": "public/sprites/fx/circle.png",
-      "pack": 0,
-      "source": "FX/Magic/Circle/SpriteSheetWhite.png"
-    },
-    {
-      "file": "public/sprites/fx/circle-orange.png",
-      "pack": 0,
-      "source": "FX/Magic/Circle/SpriteSheetOrange.png"
-    },
-    {
-      "file": "public/sprites/fx/fog.png",
-      "pack": 0,
-      "source": "FX/Environment/Fog.png"
-    },
-    {
-      "file": "public/sprites/tiles/spikes.png",
-      "pack": 0,
-      "source": "Backgrounds/Tilesets/TilesetHole.png, 6 spike cells"
-    },
-    {
-      "file": "public/sprites/props/flag-red.png",
-      "pack": 0,
-      "source": "Backgrounds/Animated/Flag/FlagRed16x16.png"
-    },
-    {
-      "file": "public/sprites/props/flag-black.png",
-      "pack": 0,
-      "source": "Backgrounds/Animated/Flag/FlagBlack16x16.png"
-    },
-    {
-      "file": "public/sprites/ui/cell.png",
-      "pack": 0,
-      "source": "Ui/Theme/Theme Wood/inventory_cell.png"
-    },
-    {
-      "file": "public/sprites/tiles/water.png",
-      "pack": 5,
-      "source": "Water+.png open-water cell at column 3, row 1 (48,16), cropped with pixelart.py"
-    },
-    {
-      "file": "public/sprites/tiles/TilesetHole.png",
-      "pack": 0,
-      "source": "Backgrounds/Tilesets/TilesetHole.png"
-    },
-    {
-      "file": "public/sprites/tiles/floor-stone.png",
-      "pack": 0,
-      "source": "TilesetFloor.png dark grass cells, recoloured grey (pixelart.py auto)"
-    },
-    {
-      "file": "public/sprites/tiles/floor-carpet.png",
-      "pack": 0,
-      "source": "TilesetFloor.png light grass cells, recoloured red (pixelart.py auto)"
-    },
-    {
-      "file": "public/sprites/fx/cloud.png",
-      "pack": 2,
-      "source": "hand drawn 32x24 cloud puff (weathered grey-blue), PIL shapes on the 16 px grid"
-    },
-    {
-      "file": "public/sprites/fx/cloud2.png",
-      "pack": 2,
-      "source": "hand drawn 32x20 flat cloud, second fog layer"
-    },
-    {
-      "file": "public/fonts/press-start-2p.woff2",
-      "pack": 3,
-      "source": "Press Start 2P regular, latin subset from Google Fonts (title wordmark)"
-    },
-    {
-      "file": "public/fonts/silkscreen.woff2",
-      "pack": 3,
-      "source": "Silkscreen regular, latin subset from Google Fonts (buttons and links)"
-    },
-    {
-      "file": "public/fonts/press-start-2p-OFL.txt",
-      "pack": 3,
-      "source": "SIL Open Font License 1.1 for Press Start 2P"
-    },
-    {
-      "file": "public/fonts/silkscreen-OFL.txt",
-      "pack": 3,
-      "source": "SIL Open Font License 1.1 for Silkscreen"
-    },
-    {
-      "file": "public/sprites/fx/meteor.png",
-      "pack": 7,
-      "source": "Meteor1..3.png, three 64 px frames cropped to the 16x32 rock and flame, laid out as one strip (pixelart.py crop)"
-    },
-    {
-      "file": "public/sprites/tiles/deck.png",
-      "pack": 8,
-      "source": "lpc-ship-preview.tmx, its `deck` and `ship` layers: the flagship and its tender, laid one hull behind the other with open sea between them, rendered at 32 px to the tile by tools/fleet.py"
-    },
-    {
-      "file": "public/sprites/tiles/gangplank.png",
-      "pack": 8,
-      "source": "drawn by tools/deck-board.py from the ship deck timber: boards laid across the walkway with a dark kerb on each side, three cells wide"
-    },
-    {
-      "file": "public/sprites/foes/totem.png",
-      "pack": 6,
-      "source": "totem-selout-48.png, the front facing (south) frame"
-    },
-    {
-      "file": "public/sprites/foes/stonehead.png",
-      "pack": 6,
-      "source": "stone-head-selout-48.png, the front facing (south) frame"
-    },
-    {
-      "file": "public/sprites/fx/puddle.png",
-      "pack": 5,
-      "source": "water.png cut to three hand-drawn pool shapes with a damp edge and a bright lip (pixelart.py puddles)"
-    },
-    {
-      "file": "public/sprites/foes/idol.png",
-      "pack": 6,
-      "source": "idol-selout-48.png, the front facing (south) frame"
-    },
-    {
-      "file": "public/sprites/fx/blast.png",
-      "pack": 10,
-      "source": "explosion-16px_strip10.png, ten 16 px frames of a small burst"
-    },
-    {
-      "file": "public/sprites/fx/rain.png",
-      "pack": 10,
-      "source": "rain-16px_strip16.png, sixteen 16 px frames of falling drops"
-    },
-    {
-      "file": "public/sprites/fx/rain-splash.png",
-      "pack": 10,
-      "source": "rain-splash-16px_strip8.png, eight 16 px frames of a drop bursting on the ground"
-    },
-    {
-      "file": "public/sprites/foes/sphinx.png",
-      "pack": 6,
-      "source": "sphinx-selout-48.png, the front facing (south) frame"
-    },
-    {
-      "file": "public/sprites/props/fortress.png",
-      "pack": 0,
-      "source": "TilesetTemple.png: the pack's hipped roof over its battlemented arch, the wall cut on its archway and mirrored, and a dark hall filled in behind the doorway (pixelart.py gate)"
-    }
-  ]
+ "packs": [
+  {
+   "name": "Ninja Adventure Asset Pack",
+   "authors": [
+    "Pixel-boy",
+    "AAA"
+   ],
+   "license": "CC0 1.0",
+   "url": "https://pixel-boy.itch.io/ninja-adventure-asset-pack"
+  },
+  {
+   "name": "Chess",
+   "authors": [
+    "FromEarthDev"
+   ],
+   "license": "Free to use, see pack page",
+   "url": "https://fromearthdev.itch.io/chess"
+  },
+  {
+   "name": "Kingdoms Chess project art",
+   "authors": [
+    "Kingdoms Chess"
+   ],
+   "license": "Own work, drawn by hand, no third-party pack",
+   "url": "https://github.com/"
+  },
+  {
+   "name": "Chiptune Adventures",
+   "authors": [
+    "Juhani Junkala (SubspaceAudio)"
+   ],
+   "license": "CC0 1.0",
+   "url": "https://opengameart.org/content/4-chiptunes-adventure"
+  },
+  {
+   "name": "Water+ by SciGho",
+   "authors": [
+    "SciGho"
+   ],
+   "license": "CC BY 4.0, credit required",
+   "url": "https://ninjikin.itch.io/water"
+  },
+  {
+   "name": "Press Start 2P and Silkscreen fonts",
+   "authors": [
+    "CodeMan38 (Press Start 2P)",
+    "Jason Kottke (Silkscreen)"
+   ],
+   "license": "SIL Open Font License 1.1",
+   "url": "https://fonts.google.com/specimen/Press+Start+2P"
+  },
+  {
+   "name": "Pixor library (idol, sphinx, totem, stone head)",
+   "authors": [
+    "Frakassets"
+   ],
+   "license": "CC0 1.0",
+   "url": "https://pixor.art/library/"
+  },
+  {
+   "name": "Meteor (animated) [64x64]",
+   "authors": [
+    "Lluc Entertainment"
+   ],
+   "license": "CC BY 4.0",
+   "url": "https://opengameart.org/content/meteor-animated-64x64"
+  },
+  {
+   "name": "[LPC] Ship",
+   "authors": [
+    "bluecarrot16"
+   ],
+   "license": "CC-BY 3.0 / OGA-BY 3.0+ / GPL 2.0+",
+   "url": "https://opengameart.org/content/lpc-ship"
+  },
+  {
+   "name": "SpritePilot weather and effect strips",
+   "authors": [
+    "SpritePilot"
+   ],
+   "license": "CC0 1.0",
+   "url": "https://spritepilot.com/free-game-assets/"
+  },
+  {
+   "name": "Top down grass, beach and water tileset",
+   "authors": [
+    "impossiblerealms"
+   ],
+   "license": "CC0 1.0",
+   "url": "https://opengameart.org/content/top-down-grass-beach-and-water-tileset"
+  }
+ ],
+ "assets": [
+  {
+   "file": "public/sprites/chess/board.png",
+   "pack": 1,
+   "source": "CHESS/CHESSBOARD.png"
+  },
+  {
+   "file": "public/sprites/chess/pawn.png",
+   "pack": 1,
+   "source": "CHESS/PAWN.png"
+  },
+  {
+   "file": "public/sprites/chess/knight.png",
+   "pack": 1,
+   "source": "CHESS/KNIGHT.png"
+  },
+  {
+   "file": "public/sprites/chess/bishop.png",
+   "pack": 1,
+   "source": "CHESS/BISHOP.png"
+  },
+  {
+   "file": "public/sprites/chess/rook.png",
+   "pack": 1,
+   "source": "CHESS/ROOK.png"
+  },
+  {
+   "file": "public/sprites/chess/queen.png",
+   "pack": 1,
+   "source": "CHESS/QUEEN.png"
+  },
+  {
+   "file": "public/sprites/chess/king.png",
+   "pack": 1,
+   "source": "CHESS/KING.png"
+  },
+  {
+   "file": "public/sprites/tiles/TilesetNature.png",
+   "pack": 0,
+   "source": "Backgrounds/Tilesets/TilesetNature.png"
+  },
+  {
+   "file": "public/sprites/tiles/TilesetElement.png",
+   "pack": 0,
+   "source": "Backgrounds/Tilesets/TilesetElement.png"
+  },
+  {
+   "file": "public/sprites/tiles/TilesetFloor.png",
+   "pack": 0,
+   "source": "Backgrounds/Tilesets/TilesetFloor.png"
+  },
+  {
+   "file": "public/sprites/tiles/TilesetTemple.png",
+   "pack": 0,
+   "source": "Backgrounds/Tilesets/TilesetTemple.png"
+  },
+  {
+   "file": "public/audio/sfx/hit.wav",
+   "pack": 0,
+   "source": "Audio/Sounds/Hit & Impact/Hit1.wav"
+  },
+  {
+   "file": "public/audio/sfx/impact.wav",
+   "pack": 0,
+   "source": "Audio/Sounds/Hit & Impact/Impact.wav"
+  },
+  {
+   "file": "public/audio/sfx/move.wav",
+   "pack": 0,
+   "source": "Audio/Sounds/Menu/Move1.wav"
+  },
+  {
+   "file": "public/audio/sfx/menu.wav",
+   "pack": 0,
+   "source": "Audio/Sounds/Menu/Menu5.wav"
+  },
+  {
+   "file": "public/audio/sfx/accept.wav",
+   "pack": 0,
+   "source": "Audio/Sounds/Menu/Accept.wav"
+  },
+  {
+   "file": "public/audio/sfx/coin.wav",
+   "pack": 0,
+   "source": "Audio/Sounds/Bonus/Coin.wav"
+  },
+  {
+   "file": "public/audio/sfx/powerup.wav",
+   "pack": 0,
+   "source": "Audio/Sounds/Bonus/PowerUp1.wav"
+  },
+  {
+   "file": "public/audio/sfx/explosion.wav",
+   "pack": 0,
+   "source": "Audio/Sounds/Elemental/Explosion.wav"
+  },
+  {
+   "file": "public/audio/sfx/alert.wav",
+   "pack": 0,
+   "source": "Audio/Sounds/Alert/Alert.wav"
+  },
+  {
+   "file": "public/audio/sfx/slash.wav",
+   "pack": 0,
+   "source": "Audio/Sounds/Whoosh & Slash/Slash.wav"
+  },
+  {
+   "file": "public/audio/music/menu.ogg",
+   "pack": 0,
+   "source": "Audio/Musics/6 - Story (Short).ogg"
+  },
+  {
+   "file": "public/audio/music/battle.ogg",
+   "pack": 0,
+   "source": "Audio/Musics/28 - Tension.ogg"
+  },
+  {
+   "file": "public/audio/music/stage1.ogg",
+   "pack": 4,
+   "source": "Chiptune Adventures, Stage 1 (re-encoded to Ogg Vorbis)"
+  },
+  {
+   "file": "public/audio/music/stage2.ogg",
+   "pack": 4,
+   "source": "Chiptune Adventures, Stage 2 (re-encoded to Ogg Vorbis)"
+  },
+  {
+   "file": "public/audio/music/stage3.ogg",
+   "pack": 4,
+   "source": "Chiptune Adventures, Stage Select (re-encoded to Ogg Vorbis)"
+  },
+  {
+   "file": "public/audio/music/stage4.ogg",
+   "pack": 4,
+   "source": "Chiptune Adventures, Boss Fight (re-encoded to Ogg Vorbis)"
+  },
+  {
+   "file": "public/sprites/ui/rook-title.png",
+   "pack": 1,
+   "source": "CHESS/ROOK.png black frame, art box cropped to its top two thirds (pixelart.py icons)"
+  },
+  {
+   "file": "public/sprites/ui/panel.png",
+   "pack": 0,
+   "source": "Ui/Theme/Theme Wood/nine_path_panel_2.png"
+  },
+  {
+   "file": "public/sprites/ui/panel-beige.png",
+   "pack": 0,
+   "source": "Ui/Theme/Theme Wood/nine_path_panel_2.png, recolored beige"
+  },
+  {
+   "file": "public/sprites/ui/btn.png",
+   "pack": 0,
+   "source": "Ui/Theme/Theme Wood/button_normal.png"
+  },
+  {
+   "file": "public/sprites/ui/btn-hover.png",
+   "pack": 0,
+   "source": "Ui/Theme/Theme Wood/button_hover.png"
+  },
+  {
+   "file": "public/sprites/ui/btn-active.png",
+   "pack": 0,
+   "source": "Ui/Theme/Theme Wood/button_pressed.png"
+  },
+  {
+   "file": "public/sprites/ui/btn-beige.png",
+   "pack": 0,
+   "source": "Ui/Theme/Theme Wood/button_normal.png, recolored beige"
+  },
+  {
+   "file": "public/sprites/ui/btn-hover-beige.png",
+   "pack": 0,
+   "source": "Ui/Theme/Theme Wood/button_hover.png, recolored beige"
+  },
+  {
+   "file": "public/sprites/ui/btn-active-beige.png",
+   "pack": 0,
+   "source": "Ui/Theme/Theme Wood/button_pressed.png, recolored beige"
+  },
+  {
+   "file": "public/sprites/marks/skull.png",
+   "pack": 0,
+   "source": "Items/Object/Skull.png"
+  },
+  {
+   "file": "public/sprites/marks/hit.png",
+   "pack": 0,
+   "source": "Items/Action/Hit.png"
+  },
+  {
+   "file": "public/sprites/marks/warn.png",
+   "pack": 0,
+   "source": "Items/Symbol/Downgrade.png"
+  },
+  {
+   "file": "public/sprites/fx/circle.png",
+   "pack": 0,
+   "source": "FX/Magic/Circle/SpriteSheetWhite.png"
+  },
+  {
+   "file": "public/sprites/fx/circle-orange.png",
+   "pack": 0,
+   "source": "FX/Magic/Circle/SpriteSheetOrange.png"
+  },
+  {
+   "file": "public/sprites/fx/fog.png",
+   "pack": 0,
+   "source": "FX/Environment/Fog.png"
+  },
+  {
+   "file": "public/sprites/tiles/spikes.png",
+   "pack": 0,
+   "source": "Backgrounds/Tilesets/TilesetHole.png, 6 spike cells"
+  },
+  {
+   "file": "public/sprites/props/flag-red.png",
+   "pack": 0,
+   "source": "Backgrounds/Animated/Flag/FlagRed16x16.png"
+  },
+  {
+   "file": "public/sprites/props/flag-black.png",
+   "pack": 0,
+   "source": "Backgrounds/Animated/Flag/FlagBlack16x16.png"
+  },
+  {
+   "file": "public/sprites/ui/cell.png",
+   "pack": 0,
+   "source": "Ui/Theme/Theme Wood/inventory_cell.png"
+  },
+  {
+   "file": "public/sprites/tiles/water.png",
+   "pack": 5,
+   "source": "Water+.png open-water cell at column 3, row 1 (48,16), cropped with pixelart.py"
+  },
+  {
+   "file": "public/sprites/tiles/TilesetHole.png",
+   "pack": 0,
+   "source": "Backgrounds/Tilesets/TilesetHole.png"
+  },
+  {
+   "file": "public/sprites/tiles/floor-stone.png",
+   "pack": 0,
+   "source": "TilesetFloor.png dark grass cells, recoloured grey (pixelart.py auto)"
+  },
+  {
+   "file": "public/sprites/tiles/floor-carpet.png",
+   "pack": 0,
+   "source": "TilesetFloor.png light grass cells, recoloured red (pixelart.py auto)"
+  },
+  {
+   "file": "public/sprites/fx/cloud.png",
+   "pack": 2,
+   "source": "hand drawn 32x24 cloud puff (weathered grey-blue), PIL shapes on the 16 px grid"
+  },
+  {
+   "file": "public/sprites/fx/cloud2.png",
+   "pack": 2,
+   "source": "hand drawn 32x20 flat cloud, second fog layer"
+  },
+  {
+   "file": "public/fonts/press-start-2p.woff2",
+   "pack": 3,
+   "source": "Press Start 2P regular, latin subset from Google Fonts (title wordmark)"
+  },
+  {
+   "file": "public/fonts/silkscreen.woff2",
+   "pack": 3,
+   "source": "Silkscreen regular, latin subset from Google Fonts (buttons and links)"
+  },
+  {
+   "file": "public/fonts/press-start-2p-OFL.txt",
+   "pack": 3,
+   "source": "SIL Open Font License 1.1 for Press Start 2P"
+  },
+  {
+   "file": "public/fonts/silkscreen-OFL.txt",
+   "pack": 3,
+   "source": "SIL Open Font License 1.1 for Silkscreen"
+  },
+  {
+   "file": "public/sprites/fx/meteor.png",
+   "pack": 7,
+   "source": "Meteor1..3.png, three 64 px frames cropped to the 16x32 rock and flame, laid out as one strip (pixelart.py crop)"
+  },
+  {
+   "file": "public/sprites/tiles/deck.png",
+   "pack": 8,
+   "source": "lpc-ship-preview.tmx, its `deck` and `ship` layers: the flagship and its tender, laid one hull behind the other with open sea between them, rendered at 32 px to the tile by tools/fleet.py"
+  },
+  {
+   "file": "public/sprites/tiles/gangplank.png",
+   "pack": 8,
+   "source": "drawn by tools/deck-board.py from the ship deck timber: boards laid across the walkway with a dark kerb on each side, three cells wide"
+  },
+  {
+   "file": "public/sprites/foes/totem.png",
+   "pack": 6,
+   "source": "totem-selout-48.png, the front facing (south) frame"
+  },
+  {
+   "file": "public/sprites/foes/stonehead.png",
+   "pack": 6,
+   "source": "stone-head-selout-48.png, the front facing (south) frame"
+  },
+  {
+   "file": "public/sprites/fx/puddle.png",
+   "pack": 5,
+   "source": "water.png cut to three hand-drawn pool shapes with a damp edge and a bright lip (pixelart.py puddles)"
+  },
+  {
+   "file": "public/sprites/foes/idol.png",
+   "pack": 6,
+   "source": "idol-selout-48.png, the front facing (south) frame"
+  },
+  {
+   "file": "public/sprites/fx/blast.png",
+   "pack": 10,
+   "source": "explosion-16px_strip10.png, ten 16 px frames of a small burst"
+  },
+  {
+   "file": "public/sprites/fx/rain.png",
+   "pack": 10,
+   "source": "rain-16px_strip16.png, sixteen 16 px frames of falling drops"
+  },
+  {
+   "file": "public/sprites/fx/rain-splash.png",
+   "pack": 10,
+   "source": "rain-splash-16px_strip8.png, eight 16 px frames of a drop bursting on the ground"
+  },
+  {
+   "file": "public/sprites/foes/sphinx.png",
+   "pack": 6,
+   "source": "sphinx-selout-48.png, the front facing (south) frame"
+  },
+  {
+   "file": "public/sprites/props/fortress.png",
+   "pack": 0,
+   "source": "TilesetTemple.png: the pack's hipped roof over its battlemented arch, the wall cut on its archway and mirrored, and a dark hall filled in behind the doorway (pixelart.py gate)"
+  },
+  {
+   "file": "public/sprites/tiles/beach.png",
+   "pack": 10,
+   "source": "terrain_tiles24.png as shipped: the set's own sand field is read by cell (col,row), 1,4 2,4 3,4 1,5 2,5"
+  }
+ ]
 }

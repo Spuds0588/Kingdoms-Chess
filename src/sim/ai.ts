@@ -4,6 +4,28 @@ import { key, type ActionIntent, type Side, type Unit } from './types';
 import type { World } from './world';
 
 /**
+ * The nearest enemy piece to our nearest piece. A court that has lost its king still has to be
+ * cleared off the board (a board is won only when the last of it falls), so the hunt needs an aim
+ * even when there is no king to march on. Without this a board with a stray piece stalls for ever.
+ */
+function nearestFoe(world: World, side: Side, foe: Side): Unit | null {
+  const mine = world.state.units.filter((u) => u.alive && u.side === side);
+  let best: Unit | null = null;
+  let bestD = Infinity;
+  for (const v of world.state.units) {
+    if (!v.alive || v.side !== foe) continue;
+    for (const m of mine) {
+      const d = Math.hypot(m.x - v.x, m.y - v.y);
+      if (d < bestD) {
+        bestD = d;
+        best = v;
+      }
+    }
+  }
+  return best;
+}
+
+/**
  * Bounded heuristic scorer. It reads only public World state, picks one action per call,
  * and never plans more than the current move. Fast on 10x10 boards.
  */
@@ -12,7 +34,10 @@ export function chooseAction(world: World): ActionIntent | null {
   const side: Side = st.turn;
   const foe: Side = side === 'white' ? 'black' : 'white';
   const king = world.king(foe);
-  if (!king) return null;
+  // With the enemy king down, the aim is the closest of what is left.
+  const king2 = king ?? nearestFoe(world, side, foe);
+  if (!king2) return null;
+  const kingAt = king2;
   const threat = world.attacked(foe);
   // A queen reaches the whole line in one action, so the squares around a court lord are not safe:
   // a lord can cross the field and strike in the same action.
@@ -46,7 +71,7 @@ export function chooseAction(world: World): ActionIntent | null {
     // A piece with no action left cannot act again this turn.
     if (world.actionsLeft(u.id) <= 0) continue;
     // Closing distance is scored as progress, not as an absolute penalty, or the AI shuffles.
-    const before = st.mode === 'kingdoms' ? Math.hypot(u.x - king.x, u.y - king.y) : Math.hypot(u.x - st.w / 2, u.y - 3.5);
+    const before = st.mode === 'kingdoms' ? Math.hypot(u.x - kingAt.x, u.y - kingAt.y) : Math.hypot(u.x - st.w / 2, u.y - 3.5);
     for (const o of world.queryMoves(u.id)) {
       // A boss never strikes a piece: it leaps and lands, and the landing throws every neighbour.
       // It only jumps where the quake catches somebody, and it would rather do that than walk.
@@ -83,7 +108,7 @@ export function chooseAction(world: World): ActionIntent | null {
         const direct = lord && (Math.max(Math.abs(target.x - u.x), Math.abs(target.y - u.y)) <= 1 || world.queryMoves(target.id).some((m) => m.to.x === u.x && m.to.y === u.y));
         if (direct) score += 70;
       } else {
-        const after = st.mode === 'kingdoms' ? Math.hypot(o.to.x - king.x, o.to.y - king.y) : Math.hypot(o.to.x - st.w / 2, o.to.y - 3.5);
+        const after = st.mode === 'kingdoms' ? Math.hypot(o.to.x - kingAt.x, o.to.y - kingAt.y) : Math.hypot(o.to.x - st.w / 2, o.to.y - 3.5);
         // A king walks away from the fight, not into it: the army wins the board, the king survives it.
         // A line piece reaches six tiles now, so a cautious side can see every square as dangerous and
         // shuffle for ever: closing the distance has to be worth more than the risk of being hit.

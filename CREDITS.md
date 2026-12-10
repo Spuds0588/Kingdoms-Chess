@@ -103,3 +103,9 @@ No AI-generated art is used, and nothing on screen is painted with canvas shapes
 The Ninja pack also ships `Backgrounds/Tilesets/TilesetWater.png`, but the game keeps SciGho's
 open-water cell for the sea: the Ninja tiles read as cloud when they repeat. The boat and the sail
 props from the previous pass are gone: the deck is a whole hull now.
+
+## Coast and beach
+
+- **Top down grass, beach and water tileset** - impossiblerealms - CC0 1.0 - https://opengameart.org/content/top-down-grass-beach-and-water-tileset
+The sand for the island shore. `python3 tools/pixelart.py beach` lifts the pack's one dark sand tone to a pale
+beach and writes `public/sprites/tiles/beach.png`; the source sheet is `tools/beach-src.png` and is not shipped.

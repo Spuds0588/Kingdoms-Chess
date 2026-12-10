@@ -231,71 +231,69 @@ def gate() -> None:
     save(out, str(ROOT / "public/sprites/props/fortress.png"))
 
 
-# Standing water, in three shapes: a wide pool, a round pool and a long thin one. Every pool is cut
-# from the sea's own cell, so a puddle on the field is the same water as the water around the fleet.
+# Standing water, in three shapes: a wide pool, a round pool and a long thin one. The colours are the
+# sea's own cell, so a puddle on the field is the same water as the sea round the fleet.
 POOLS = (
     ((1, 11, 22, 26), (8, 7, 30, 24), (4, 16, 18, 28), (14, 9, 29, 20)),
     ((9, 11, 24, 26), (6, 14, 21, 28), (14, 12, 27, 23)),
     ((1, 14, 21, 24), (9, 11, 30, 21), (17, 15, 31, 24), (6, 15, 22, 26)),
 )
-# Wet ground around the pool, the sky caught on its lip, and the pale cast of a shallow pool.
-WET = (36, 32, 26, 90)
-SHEEN = (206, 228, 236, 150)
-SHADE = (26, 34, 44, 110)
-DEEP = (24, 46, 64, 110)
+# The shallows catch the sky, the middle holds the sea's own blue, the near edge sits in its own
+# shadow, and the damp ground round the pool is darker than the grass it lies in.
+SKY = (126, 176, 196)
+SEA = (76, 104, 133)
+DEEP = (58, 82, 110)
+RIM = (48, 70, 96)
+DAMP = (32, 42, 34)
+
+
+def blend(a: tuple[int, int, int], b: tuple[int, int, int], t: float) -> tuple[int, int, int, int]:
+    """One colour a part of the way from `a` to `b`."""
+    t = max(0.0, min(1.0, t))
+    return (int(round(a[0] + (b[0] - a[0]) * t)), int(round(a[1] + (b[1] - a[1]) * t)), int(round(a[2] + (b[2] - a[2]) * t)), 255)
 
 
 def puddles() -> None:
-    """`public/sprites/fx/puddle.png`: three 32 px pools with a damp edge and a bright lip."""
-    water = Image.open(ROOT / "public/sprites/tiles/water.png").convert("RGBA").resize((32, 32), Image.NEAREST)
-
+    """`public/sprites/fx/puddle.png`: three 32 px pools, sky at the far edge and shadow at the near one."""
     strip = Image.new("RGBA", (32 * len(POOLS), 32), (0, 0, 0, 0))
     for i, pool in enumerate(POOLS):
         shape = Image.new("L", (32, 32), 0)
         d = ImageDraw.Draw(shape)
         for box in pool:
-            d.ellipse([box[0], box[1], box[2], box[3]], fill=255)
-        # One bright pixel of rim inside the edge, and two of damp ground outside it: the pool sits
-        # in wet ground and catches the sky on its lip.
-        damp = ImageChops.subtract(shape.filter(ImageFilter.MaxFilter(3)), shape)
-        # The lip of the pool catches the sky on its top edge and sits in its own shadow at the
-        # bottom, so the water reads as lying in a dip and not as a blue sticker on the grass.
-        lip = Image.new("L", (32, 32), 0)
-        shade = Image.new("L", (32, 32), 0)
-        for y in range(32):
-            for x in range(32):
-                if not shape.getpixel((x, y)):
-                    continue
-                if y == 0 or not shape.getpixel((x, y - 1)):
-                    lip.putpixel((x, y), 255)
-                if y == 31 or not shape.getpixel((x, y + 1)):
-                    shade.putpixel((x, y), 255)
-
-        def wash(colour: tuple[int, int, int, int], mask: Image.Image) -> Image.Image:
-            """A flat colour over a mask, at the colour's own alpha."""
-            layer = Image.new("RGBA", (32, 32), (colour[0], colour[1], colour[2], 0))
-            layer.putalpha(mask.point(lambda v: colour[3] if v else 0))
-            return layer
-
+            d.ellipse(box, fill=255)
+        rows = [y for y in range(32) if any(shape.getpixel((x, y)) for x in range(32))]
+        top, bot = rows[0], rows[-1]
         cell = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
-        cell.alpha_composite(wash(WET, damp))
-        body = water.copy()
-        body.putalpha(ImageChops.multiply(shape, Image.new("L", (32, 32), 236)))
-        cell.alpha_composite(body)
-        cell.alpha_composite(wash(DEEP, shape))
-        cell.alpha_composite(wash(SHADE, shade))
-        cell.alpha_composite(wash(SHEEN, lip))
-        # Two ripples, drawn on the 32 px grid: the marks a still pool keeps on its surface.
-        ripples = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
-        rd = ImageDraw.Draw(ripples)
-        for ry in (11, 15, 19):
+        # The ground round the pool is damp: one soft ring, a little wider than the pool, so the water
+        # lies in the ground and does not sit on it like a sticker.
+        damp = ImageChops.subtract(shape.filter(ImageFilter.MaxFilter(5)), shape).filter(ImageFilter.GaussianBlur(0.8))
+        ring = Image.new("RGBA", (32, 32), DAMP + (0,))
+        ring.putalpha(damp.point(lambda v: int(v * 0.34)))
+        cell.alpha_composite(ring)
+        # The water itself, row by row: the sky at the far edge, the sea across the middle, and the
+        # pool's own shadow at the near edge.
+        water = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
+        px = water.load()
+        for y in range(top, bot + 1):
+            t = (y - top) / max(1, bot - top)
+            colour = blend(SKY, SEA, t / 0.45) if t < 0.45 else blend(SEA, DEEP, (t - 0.45) / 0.55)
+            for x in range(32):
+                if shape.getpixel((x, y)):
+                    px[x, y] = colour
+        cell.alpha_composite(water)
+        # A darker line just inside the edge, so the rim reads as wet ground and not as grey stone.
+        inner = ImageChops.subtract(shape, shape.filter(ImageFilter.MinFilter(3)))
+        rim = Image.new("RGBA", (32, 32), RIM + (0,))
+        rim.putalpha(inner.point(lambda v: 190 if v else 0))
+        cell.alpha_composite(rim)
+        # Two ripples and one pale glint: the marks a still pool keeps on its surface.
+        rd = ImageDraw.Draw(cell)
+        for ry in (top + 6, top + 10, top + 14):
             span = [x for x in range(32) if shape.getpixel((x, ry))]
-            if len(span) < 10:
+            if len(span) < 14:
                 continue
-            x0 = span[0] + 3
-            x1 = min(x0 + 7, span[-1] - 2)
-            rd.line([(x0, ry), (x1, ry)], fill=(196, 222, 232, 120))
-        cell.alpha_composite(ripples)
+            x0 = span[0] + (len(span) - 8) // 2
+            rd.line([(x0, ry), (x0 + 7, ry)], fill=(176, 210, 224, 130))
         strip.alpha_composite(cell, (i * 32, 0))
     save(strip, str(ROOT / "public/sprites/fx/puddle.png"))
 

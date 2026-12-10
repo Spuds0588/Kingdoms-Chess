@@ -1158,13 +1158,15 @@ for (const [i, def] of STAGES.entries()) {
   const w = new World(1, [], 5, DEMO_STAGES.fleet);
   check('every piece on the fleet starts on the deck', w.state.units.every((u) => w.isWalkable(u.x, u.y)), 'a piece started off the boards');
   // The flagship's deck holds the army; everything outside the deck and the gangplank is sea.
-  check('the rail is not walkable', !w.isWalkable(7, 6));
+  check('the hull is not walkable', !w.isWalkable(7, 10));
   check('the sea between the hulls is not walkable', !w.isWalkable(25, 4));
   check('the gangplank is walkable', w.isWalkable(25, 8));
   const queen = w.state.units.find((u) => u.kind === 'queen' && u.side === 'white')!;
   const foe = w.state.units.find((u) => u.kind === 'pawn' && u.side === 'black')!;
-  queen.x = 9;
-  queen.y = 6;
+  // The deck's far edge is one cell from the sea: a charge from the board below throws the pawn
+  // over the rail and into the water.
+  queen.x = 8;
+  queen.y = 7;
   foe.x = 8;
   foe.y = 6;
   foe.hp = 99;
@@ -1178,7 +1180,7 @@ for (const [i, def] of STAGES.entries()) {
   const w2 = new World(1, [], 5, DEMO_STAGES.fleet);
   const stray = w2.state.units.find((u) => u.kind === 'pawn' && u.side === 'white')!;
   stray.x = 7;
-  stray.y = 6;
+  stray.y = 5;
   w2.state.actions = 9;
   w2.endTurn();
   check('a piece left off the boards drowns', !stray.alive);

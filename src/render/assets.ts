@@ -112,24 +112,42 @@ export const chessFile = (kind: PieceKind): string => `${BASE}${FILES[chessKey(k
  * ground, the track over it, the dressed stone, and the water that runs through it.
  */
 /**
- * A worn track, as the pack lays it out: one 4x4 block where the column says which sides carry the
- * track in and out, and the row says the same for the top and bottom. Four ways each way, so the
- * block holds all sixteen joins and a road turns on its own.
+ * A worn track, in sixteen cells: the index is a mask of the sides that carry grass (1 left, 2 top,
+ * 4 right, 8 bottom), and each cell is a piece of the pack's own grass-bordered field. A road cell
+ * shows grass only where its neighbour is grass, so the track turns, tees and ends by itself and no
+ * green blob sits in the middle of the dirt. Measured from `TilesetFloor`, not guessed.
  */
-export type RoadSet = { col: number; row: number };
+export const ROAD_CELLS: [number, number][] = [
+  [5, 6], // 0  no grass: the open middle of a wide track
+  [0, 8], // 1  grass on the left
+  [1, 7], // 2  grass on the top
+  [4, 7], // 3  grass left and top: the track turns to the right and down
+  [2, 8], // 4  grass on the right
+  [3, 8], // 5  grass left and right: a straight run up the board
+  [7, 7], // 6  grass top and right
+  [0, 7], // 7  grass left, top and right: the track comes up from the bottom
+  [1, 9], // 8  grass on the bottom
+  [2, 6], // 9  grass left and bottom
+  [1, 10], // 10 grass top and bottom: a straight run across the board
+  [0, 9], // 11 grass left, top and bottom: the track comes in from the right
+  [7, 10], // 12 grass right and bottom
+  [2, 9], // 13 grass left, right and bottom: the track comes down from the top
+  [2, 7], // 14 grass top, right and bottom: the track comes in from the left
+  [3, 10], // 15 grass all round: a lone patch of dirt in the field
+];
 
 export type FloorSet = {
   grass: [number, number][];
   dirt: [number, number][];
   stone: [number, number][];
-  /** A floor with grass beside its track names the turned pieces. A solid floor has none. */
-  road?: RoadSet;
+  /** A floor with grass beside its track turns its road; a solid floor has no track at all. */
+  road?: boolean;
 };
 // Open sea comes from SciGho's Water+ pack as one seamless 16 px cell (`sprites/tiles/water.png`),
 // so no floor set names its own water any more.
 // Bare tilled earth: plain brown cells only. Cells that carry a grass edge or a white pool rim read
 // as a wrong floor once they tile, so the floor sets never name them.
-const SOIL: [number, number][] = [[6, 8], [7, 8], [5, 9], [9, 9]];
+const SOIL: [number, number][] = [[1, 8], [8, 8], [8, 9], [9, 9]];
 // Brown granite paving from the pack's stone block: plain mottled cells only, so no carved ring or
 // cross repeats across the board like a pattern and no cell sits half over the block edge.
 const STONE: [number, number][] = [[14, 16], [15, 16], [16, 16], [17, 16], [16, 15]];
@@ -138,11 +156,12 @@ const MARBLE: [number, number][] = [[5, 16], [6, 16], [7, 16], [6, 15]];
 
 export const FLOOR_ART: Record<Exclude<FloorName, 'grid'>, FloorSet> = {
   meadow: {
+    // One family of green only: the pack's other grass is a darker green, and a board that mixes the
+    // two shows a checkerboard of squares instead of a field.
     grass: [[0, 12], [1, 12], [2, 12], [3, 12], [4, 12]],
     dirt: SOIL,
     stone: STONE,
-    // The track block: columns 0-3 by left/right join, rows 7-10 by top/bottom join.
-    road: { col: 0, row: 7 },
+    road: true,
   },
   trampled: {
     grass: [[11, 12], [12, 12], [13, 12], [14, 12], [15, 12]],
@@ -160,7 +179,7 @@ export const FLOOR_ART: Record<Exclude<FloorName, 'grid'>, FloorSet> = {
     grass: [[1, 12], [2, 12], [3, 12], [4, 12], [0, 12]],
     dirt: SOIL,
     stone: MARBLE,
-    road: { col: 0, row: 7 },
+    road: true,
   },
   // The iron fleet: a deck of ridged brown boards with peg holes. Both ground lists name the same two
   // clean cells, so no grass edge, field mark or pale pool dot shows up between the boards.
@@ -187,10 +206,11 @@ export type PropArt = { img: AssetKey; x: number; y: number; w: number; h: numbe
  */
 export const PROP_ART: Record<PropKind, PropArt | null> = {
   tree: { img: 'nature', x: 48, y: 288, w: 48, h: 48, cellsW: 2, cellsH: 2 },
-  // A cluster of loose stones and a round green shrub, both one cell on the pack's sheet. A crop from
-  // the inside of a bigger boulder fills its square with flat grey, so the props never use one.
+  // A cluster of loose stones and a rounded leafy shrub, both one cell on the pack's sheet. The star
+  // shaped tuft beside them carries a hard dark outline that reads as a sticker once it is scaled to
+  // a cell, and a crop from inside a bigger boulder fills its square with flat grey.
   rock: { img: 'nature', x: 176, y: 192, w: 16, h: 16 },
-  bush: { img: 'nature', x: 0, y: 160, w: 16, h: 16 },
+  bush: { img: 'nature', x: 16, y: 160, w: 16, h: 16 },
   pillar: { img: 'nature', x: 336, y: 224, w: 48, h: 48, cellsW: 1.6, cellsH: 1.6 },
   rubble: { img: 'nature', x: 240, y: 288, w: 16, h: 16 },
   banner: { img: 'nature', x: 0, y: 0, w: 16, h: 16 },

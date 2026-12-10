@@ -2,6 +2,36 @@
 
 Append-only. Newest entry at the bottom.
 
+## 2026-12-10 — pass 47: floors that lie flat, and a deck a piece stands on
+
+The owner sent three screenshots: the fleet deck, the meteor road and the rain board. The floors and
+the sprites did not read as the things they stand for.
+
+- **The track turns properly.** `SOIL` named cells that carry a grass edge, so a road had green blobs
+  in the middle of the dirt, and the old 4x4 block never matched the joins it was asked for. The
+  track is now `ROAD_CELLS`: sixteen cells measured from the sheet, indexed by a mask of the sides
+  that hold grass (1 left, 2 top, 4 right, 8 bottom). `drawRoad` reads the mask off the board and
+  draws the cell that fits, and `SOIL` is plain earth only.
+- **One green per board.** The meadow and island grass lists mixed the pack's two greens, which drew
+  a checkerboard of squares across the field. Each list names one family again.
+- **The fleet's deck is the deck.** The stage's rows reached onto the hull's near face, so the army
+  stood on the outside of the ship. The rows are now measured from `deck.png` itself by
+  `python3 tools/fleet.py --mask public/sprites/tiles/deck.png`: a cell is deck when it is flat deck
+  timber, the plank is read back over the bulkhead, the near face (rows 10 to 12) is always water,
+  and a board that is not joined to the deck is dropped. The demo's army starts on the flagship and
+  the court on the tender.
+- **Standing water is water.** `pixelart.py puddles` rebuilt the pool from the sea's own blues: sky
+  at the far edge, the sea across the middle, a dark wet rim, two ripples and a soft damp ring. No
+  grey outline, no navy pebble.
+- **The bush is a shrub.** The prop named a grass tuft with a hard dark outline that read as a
+  sticker at cell size; it names the flat round shrub instead.
+- **The meteor road reaches the door.** The track ran up column 4 while the gate stood at column 5,
+  so the last two cells of road stopped beside the fortress. The road now runs up column 5 into it.
+- **Three checks moved with the deck.** The rail test, the shove-over-the-rail test and the stray-piece
+  test used cells from the old rows, so two of them tested the deck itself. They now use the deck's
+  far edge and the sea above it.
+- Checks: `npm run check`, `npm run build`, `npm run simcheck`. `sw.js` → `kc-v43`.
+
 ## 2026-12-10 — pass 46: one action, more reach
 
 The owner found the separate action counts confusing: a queen with three moves of her own while the

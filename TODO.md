@@ -517,3 +517,18 @@
       every stage still resolves under AI vs AI
 - [ ] Owner's call: three actions a turn (four on the last two boards) — right pace, or one more?
 - [ ] Owner's call: a queen reaching the whole line is strong; is 9 too far, or is she meant to be that?
+
+## Owner pass 14: floors and sprites (done 2026-12-10)
+
+- [x] The worn track turns by a measured mask table (`ROAD_CELLS`): grass on the side that has grass,
+      dirt on the side that has dirt. The old block put green blobs in the middle of the road
+- [x] `SOIL` is plain earth only, measured green by green
+- [x] A grass list holds one family of green, so no board shows a checkerboard of two greens
+- [x] The fleet's walkable rows are measured from `deck.png` (`python3 tools/fleet.py --mask`): pieces
+      stand on the deck boards, not on the hull's near face, and the plank is the only crossing
+- [x] The fleet demo opens with the army on the flagship deck and the court on the tender
+- [x] The puddle is rebuilt from the sea's own blues: sky at the far edge, a wet rim and a soft damp
+      ring, so it reads as water and not as a navy pebble
+- [x] The bush is the flat round shrub, not the tuft with a hard outline
+- [x] The meteor road reaches the gate: the track runs up column 5 into the door at (5, 2)
+- [ ] Owner's call: the road is pink-brown field earth — keep it, or make a track sprite of our own?

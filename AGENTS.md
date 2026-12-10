@@ -72,8 +72,17 @@ This is a low-memory development machine. Every task leaves the machine idle:
   row, so one wrong pair draws the wrong ground. This pack's white-and-cyan pool cells look like sky
   with clouds once they tile, and its ringed paving repeats like a rug. Never name a cell that carries
   a white pool rim, a grass edge, a field mark or a carved ring, and never crop a prop from the middle
-  of a larger sprite. `SOIL`, `STONE` and `MARBLE` list plain mottled cells only. Props: `rock` is the
-  loose grey stone, `bush` the green shrub, `pillar` the tall mossy rock, `tree` the 48x48 canopy.
+  of a larger sprite. `SOIL`, `STONE` and `MARBLE` list plain mottled cells only. A grass list holds
+  one family of green: the pack's two grasses are different greens, and a board that mixes them shows
+  a checkerboard of squares. A worn track is `ROAD_CELLS`, sixteen cells indexed by a mask of the
+  sides that hold grass (1 left, 2 top, 4 right, 8 bottom) and measured from the sheet, so the grass
+  edge of the art lands on the grass and the dirt meets the dirt. Never build a road from the `dirt`
+  list alone: those cells have no edge, so the track ends in a hard line instead of a verge. Props:
+  `rock` is the loose grey stone, `bush` the small round shrub, `pillar` the tall mossy rock, `tree`
+  the 48x48 canopy. A prop cell with a hard dark outline reads as a sticker at cell size, so the
+  bush is the flat one. Standing water is `public/sprites/fx/puddle.png`, built by
+  `python3 tools/pixelart.py puddles` from the sea's own blues: sky at the far edge, the sea across
+  the middle, a dark wet rim and a soft damp ring, never a grey outline.
   Check every crop at 6x before you name it: `python3 tools/pixelart.py grid <sheet> --zoom 4 --out
   /tmp/grid.png`, then look at that image.
 - **Scenery holds its square; nothing takes blows.** A tree, a banner and a pillar block
@@ -136,9 +145,12 @@ This is a low-memory development machine. Every task leaves the machine idle:
   tiles placed by hand. The hulls do not touch: a rope-bound board (`public/sprites/tiles/
   gangplank.png`, three cells deep and seven long, laid from one deck to the other) is the only road
   between them, and it covers the rail on both sides. The board is that image: 48x13, and the stage's
-  rows follow it, so the walkable shape is the deck and the plank, and a rail or a hull is never
-  walked on. Every piece must start on a board cell, and `seaSweep` runs after every action and turn:
-  any piece left on water, void or a rail drowns.
+  rows are measured from it, so the walkable shape is the deck boards and the plank, and a rail or a
+  hull is never walked on. `python3 tools/fleet.py --mask public/sprites/tiles/deck.png` prints the
+  rows from the art: a cell is deck when it is flat deck timber, the plank covers the dark bulkhead,
+  and the hull's near face (rows 10 to 12) is always water. Change the art and the rows follow it.
+  Every piece must start on a board cell, and `seaSweep` runs after every action and turn: any piece
+  left on water, void or a rail drowns.
 - **The sea is instant death for a piece thrown into it.** On a deck board `shovePath` lets a blow
   carry a piece over the rail and onto a water cell, and `shove` drowns it there (`drown`: dead at
   once, a `drown` event, no death blow, no knockback to answer). Walking on water is still impossible,

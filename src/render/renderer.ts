@@ -1,4 +1,4 @@
-import { BOARD, CHESS_FRAME, FLOOR_ART, FOE_ASSET, IMG, PIECE_ART, PROP_ART, chessKey, type AssetKey, type RoadSet } from './assets';
+import { BOARD, CHESS_FRAME, FLOOR_ART, FOE_ASSET, IMG, PIECE_ART, PROP_ART, ROAD_CELLS, chessKey, type AssetKey } from './assets';
 
 /**
  * A neon colour for one step of the cycle: bright, full saturation, a step every 30 degrees. Step 0
@@ -1330,7 +1330,7 @@ export class Renderer {
     if (carpet) {
       ctx.drawImage(IMG.floorCarpet, (s % 5) * 16, 0, 16, 16, px, py, c, c);
     } else if (t.terrain === 'dirt' && set.road) {
-      this.drawRoad(world, x, y, px, py, set.road);
+      this.drawRoad(world, x, y, px, py);
     } else {
       const cells = t.terrain === 'dirt' ? set.dirt : t.terrain === 'stone' ? set.stone : set.grass;
       const [fc, fr] = cells[s % cells.length];
@@ -1376,18 +1376,17 @@ export class Renderer {
   }
 
   /**
-   * A worn track turns to fit its neighbours. The pack's block is four columns by four rows: the
-   * column is the join on the left and the right, the row is the join on the top and the bottom.
+   * A worn track turns to fit its neighbours. The cell is picked by a mask of the sides that hold
+   * grass, so the grass edge of the art always lands where the grass is and the dirt always meets
+   * the dirt it joins.
    */
-  private drawRoad(world: World, x: number, y: number, px: number, py: number, road: RoadSet): void {
+  private drawRoad(world: World, x: number, y: number, px: number, py: number): void {
     const ctx = this.ctx;
     const img = IMG.floorTiles;
     if (!img) return;
-    const tracks = (dx: number, dy: number): boolean => world.tile(x + dx, y + dy)?.terrain === 'dirt';
-    // Both or neither joins share an edge; one join takes the middle of the block on each axis.
-    const edge = (a: boolean, b: boolean): number => (a === b ? (a ? 1 : 3) : a ? 2 : 0);
-    const col = road.col + edge(tracks(-1, 0), tracks(1, 0));
-    const row = road.row + edge(tracks(0, -1), tracks(0, 1));
+    const grass = (dx: number, dy: number): number => (world.tile(x + dx, y + dy)?.terrain === 'dirt' ? 0 : 1);
+    const mask = grass(-1, 0) | (grass(0, -1) << 1) | (grass(1, 0) << 2) | (grass(0, 1) << 3);
+    const [col, row] = ROAD_CELLS[mask];
     ctx.drawImage(img, col * 16, row * 16, 16, 16, px, py, this.cell, this.cell);
   }
 

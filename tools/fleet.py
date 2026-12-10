@@ -7,6 +7,7 @@ tile is placed by hand here and nothing is picked at random. The walkable rows c
 stern castle, and a piece cannot stand on a rail.
 
 Use: python3 tools/fleet.py <pack-dir> <x0> <y0> <w> <h> <out.png> [--rows]
+     python3 tools/fleet.py --mask public/sprites/tiles/deck.png
      python3 tools/fleet.py <pack-dir> --fleet <out.png>
 """
 import base64
@@ -150,7 +151,77 @@ def rows(mask):
     return [''.join('.' if cell else '~' for cell in line) for line in mask]
 
 
+def mask_rows(path):
+    """The walkable rows of a finished deck image, measured from the art itself.
+
+    A cell is deck when it is flat deck timber: neither water, nor the pale bow wash, nor the dark
+    rail, nor the gangplank. The plank is read back from its own place over the bulkhead, and the
+    hull's near face is dropped. This is the map the fleet stage carries in its `rows`.
+    """
+    WIDTH, HEIGHT = 48, 13
+    img = Image.open(path).convert('RGBA')
+    deck = [[False] * WIDTH for _ in range(HEIGHT)]
+    for y in range(HEIGHT):
+        for x in range(WIDTH):
+            cell = img.crop((x * 32, y * 32, x * 32 + 32, y * 32 + 32))
+            px = [p for p in cell.getdata() if p[3] > 40]
+            if len(px) < 200:
+                continue
+            r = sum(p[0] for p in px) / len(px)
+            g = sum(p[1] for p in px) / len(px)
+            b = sum(p[2] for p in px) / len(px)
+            deck[y][x] = b <= r + 20 and 140 < r <= 175
+    for y in range(HEIGHT):
+        for x in range(WIDTH):
+            if deck[y][x]:
+                continue
+            gap = 0
+            while x + gap < WIDTH and not deck[y][x + gap]:
+                gap += 1
+            if 0 < gap <= 2 and x > 0 and x + gap < WIDTH and deck[y][x - 1] and deck[y][x + gap]:
+                for i in range(gap):
+                    deck[y][x + i] = True
+    for y in range(PLANK[1], PLANK[1] + PLANK[3]):
+        for x in range(PLANK[0], PLANK[0] + PLANK[2]):
+            deck[y][x] = True
+    for y in range(10, HEIGHT):
+        deck[y] = [False] * WIDTH
+    # The plank is the only road over the bulkhead between the hulls: on every other row those
+    # columns are open sea, so no piece walks round the plank.
+    for y in range(HEIGHT):
+        if PLANK[1] <= y < PLANK[1] + PLANK[3]:
+            continue
+        for x in range(PLANK[0], PLANK[0] + PLANK[2]):
+            deck[y][x] = False
+    # A lone board off the deck is an artist's detail, not a place to stand: keep the one deck a
+    # piece can walk end to end.
+    seen = [[False] * WIDTH for _ in range(HEIGHT)]
+    keep = [[False] * WIDTH for _ in range(HEIGHT)]
+    for y in range(HEIGHT):
+        for x in range(WIDTH):
+            if not deck[y][x] or seen[y][x]:
+                continue
+            stack, part = [(x, y)], []
+            seen[y][x] = True
+            while stack:
+                cx, cy = stack.pop()
+                part.append((cx, cy))
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    nx, ny = cx + dx, cy + dy
+                    if 0 <= nx < WIDTH and 0 <= ny < HEIGHT and deck[ny][nx] and not seen[ny][nx]:
+                        seen[ny][nx] = True
+                        stack.append((nx, ny))
+            if len(part) >= 10:
+                for cx, cy in part:
+                    keep[cy][cx] = True
+    deck = keep
+    return [''.join('.' if cell else '~' for cell in row) for row in deck]
+
+
 if __name__ == '__main__':
+    if sys.argv[1] == '--mask':
+        print('\n'.join("      '%s'," % r for r in mask_rows(sys.argv[2])))
+        sys.exit(0)
     pack = sys.argv[1]
     if sys.argv[2] == '--fleet':
         img, mask = fleet(pack)

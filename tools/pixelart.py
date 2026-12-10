@@ -206,45 +206,74 @@ def siege() -> None:
 # The fortress gate, from the temple sheet: the pack's own pitched roof and its own battlemented
 # arch. The wall is cut on the middle of its archway and mirrored, so the gate is whole and no piece
 # of the sheet is cut in half. The pack draws a gateway as a hole, so a dark hall is laid behind it.
-GATE_ROOF = (176, 0, 144, 96)
-GATE_HALF = (176, 96, 66, 64)
+# The gatehouse, in the temple's own stone. A crop of the sheet's gate ends in the middle of a course,
+# which reads as a half-drawn sprite, so the gate is drawn from the pack's palette: brick courses, a
+# coping, merlons on top, an arched doorway cut through it and a plinth under it.
+GATE_W, GATE_H = 104, 92
+BRICK = (172, 116, 64, 255)
+MORTAR = (124, 87, 72, 255)
+STONE = (166, 133, 124, 255)
+LIGHT = (224, 196, 161, 255)
+PLINTH = (96, 78, 62, 255)
 HALL = (18, 15, 22, 255)
 
 
 def gate() -> None:
-    """`public/sprites/props/fortress.png`: a whole gatehouse with a dark open doorway."""
-    src = Image.open(ROOT / "public/sprites/tiles/TilesetTemple.png").convert("RGBA")
-    half = src.crop((GATE_HALF[0], GATE_HALF[1], GATE_HALF[0] + GATE_HALF[2], GATE_HALF[1] + GATE_HALF[3]))
-    wall = Image.new("RGBA", (half.width * 2, half.height), (0, 0, 0, 0))
-    wall.alpha_composite(half, (0, 0))
-    wall.alpha_composite(half.transpose(Image.FLIP_LEFT_RIGHT), (half.width, 0))
-    # The hall behind: every hole in the wall, filled dark. The doorway and the gaps between the
-    # battlements then read as the inside of the gate, not as the ground showing through.
-    hollow = wall.split()[3].point(lambda a: 255 - a)
-    hall = Image.new("RGBA", wall.size, HALL)
-    hall.putalpha(hollow)
-    wall.alpha_composite(Image.alpha_composite(Image.new("RGBA", wall.size, (0, 0, 0, 0)), hall))
-    roof = src.crop((GATE_ROOF[0], GATE_ROOF[1], GATE_ROOF[0] + GATE_ROOF[2], GATE_ROOF[1] + GATE_ROOF[3]))
-    out = Image.new("RGBA", (GATE_ROOF[2], GATE_ROOF[3] + GATE_HALF[3] - 14), (0, 0, 0, 0))
-    out.alpha_composite(roof, (0, 0))
-    out.alpha_composite(wall, ((out.width - wall.width) // 2, GATE_ROOF[3] - 14))
+    """`public/sprites/props/fortress.png`: one whole gatehouse on its plinth, with an arched doorway."""
+    out = Image.new("RGBA", (GATE_W, GATE_H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(out)
+    # Brick courses: a course every eight pixels, the bricks offset on the course below, so the wall
+    # never shows a straight seam that the eye can follow.
+    wall_top, plinth_top = 16, GATE_H - 10
+    d.rectangle([0, wall_top, GATE_W - 1, plinth_top - 1], fill=BRICK)
+    for i, y in enumerate(range(wall_top, plinth_top, 8)):
+        d.line([(0, y + 7), (GATE_W - 1, y + 7)], fill=MORTAR)
+        offset = 8 if i % 2 else 0
+        for x in range(-8 + offset, GATE_W, 16):
+            d.line([(x, y), (x, y + 6)], fill=MORTAR)
+    # Coping and merlons: a light stone band over the wall, then blocks with gaps between them.
+    d.rectangle([0, wall_top - 4, GATE_W - 1, wall_top - 1], fill=LIGHT)
+    for x in range(4, GATE_W - 4, 20):
+        d.rectangle([x, 2, x + 11, wall_top - 5], fill=LIGHT)
+        d.line([(x, wall_top - 5), (x + 11, wall_top - 5)], fill=STONE)
+    d.line([(0, 1), (GATE_W - 1, 1)], fill=STONE)
+    # The doorway: an arch cut through to the dark hall, framed in light stone with a keystone.
+    cx = GATE_W // 2
+    door_w, door_h, spring = 34, 30, 16
+    left, right = cx - door_w // 2, cx + door_w // 2
+    floor = plinth_top
+    for grow, colour in ((2, LIGHT), (0, HALL)):
+        l, r = left - grow, right + grow
+        top = floor - door_h - spring - grow
+        d.rectangle([l, floor - door_h + grow, r, floor], fill=colour)
+        d.pieslice([l, top, r, top + (r - l)], 180, 360, fill=colour)
+    d.rectangle([cx - 4, floor - door_h - spring - 4, cx + 4, floor - door_h - spring + 1], fill=STONE)
+    # The plinth, and the shadow it casts, so the building stands on the ground.
+    d.rectangle([0, plinth_top, GATE_W - 1, GATE_H - 3], fill=PLINTH)
+    d.rectangle([0, GATE_H - 2, GATE_W - 1, GATE_H - 1], fill=(40, 32, 28, 160))
+    # A darker stone down each edge, so the wall reads as a face and not as a cut.
+    for y in range(wall_top - 4, GATE_H - 2):
+        out.putpixel((0, y), STONE)
+        out.putpixel((GATE_W - 1, y), STONE)
     save(out, str(ROOT / "public/sprites/props/fortress.png"))
 
 
 # Standing water, in three shapes: a wide pool, a round pool and a long thin one. The colours are the
 # sea's own cell, so a puddle on the field is the same water as the sea round the fleet.
+# Every pool stays two pixels inside its 32 px cell, so the damp ring round it is never cut off by
+# the edge of the sprite.
 POOLS = (
-    ((1, 11, 22, 26), (8, 7, 30, 24), (4, 16, 18, 28), (14, 9, 29, 20)),
-    ((9, 11, 24, 26), (6, 14, 21, 28), (14, 12, 27, 23)),
-    ((1, 14, 21, 24), (9, 11, 30, 21), (17, 15, 31, 24), (6, 15, 22, 26)),
+    ((2, 11, 22, 26), (8, 7, 29, 24), (4, 16, 18, 27), (14, 9, 28, 20)),
+    ((9, 11, 24, 26), (6, 14, 21, 27), (14, 12, 27, 23)),
+    ((2, 14, 21, 24), (9, 11, 29, 21), (17, 15, 29, 24), (6, 15, 22, 26)),
 )
 # The shallows catch the sky, the middle holds the sea's own blue, the near edge sits in its own
 # shadow, and the damp ground round the pool is darker than the grass it lies in.
 SKY = (126, 176, 196)
 SEA = (76, 104, 133)
 DEEP = (58, 82, 110)
-RIM = (48, 70, 96)
-DAMP = (32, 42, 34)
+RIM = (56, 84, 112)
+DAMP = (44, 56, 66)
 
 
 def blend(a: tuple[int, int, int], b: tuple[int, int, int], t: float) -> tuple[int, int, int, int]:
@@ -268,7 +297,7 @@ def puddles() -> None:
         # lies in the ground and does not sit on it like a sticker.
         damp = ImageChops.subtract(shape.filter(ImageFilter.MaxFilter(5)), shape).filter(ImageFilter.GaussianBlur(0.8))
         ring = Image.new("RGBA", (32, 32), DAMP + (0,))
-        ring.putalpha(damp.point(lambda v: int(v * 0.34)))
+        ring.putalpha(damp.point(lambda v: int(v * 0.30)))
         cell.alpha_composite(ring)
         # The water itself, row by row: the sky at the far edge, the sea across the middle, and the
         # pool's own shadow at the near edge.
@@ -276,7 +305,7 @@ def puddles() -> None:
         px = water.load()
         for y in range(top, bot + 1):
             t = (y - top) / max(1, bot - top)
-            colour = blend(SKY, SEA, t / 0.45) if t < 0.45 else blend(SEA, DEEP, (t - 0.45) / 0.55)
+            colour = blend(SKY, SEA, t / 0.75) if t < 0.75 else blend(SEA, DEEP, (t - 0.75) / 0.25)
             for x in range(32):
                 if shape.getpixel((x, y)):
                     px[x, y] = colour
@@ -284,16 +313,18 @@ def puddles() -> None:
         # A darker line just inside the edge, so the rim reads as wet ground and not as grey stone.
         inner = ImageChops.subtract(shape, shape.filter(ImageFilter.MinFilter(3)))
         rim = Image.new("RGBA", (32, 32), RIM + (0,))
-        rim.putalpha(inner.point(lambda v: 190 if v else 0))
+        rim.putalpha(inner.point(lambda v: 150 if v else 0))
         cell.alpha_composite(rim)
         # Two ripples and one pale glint: the marks a still pool keeps on its surface.
         rd = ImageDraw.Draw(cell)
-        for ry in (top + 6, top + 10, top + 14):
+        for ry in (top + 8, top + 13):
             span = [x for x in range(32) if shape.getpixel((x, ry))]
             if len(span) < 14:
                 continue
             x0 = span[0] + (len(span) - 8) // 2
-            rd.line([(x0, ry), (x0 + 7, ry)], fill=(176, 210, 224, 130))
+            # Opaque: a half-transparent line drawn straight onto the cell would erase the water under it
+            # and let the grass show through, which reads as a green scratch in the pool.
+            rd.line([(x0, ry), (x0 + 7, ry)], fill=(196, 224, 236, 255))
         strip.alpha_composite(cell, (i * 32, 0))
     save(strip, str(ROOT / "public/sprites/fx/puddle.png"))
 

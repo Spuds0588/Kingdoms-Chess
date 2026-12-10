@@ -184,14 +184,20 @@ export class Renderer {
       const z = fit
         ? Math.floor(Math.min(this.w / world.state.w, (this.h - (this.demoFrame ? 32 : 150)) / world.state.h) / 4) * 4
         : Math.round(Math.min(this.w, this.h) / (phone ? 6 : 9) / 8) * 8;
-      this.cellW = this.cellH = fit ? clamp(z, 24, 88) : clamp(z, 56, 88);
+      // A long board is scrolled, never squashed: a demo keeps a readable cell and lets the camera
+      // travel, so a piece stays a thumb wide on a 22-row road and a 48-wide deck.
+      this.cellW = this.cellH = fit ? clamp(z, phone ? 40 : 48, 72) : clamp(z, 56, 88);
     }
     // A pinch scales whatever the screen picked, on the board and on the field alike.
     this.cellW = clamp(Math.round(this.cellW * this.zoom), 28, 160);
     this.cellH = clamp(Math.round(this.cellH * this.zoom), 28, 160);
     this.cell = this.cellH;
     // The field keeps a clear strip at the bottom for the turn buttons, so no piece sits under them.
-    this.band = chess || this.demoFrame ? 0 : Math.min(124, Math.round(this.h * 0.17));
+    // A demo used to spend that strip on the board; now that a long board scrolls, the strip is worth
+    // more than the space, because a piece hidden under END TURN cannot be picked at all.
+    // On a phone the turn buttons stack, so the strip is deeper there: a piece under END TURN can
+    // be neither seen nor picked.
+    this.band = chess ? 0 : Math.min(220, Math.round(this.h * (phone ? 0.24 : 0.17)));
     // A new stage frames the army once its own cell size and band are known. The reset that starts a
     // stage runs before this, still holding the chess board's geometry, and that framing put the back
     // rank under the turn buttons. A pinch is not a new stage, so it never re-frames.
@@ -925,6 +931,13 @@ export class Renderer {
       }
     }
 
+    // Standing water goes down after the whole board, so a pool that spills past its own cell is not
+    // painted over by the tile beside it: a cut pool edge reads as a bug, not as water.
+    if (world.def.floor !== 'grid' && world.def.floor !== 'deck') {
+      for (let y = ins; y < h; y++) for (let x = 0; x < w; x++) this.drawPuddle(world, x, y, 0);
+      if (ins > 0) for (let y = 0; y < ins; y++) for (let x = 0; x < w; x++) this.drawPuddle(world, x, y, rowDy);
+    }
+
     // Path breadcrumbs.
     if (view.preview) {
       const p = view.preview.path;
@@ -1344,14 +1357,6 @@ export class Renderer {
       const fx = (s % 2) * 16;
       ctx.drawImage(IMG.spikes, fx, 0, 16, 16, px, py, c, c);
     }
-    // Standing water: the rain pools in the low ground, and a piece that lands here slides on. The
-    // pool is its own sprite over the ground, so it sits in the grass with a damp edge and a lip
-    // that catches the sky, and it never reads as a blue tile in the field.
-    if (t.puddle && IMG.puddle) {
-      const frame = t.seed % 3;
-      const pool = c * 1.1;
-      ctx.drawImage(IMG.puddle, frame * 32, 0, 32, 32, px + c * 0.5 - pool / 2, py + c * 0.52 - pool / 2, pool, pool);
-    }
     // The fortress: a stone gate with a roof over it, standing on the square that wins the run.
     // Its art is a building, so it rises above its own tile, and the pieces draw in front of it.
     const gate = world.def.escape;
@@ -1361,6 +1366,29 @@ export class Renderer {
       const ww = (hh * img.width) / img.height;
       ctx.drawImage(img, this.sx(x + 0.5) - ww / 2, this.sy(y + 1) - hh, ww, hh);
     }
+  }
+
+  /**
+   * Standing water: the rain pools in the low ground and a piece that lands there slides on. The pool
+   * is its own sprite over the ground, a little wider than its cell, so it sits in the grass with a
+   * damp edge and a lip that catches the sky instead of reading as a blue tile.
+   */
+  private drawPuddle(world: World, x: number, y: number, dy: number): void {
+    const t = world.tile(x, y);
+    if (!t?.puddle || !IMG.puddle) return;
+    const c = this.cell;
+    const pool = c * 1.1;
+    this.ctx.drawImage(
+      IMG.puddle,
+      (t.seed % 3) * 32,
+      0,
+      32,
+      32,
+      this.sx(x) + c * 0.5 - pool / 2,
+      this.sy(y) + dy + c * 0.52 - pool / 2,
+      pool,
+      pool,
+    );
   }
 
   /** Cyberspace: a cold plate under a neon grid that pulses at a walking pace. */

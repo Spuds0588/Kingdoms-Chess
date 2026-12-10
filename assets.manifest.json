@@ -81,14 +81,6 @@
       ],
       "license": "CC0 1.0",
       "url": "https://spritepilot.com/free-game-assets/"
-    },
-    {
-      "name": "Wood Bridge",
-      "authors": [
-        "Xavier4321"
-      ],
-      "license": "CC0 1.0",
-      "url": "https://opengameart.org/content/wood-bridge"
     }
   ],
   "assets": [
@@ -384,8 +376,8 @@
     },
     {
       "file": "public/sprites/tiles/gangplank.png",
-      "pack": 11,
-      "source": "BridgeTiles.png, the left-hand board: one 96x96 length of plank bridge with its rope lashings (three tiles)"
+      "pack": 8,
+      "source": "drawn by tools/deck-board.py from the ship deck timber: boards laid across the walkway with a dark kerb on each side, three cells wide"
     },
     {
       "file": "public/sprites/foes/totem.png",

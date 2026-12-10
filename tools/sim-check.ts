@@ -1159,21 +1159,21 @@ for (const [i, def] of STAGES.entries()) {
   check('every piece on the fleet starts on the deck', w.state.units.every((u) => w.isWalkable(u.x, u.y)), 'a piece started off the boards');
   // The flagship's deck holds the army; everything outside the deck and the gangplank is sea.
   check('the hull is not walkable', !w.isWalkable(7, 10));
-  check('the sea between the hulls is not walkable', !w.isWalkable(25, 4));
-  check('the gangplank is walkable', w.isWalkable(25, 8));
+  check('the sea between the hulls is not walkable', !w.isWalkable(3, 8));
+  check('the gangplank is walkable', w.isWalkable(10, 8));
   const queen = w.state.units.find((u) => u.kind === 'queen' && u.side === 'white')!;
   const foe = w.state.units.find((u) => u.kind === 'pawn' && u.side === 'black')!;
-  // The deck's far edge is one cell from the sea: a charge from the board below throws the pawn
-  // over the rail and into the water.
+  // The flagship's deck ends one row from the sea: a charge up the deck's own line throws the pawn
+  // over the bow and into the water.
   queen.x = 8;
-  queen.y = 7;
+  queen.y = 2;
   foe.x = 8;
-  foe.y = 6;
+  foe.y = 1;
   foe.hp = 99;
   w.state.turn = 'white';
   w.state.actions = 9;
   w.state.lordUsed = {};
-  const res = w.applyAction({ type: 'move', unitId: queen.id, to: { x: 8, y: 6 } });
+  const res = w.applyAction({ type: 'move', unitId: queen.id, to: { x: 8, y: 1 } });
   check('a shove over the rail is a drowning', res.ok && res.events.some((e) => e.t === 'drown') && !foe.alive, `${foe.x},${foe.y} alive ${foe.alive}`);
 
   // A piece that somehow ends on the rail goes over the side too, whatever put it there.

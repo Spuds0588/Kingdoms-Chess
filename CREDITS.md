@@ -90,10 +90,12 @@ No AI-generated art is used, and nothing on screen is painted with canvas shapes
   then ship, then masts, then sails. `tools/fleet.py` renders those two layers of the flagship and of
   its tender and lays the two hulls one behind the other, with open sea between them. No tile in
   either hull is placed by hand or at random: the arrangement inside each ship is the artist's own.
-- `public/sprites/tiles/gangplank.png`: the board bridge from **Xavier4321's "Wood Bridge"** (CC0),
-  cut to one 96x96 length: three tiles of planks bound with rope at both ends. `tools/fleet.py` lays
-  three lengths of it end to end over the sea between the hulls, so it overlaps one board of each
-  deck and is the only road from one ship to the other.
+- `public/sprites/tiles/gangplank.png`: our own plank, drawn by `tools/deck-board.py` from the deck's
+  own timber: boards laid across the walkway, a dark kerb down each side, three cells wide and as long
+  as the water between the two decks. No rope bridge and no log steps: a gangplank is a plank road.
+- `public/sprites/tiles/deck.png` is laid out by `tools/deck-board.py`, which puts the two hulls of
+  `tools/fleet.py` side by side — one moored alongside the other, both pointing the same way — and
+  drops the plank between their decks.
 
 The Ninja pack also ships `Backgrounds/Tilesets/TilesetWater.png`, but the game keeps SciGho's
 open-water cell for the sea: the Ninja tiles read as cloud when they repeat. The boat and the sail

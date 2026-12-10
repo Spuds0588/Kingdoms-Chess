@@ -809,61 +809,67 @@ export const DEMO_STAGES: Record<string, StageDef> = {
       { kind: 'bishop', side: 'black', x: 8, y: 1, hp: 4 },
     ],
   },
-  // The fleet: two hulls from the ship tileset, moored one behind the other with open sea between
-  // them, and a gangplank laid over that sea from deck to deck.
-  // `deck.png` is rendered from the artist's own Tiled map by `tools/fleet.py` — the flagship as the
-  // artist laid it out, and its tender alongside. One 32 px tile is one board cell, so the deck, the
-  // rail and the hull are the artist's arrangement, and `gangplank.png` is a rope-bound board laid
-  // across the join. It is the only road from one deck to the other, three cells wide, so a rank can
-  // cross it. Every cell that is not deck or plank is water: a piece shoved past the rail is gone.
+  // The fleet: two hulls from the ship tileset, moored side by side — one alongside the other, both
+  // pointing the same way, never bow to stern — with open sea between their decks and a gangplank
+  // laid across it.
+  // `deck.png` comes in two steps: `tools/fleet.py` cuts the artist's own hulls out of the pack's
+  // Tiled map, and `tools/deck-board.py` lays them one above the other and draws a plain plank
+  // between the decks. One 32 px tile is one board cell, so the deck, the rail and the hull are the
+  // artist's arrangement, and the plank is the only road from one ship to the other. Every cell that
+  // is not deck or plank is water: a piece shoved past the rail is gone.
   fleet: {
     name: 'DEMO: THE FLEET DECK',
     mode: 'kingdoms',
-    w: 48,
-    h: 13,
+    w: 23,
+    h: 19,
     actions: 3,
     floor: 'deck',
     sky: '#0a1418',
     ground: '#5b4a35',
     kingdom: { name: 'THE PLUM COURT', color: '#7a2f63' },
-    // A row is the deck image's own tile row, measured from the art: a board cell is flat deck
-    // timber, and the rail, the hull and the sea are water, so a blow that reaches them puts a piece
-    // over the side. The flagship's boards are rows 6 to 9, the tender sits one row higher at 5 to 9,
-    // and the gangplank covers the dark bulkhead between them on rows 7 to 9. Rows 10 to 12 are the
-    // hull's near face: a piece that stood there stood on the outside of the ship.
+    // A row is the deck image's own tile row, measured from the art by `python3 tools/deck-board.py`:
+    // a cell is deck when it is flat deck timber. The two hulls lie side by side, both pointing the
+    // same way, with open sea between them, and the gangplank over that sea is the only road from one
+    // deck to the other. The rail, the hull and the sea are water, so a shove there is a drowning.
     rows: [
-      '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
-      '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
-      '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
-      '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
-      '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~...~~',
-      '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~.................~~',
-      '~~~~~.................~~~~~~~.................~~',
-      '~.............................................~~',
-      '~.............................................~~',
-      '~~...........................................~~~',
-      '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
-      '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
-      '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+      '~~~~~~~~~~~~~~~~~~~~~~~',
+      '~~~~~~................~',
+      '~~~...................~',
+      '~~~~..................~',
+      '~~~~~~~~..............~',
+      '~~~~~~~~~...~.~~~~~.~~~',
+      '~~~~~~~~~...~~~~~~~~~~~',
+      '~~~~~~~~~...~~~~~~~~~~~',
+      '~~~~~~~~~...~~~~~~~~~~~',
+      '~~~~~~~~~...~~~~~~~~~~~',
+      '~~~~~~~~~...~~~~~~~~~~~',
+      '~~~~~~~~~...~~~~..~~~~~',
+      '~~~...........~~~.~~~~~',
+      '~~~...............~~~~~',
+      '~~~...............~~~~~',
+      '~~~............~~~~~~~~',
+      '~~~~~~~~...~~~~~~~~~~~~',
+      '~~~~~~~~~~~~~~~~~~~~~~~',
+      '~~~~~~~~~~~~~~~~~~~~~~~',
     ],
     units: [
-      { kind: 'rook', side: 'white', x: 8, y: 8 },
-      { kind: 'knight', side: 'white', x: 9, y: 8 },
-      { kind: 'bishop', side: 'white', x: 10, y: 8 },
-      { kind: 'queen', side: 'white', x: 11, y: 8 },
-      { kind: 'king', side: 'white', x: 12, y: 8 },
-      { kind: 'bishop', side: 'white', x: 13, y: 8 },
-      { kind: 'knight', side: 'white', x: 14, y: 8 },
-      { kind: 'rook', side: 'white', x: 15, y: 8 },
-      ...Array.from({ length: 8 }, (_, i): StageUnit => ({ kind: 'pawn', side: 'white', x: i + 8, y: 7 })),
-      { kind: 'rook', side: 'black', x: 31, y: 8, hp: 6 },
-      { kind: 'idol', side: 'black', x: 32, y: 8, hp: 6 },
-      { kind: 'bishop', side: 'black', x: 33, y: 8, hp: 4 },
-      { kind: 'king', side: 'black', x: 34, y: 8, hp: 20 },
-      { kind: 'queen', side: 'black', x: 35, y: 8, hp: 7 },
-      { kind: 'sphinx', side: 'black', x: 36, y: 8, hp: 5 },
-      { kind: 'rook', side: 'black', x: 37, y: 8, hp: 6 },
-      ...Array.from({ length: 5 }, (_, i): StageUnit => ({ kind: 'pawn', side: 'black', x: 33 + i, y: 9, hp: 3 })),
+      { kind: 'rook', side: 'white', x: 8, y: 4 },
+      { kind: 'knight', side: 'white', x: 9, y: 4 },
+      { kind: 'bishop', side: 'white', x: 10, y: 4 },
+      { kind: 'queen', side: 'white', x: 11, y: 4 },
+      { kind: 'king', side: 'white', x: 12, y: 4 },
+      { kind: 'bishop', side: 'white', x: 13, y: 4 },
+      { kind: 'knight', side: 'white', x: 14, y: 4 },
+      { kind: 'rook', side: 'white', x: 15, y: 4 },
+      ...Array.from({ length: 8 }, (_, i): StageUnit => ({ kind: 'pawn', side: 'white', x: i + 8, y: 3 })),
+      { kind: 'rook', side: 'black', x: 6, y: 14, hp: 6 },
+      { kind: 'idol', side: 'black', x: 7, y: 14, hp: 6 },
+      { kind: 'bishop', side: 'black', x: 8, y: 14, hp: 4 },
+      { kind: 'king', side: 'black', x: 9, y: 14, hp: 20 },
+      { kind: 'queen', side: 'black', x: 10, y: 14, hp: 7 },
+      { kind: 'sphinx', side: 'black', x: 11, y: 14, hp: 5 },
+      { kind: 'rook', side: 'black', x: 12, y: 14, hp: 6 },
+      ...Array.from({ length: 5 }, (_, i): StageUnit => ({ kind: 'pawn', side: 'black', x: 8 + i, y: 13, hp: 3 })),
     ],
   },
   // The court's other board pieces: a shrine idol and a carved sphinx, both on their plinths.

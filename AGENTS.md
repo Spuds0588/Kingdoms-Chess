@@ -138,19 +138,18 @@ This is a low-memory development machine. Every task leaves the machine idle:
   square takes `max(1, atk/2)`, and a survivor is thrown one square outwards (`quake`). Its move list
   never offers a normal blow, so the leap is the whole of its attack. A giant piece is also
   **immune to knockback**: `shove` returns at once for a boss, so no charge moves it.
-- **The fleet deck is two whole hulls with a gangplank between them.** `floor: 'deck'` draws
-  `public/sprites/tiles/deck.png` one 32 px tile to one board cell, with the sea drawn under it. The
-  image is the flagship and its tender from the artist's own Tiled map, one hull behind the other with
-  open sea between them, built by `python3 tools/fleet.py <pack> --fleet <out.png>` — never a pile of
-  tiles placed by hand. The hulls do not touch: a rope-bound board (`public/sprites/tiles/
-  gangplank.png`, three cells deep and seven long, laid from one deck to the other) is the only road
-  between them, and it covers the rail on both sides. The board is that image: 48x13, and the stage's
-  rows are measured from it, so the walkable shape is the deck boards and the plank, and a rail or a
-  hull is never walked on. `python3 tools/fleet.py --mask public/sprites/tiles/deck.png` prints the
-  rows from the art: a cell is deck when it is flat deck timber, the plank covers the dark bulkhead,
-  and the hull's near face (rows 10 to 12) is always water. Change the art and the rows follow it.
-  Every piece must start on a board cell, and `seaSweep` runs after every action and turn: any piece
-  left on water, void or a rail drowns.
+- **The fleet deck is two whole hulls moored alongside, with a gangplank between them.** `floor:
+  'deck'` draws `public/sprites/tiles/deck.png` one 32 px tile to one board cell, with the sea drawn
+  under it. Two tools make that image, in this order: `python3 tools/fleet.py <pack> --fleet <out.png>`
+  cuts the artist's own hulls from the pack's Tiled map (run it into a scratch file), and
+  `python3 tools/deck-board.py` takes those hulls from `deck.png` and lays them one above the other —
+  side by side, both pointing the same way, never bow to stern — with open sea between their decks.
+  It then draws `public/sprites/tiles/gangplank.png` itself: plain boards with a dark kerb, three
+  cells wide and as long as the water between the decks. No rope bridge and no log steps. The plank is
+  the only road from one ship to the other. The board is 23x19, and the tool prints the stage's rows:
+  a cell is deck when it is flat deck timber, the plank is always walkable, and a board that is not
+  joined to the deck is dropped. Every piece must start on a board cell, and `seaSweep` runs after
+  every action and turn: any piece left on water, void or a rail drowns.
 - **The sea is instant death for a piece thrown into it.** On a deck board `shovePath` lets a blow
   carry a piece over the rail and onto a water cell, and `shove` drowns it there (`drown`: dead at
   once, a `drown` event, no death blow, no knockback to answer). Walking on water is still impossible,
@@ -160,7 +159,7 @@ This is a low-memory development machine. Every task leaves the machine idle:
   view from the first frame. `?level=` boards are framed to fit the whole board on the screen
   (`renderer.setFitBoard(true)`, a cell from 24 to 88 px) and draw no minimap, because the rule is the
   whole board. `meteor` is 10x22: a long road from the army up to the fortress gate, so the walk under
-  the clock is the rule it shows. `fleet` is 48x13: two hulls, the sea between them, and the gangplank.
+  the clock is the rule it shows. `fleet` is 23x19: two hulls alongside, the sea between them, and the plank.
 - **The field stays zoomed in.** One tile is about 80 CSS px on a desktop and 64 on a phone. The player
   drags to look around and pinches with two fingers to zoom (28-160 px per tile); the camera never zooms
   out to fit the whole board on its own. The camera may pull a far edge two tiles inside the screen, so

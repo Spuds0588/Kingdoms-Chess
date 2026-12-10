@@ -532,3 +532,21 @@
 - [x] The bush is the flat round shrub, not the tuft with a hard outline
 - [x] The meteor road reaches the gate: the track runs up column 5 into the door at (5, 2)
 - [ ] Owner's call: the road is pink-brown field earth — keep it, or make a track sprite of our own?
+
+## Owner pass 15: ships alongside, scrolling maps, a whole gate (done 2026-12-10)
+
+- [x] The two hulls lie side by side — one alongside the other, both pointing the same way — and never
+      bow to stern. `tools/deck-board.py` lays them out and prints the rows
+- [x] The rope bridge is gone: the gangplank is our own plain plank from the deck's timber, three cells
+      wide and as long as the water between the decks. The Wood Bridge pack is removed
+- [x] A hull that runs to the frame edge reads as a ship sailing out of the picture
+- [x] Puddles are drawn inside their sprite, so no edge is cut, and the damp ring is grey-blue: no
+      green lines in the water
+- [x] A long map keeps a readable cell and scrolls (drag, pinch, or the camera following the army)
+      instead of shrinking to fit the screen
+- [x] The strip above the turn buttons is deeper on a phone, so no piece hides under END TURN
+- [x] The fortress gate is a complete building: brick courses, coping, merlons, an arched doorway with
+      a keystone, a plinth and its shadow
+- [ ] Owner's call: the gate could be a bigger building (three storeys, towers) if the run should end
+      at a castle rather than a gatehouse
+- [ ] Owner's call: scrolling on a desktop is drag-only — should the arrow keys and a wheel pan too?

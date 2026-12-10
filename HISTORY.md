@@ -2,6 +2,33 @@
 
 Append-only. Newest entry at the bottom.
 
+## 2026-12-10 — pass 48: ships alongside, water that holds, and a camera that scrolls
+
+The owner's second look at the same three boards: the fleet still boarded bow to stern over a rope
+bridge, the puddles were clipped and streaked with green, the meteor map was too far away on a
+desktop, and the fortress was still half a building.
+
+- **Two ships lie side by side.** `tools/deck-board.py` takes the two hulls `tools/fleet.py` cuts out
+  of the ship pack, lays them one above the other — both pointing the same way, three cells of open
+  sea between them — and prints the stage's rows. A hull that runs to the frame edge reads as a ship
+  sailing on out of the picture, not as a sprite sliced down the middle.
+- **The gangplank is a plank.** The rope bridge from Xavier4321's "Wood Bridge" is gone, with its
+  pack and its manifest row. The tool draws the plank itself from the deck's timber: boards laid
+  across the walkway, a dark kerb down each side, three cells wide and as long as the water between
+  the decks. It is the only road from one ship to the other.
+- **Storm water holds.** Every pool is now drawn two pixels inside its sprite, so the damp ring is
+  never cut off by the cell edge, and the ring is grey-blue instead of green. The pool is sky at the
+  far edge, sea through the middle and shadow at the near edge, with pale ripples.
+- **The camera scrolls instead of shrinking.** A demo board keeps a readable cell (48 px on a
+  desktop, 40 on a phone) and the board scrolls when it is bigger than the screen: the 22-row meteor
+  road and the 23x19 fleet deck both travel under the camera, by drag, pinch or the follow of the
+  army. The strip above the turn buttons is deeper on a phone, so no piece hides under END TURN.
+- **A whole gatehouse.** `python3 tools/pixelart.py gate` no longer crops a wall that stops in the
+  middle of a course. It draws the gate from the temple's palette: brick courses, a stone coping,
+  merlons, an arched doorway with a keystone, a plinth and the shadow under it.
+- Checks: `npm run check`, `npm run simcheck`, `npm run build`, `pixelart.py credits` (68 credited, 72
+  shipped, 10 packs). `sw.js` → `kc-v44`.
+
 ## 2026-12-10 — pass 47: floors that lie flat, and a deck a piece stands on
 
 The owner sent three screenshots: the fleet deck, the meteor road and the rain board. The floors and

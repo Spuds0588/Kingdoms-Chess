@@ -352,7 +352,10 @@ for (const [i, def] of STAGES.entries()) {
   check('three moves keep it chess', w.state.mode === 'chess' && w.state.h === 8);
   const shot = moveOnce();
   check('fourth move cracks the board', !!shot && w.state.mode === 'kingdoms' && w.state.h === 14);
-  check('black court pulled back north', w.state.units.filter((u) => u.side === 'black').every((u) => u.y <= 3));
+  const court = w.state.units.filter((u) => u.alive && u.side === 'black');
+  check('black court pulled back north', court.every((u) => u.y <= 3));
+  // The rest of the black army is on the old board, and the old board is gone.
+  check('only the listed court survives the crack', court.length <= (w.def.reveal?.blacks.length ?? 0), `${court.length} stand`);
   check('white army keeps the south', w.state.units.filter((u) => u.side === 'white').every((u) => u.y >= 9));
 }
 

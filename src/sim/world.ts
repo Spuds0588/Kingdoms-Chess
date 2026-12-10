@@ -50,15 +50,18 @@ export class World {
     def.units.forEach((u, i) => {
       const stat = PIECES[u.kind];
       const bonus = relicStats(state, u.kind, u.side);
+      // The black court fields fewer pieces, so each one is a step tougher than yours — one step,
+      // not three. With the same orders per turn, a much tougher court wins on arithmetic alone.
       const hp = (u.hp ?? stat.hp) + bonus.hp;
+      const tough = u.side === 'black' && u.kind !== 'king' ? Math.min(hp, stat.hp + 1) : hp;
       state.units.push({
         id: i + 1,
         side: u.side,
         kind: u.kind,
         x: u.x,
         y: u.y,
-        hp: def.mode === 'chess' ? stat.hp : hp,
-        maxHp: hp,
+        hp: def.mode === 'chess' ? stat.hp : tough,
+        maxHp: tough,
         atk: stat.atk + bonus.atk,
         alive: true,
         fresh: true,
@@ -766,7 +769,6 @@ export class World {
         st.tiles.set(key(x, y), { x, y, terrain: t.terrain, hazard: t.hazard, prop: t.prop, seed: Math.floor(rand() * 100) });
       }
     }
-    const whiteSpots = new Set(st.units.filter((u) => u.alive && u.side === 'white').map((u) => key(u.x, u.y)));
     const queue = new Map<string, Coord[]>();
     for (const b of rev.blacks) queue.set(b.kind, [...(queue.get(b.kind) ?? []), { x: b.x, y: b.y }]);
     const taken = new Set<string>();
@@ -774,8 +776,14 @@ export class World {
     for (let y = 0; y < Math.min(4, rev.h); y++) for (let x = 0; x < rev.w; x++) if (this.isWalkable(x, y)) spare.push({ x, y });
     for (const u of st.units) {
       if (!u.alive || u.side !== 'black') continue;
-      const spot = queue.get(u.kind)?.shift() ?? spare.find((c) => !taken.has(key(c.x, c.y)) && !whiteSpots.has(key(c.x, c.y)));
-      if (!spot) continue;
+      // The court that the reveal does not list is the part of the army still standing on the old
+      // board: it falls with the board. Without this the first field is 16 against 15, not 16 against 7.
+      const spot = queue.get(u.kind)?.shift();
+      if (!spot) {
+        u.alive = false;
+        u.hp = 0;
+        continue;
+      }
       u.x = spot.x;
       u.y = spot.y;
       taken.add(key(spot.x, spot.y));

@@ -1154,3 +1154,50 @@ its head above the canopy.
 
 Open: the owner also said some pieces "should just be an outline". Not changed, because I do not know
 which case they mean. Ask.
+
+## 2026-12-09 — pass 32: a run to the victory card
+
+Goal: drive all twelve stages to the end, watch every screen, and make sure a player can win.
+
+Bugs found by driving the game, and fixed:
+- **The run could not reach stage 12.** The relic screen offers three relics from a pool of ten, and the
+  eleventh win found the pool empty: the screen took no card and the run stood there for good. An empty
+  pool now goes straight to the map. Found by clearing all twelve stages through the real screens.
+- **The first field was sixteen against fifteen.** The crack moved the seven listed pieces of the black
+  court up the new board, but the rest of the black army came with it, so the opening fight was a coin
+  flip. The court the reveal does not list now falls with the old board: sixteen against six or seven.
+- **The island and ship boards were more than half water.** Rows of stages 5 to 12 were 44-58% sea, with
+  one-tile gaps, and armies crawled and stalled (one stage ran 321 turns with no result). All eight maps
+  are rebuilt: the water is a sea at the edges with channels across, 25-31% of the board, no dead row, at
+  least four tiles open in every row, and dry ground where the two armies stand.
+- **The victory card said "ALL FOUR BOARDS TAKEN".** It now says twelve.
+
+Balance:
+- A black field piece is one step tougher than yours, not three (`hp` is held to base + 1). With the same
+  orders a turn, a much tougher court wins on arithmetic alone, and no amount of numbers helps.
+- Your King gains +2 max HP for each board taken. The enemy Kings grow to 44 HP; yours stood at 12.
+- The AI no longer lands a lord on a square the foe can answer (King -220, Queen -60) and keeps a King out
+  of the two-square ring of an enemy queen or king, which acts three times and can kill a King in one turn.
+- A King now follows the foe once the foe has only its King left. Two Kings that both walked away ran a
+  board to 1759 turns; that board now closes in about 140.
+- Stage 5 (the first island board, and the first with water) had the hardest court for its place in the
+  run: its King drops from 24 to 20 HP. A run that arrives with four relics wins it in 11 of 12 tries.
+
+Measured (headless campaign runner, twenty full campaigns, same seeds):
+- before the balance work, no campaign reached stage 12; after it, five of twenty cleared all twelve.
+- the first board is won by the simple AI in 17 of 24 runs, and in 14 of 24 before the crack fix.
+- still open: a stage can take 150-270 turns, and the AI loses the first board in about three runs of ten.
+
+Checks: `tsc`, build, `simcheck` SIM OK (with a new check that only the listed court survives the
+crack), `behaviourcheck` BEHAVIOUR OK, `overlap-check` LAYOUT OK, `camera-check` CAMERA OK,
+`edge-check` 0 console errors, and the full campaign walked from stage 1 to the victory card with the
+relic, map and battle screens at every step and no console errors.
+
+Then a real run of the built app played the game itself: five defeats along the way (each one restarted
+the run from board 1, as designed), then one run took all twelve boards, `phase: victory`, 0 console
+errors. Read back the screens: the victory card names twelve boards, the rebuilt water boards have a
+clear walk down the middle, and the map shows the taken boards in gold with the next one lit.
+
+Learned: two headless Chrome crashes with `Connection closed` were the machine, not the game — a batch of
+old headless browsers was left behind by a crashed test run. Kill them with `pgrep -af headless` before a
+long run.

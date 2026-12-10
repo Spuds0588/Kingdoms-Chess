@@ -42,7 +42,10 @@ export const relic = (id: string): Relic => byId.get(id as RelicId) ?? RELICS[0]
 export function relicStats(state: GameState, kind: PieceKind, side: Side): { hp: number; atk: number } {
   return {
     // Relics are the player's: the black army never gains from them.
-    hp: state.relics.includes('banner') && side === 'white' ? 1 : 0,
+    hp:
+      (state.relics.includes('banner') && side === 'white' ? 1 : 0) +
+      // Your King toughens with the campaign: the enemy Kings grow to 44 HP, so 12 does not last a run.
+      (kind === 'king' && side === 'white' ? Math.max(0, state.stage - 1) * 2 : 0),
     atk:
       (state.relics.includes('whetstone') && (kind === 'knight' || kind === 'bishop') && side === 'white' ? 1 : 0) +
       (state.relics.includes('thorns') && kind === 'king' && side === 'white' ? 2 : 0),

@@ -206,9 +206,14 @@ function relicIcon(kind: PieceKind, h: number, cls = 'relic-icon'): HTMLCanvasEl
 }
 
 function showRelicChoice(): void {
+  const pool = RELICS.filter((r) => !relics.includes(r.id)).sort(() => Math.random() - 0.5).slice(0, 3);
+  // Every relic already taken: there is nothing to pick, so go straight to the map.
+  if (pool.length === 0) {
+    showMap();
+    return;
+  }
   phase = 'relic';
   setBodyMode(false);
-  const pool = RELICS.filter((r) => !relics.includes(r.id)).sort(() => Math.random() - 0.5).slice(0, 3);
   const wrap = $('relic-cards');
   wrap.innerHTML = '';
   for (const r of pool) {

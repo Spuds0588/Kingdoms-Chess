@@ -14,11 +14,20 @@ export function chooseAction(world: World): ActionIntent | null {
   const king = world.king(foe);
   if (!king) return null;
   const threat = world.attacked(foe);
+  // A queen or king acts three times on its turn, so a square next to one is not safe at all:
+  // a court lord can walk in and strike three times, which is a whole King at twelve health.
+  const lordZone = new Set<string>();
+  for (const v of st.units) {
+    if (!v.alive || v.side !== foe || (v.kind !== 'queen' && v.kind !== 'king')) continue;
+    for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 2; dy++) lordZone.add(key(v.x + dx, v.y + dy));
+  }
   const rand = rng(st.seed + st.turnNo * 31 + st.actions * 7 + st.units.length);
   let best: ActionIntent | null = null;
   let bestScore = -Infinity;
   // A lone king must hunt, or two kings circle each other until the sun burns out.
   const lone = st.units.filter((u) => u.alive && u.side === side).length === 1;
+  // Two kings left and both walk away: the board never ends. Once the foe has only its King, a King hunts.
+  const foeLone = st.units.filter((u) => u.alive && u.side === foe).length === 1;
   const soldiers = st.units.filter((v) => v.alive && v.side === side && v.kind !== 'queen' && v.kind !== 'king');
   // The court is not brave. A queen or king that runs ahead of its own line is a gift, and the
   // enemy clears the field with it, so lords stay behind the soldiers and off any square the foe
@@ -44,7 +53,11 @@ export function chooseAction(world: World): ActionIntent | null {
         const kill = st.mode === 'chess' || target.hp <= u.atk;
         score += 30 + PIECES[target.kind].value * 5 + (kill ? 40 : 0);
         if (target.kind === 'king') score += 600;
-        if (threat.has(key(o.to.x, o.to.y)) && target.kind !== 'king') score -= 8;
+        if (threat.has(key(o.to.x, o.to.y)) && target.kind !== 'king') {
+          // A lord that lands where the foe can answer trades itself for one pawn and loses the board.
+          score -= u.kind === 'king' ? 220 : u.kind === 'queen' ? 60 : 8;
+        }
+        if (u.kind === 'king' && target.kind !== 'king' && lordZone.has(key(o.to.x, o.to.y))) score -= 60;
         // A lord answers a direct threat: a foe beside it, or one that can strike it. Without
         // this the timid court never fights and the king and queen take no attacks at all.
         const lord = u.kind === 'queen' || u.kind === 'king';
@@ -52,9 +65,11 @@ export function chooseAction(world: World): ActionIntent | null {
         if (direct) score += 70;
       } else {
         const after = st.mode === 'kingdoms' ? Math.hypot(o.to.x - king.x, o.to.y - king.y) : Math.hypot(o.to.x - st.w / 2, o.to.y - 3.5);
-        const pull = lone ? 18 : u.kind === 'queen' || u.kind === 'king' ? 3 : 10;
+        // A king walks away from the fight, not into it: the army wins the board, the king survives it.
+        const pull = lone ? 18 : u.kind === 'king' ? (foeLone ? 6 : -7) : u.kind === 'queen' ? 3 : 10;
+        if (u.kind === 'king' && lordZone.has(key(o.to.x, o.to.y))) score -= 60;
         score += (before - after) * pull;
-        if (threat.has(key(o.to.x, o.to.y))) score -= 14;
+        if (threat.has(key(o.to.x, o.to.y))) score -= u.kind === 'king' ? 220 : 14;
         if (u.kind === 'pawn') score += 2;
         // Long empty slides are usually a piece wandering off the fight.
         if (o.path.length > 3) score -= 6;

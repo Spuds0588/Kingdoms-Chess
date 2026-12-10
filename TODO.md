@@ -327,3 +327,23 @@
 
 - [ ] Ten relics with three offered: is the pool too thin late in a run, or fine for four boards?
 - [ ] Does a recruit relic feel as strong as a stat relic, or should it also add a coin?
+
+## Owner pass 15: a full run to the victory card (done 2026-12-09)
+
+- [x] Walked all twelve stages through the real screens: relic, map, battle, next board, victory card
+- [x] Fixed: an empty relic pool stood on an empty screen, so stage 12 was out of reach
+- [x] Fixed: the crack kept the whole black army (16 against 15); the court is now seven
+- [x] Fixed: stages 5-12 were 44-58% water with one-tile gaps; all eight maps rebuilt (25-31% water)
+- [x] Fixed: victory card says twelve boards, not four
+- [x] Balance: black field pieces one step tougher, not three; your King +2 max HP per board taken
+- [x] AI: lords no longer land where the foe can answer; a King keeps clear of an enemy queen or king
+- [x] A headless campaign runner (scratch file, removed after use) measured a change in minutes
+
+## Owner pass 15: open questions
+
+- [ ] A stage can run 150-270 turns for the simple AI. Is that too long to sit through, and should a
+      board end sooner (more damage, fewer pieces, a shorter field)?
+- [ ] The first board is a full chess opening, and the simple AI loses it in about three runs of ten.
+      Should the teaching board be gentler?
+- [ ] Ten relics cover ten of the eleven relic screens, so the last screen before the final board shows
+      nothing and skips. Should there be more relics, or should the last board offer coins instead?

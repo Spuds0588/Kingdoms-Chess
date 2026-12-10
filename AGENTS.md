@@ -184,13 +184,14 @@ shows a rail, a bow or open sea, and a piece then starts in the water.
   carry a piece over the rail and onto a water cell, and `shove` drowns it there (`drown`: dead at
   once, a `drown` event, no death blow, no knockback to answer). Walking on water is still impossible,
   so only a blow puts a piece over the side.
-- **Demo boards live in `DEMO_STAGES`, not `STAGES`.** `?level=rain`, `meteor`, `boss`, `fleet` or
-  `horde` starts one on field rules and never touches a save. A demo board must put the new rule in
+- **Demo boards live in `DEMO_STAGES`, not `STAGES`.** `?level=rain`, `meteor`, `boss`, `fleet`,
+  `salt` or `horde` starts one on field rules and never touches a save. A demo board must put the new rule in
   view from the first frame. `?level=` boards are framed to fit the whole board on the screen
   (`renderer.setFitBoard(true)`, a cell from 24 to 88 px) and draw no minimap, because the rule is the
   whole board. `meteor` is 10x22: a long road from the army up to the fortress gate, so the walk under
   the clock is the rule it shows. `fleet` is 23x31: three hulls alongside, the sea between them, a
-  gangplank over each gap, and the court spread over two of the three ships.
+  gangplank over each gap, and the court spread over two of the three ships. `salt` is `THE SALT
+  SHORE` with its fog off, so the whole island board and both ends of its plank bridge show at once.
 - **The field stays zoomed in.** One tile is about 80 CSS px on a desktop and 64 on a phone. The player
   drags to look around and pinches with two fingers to zoom (28-160 px per tile); the camera never zooms
   out to fit the whole board on its own. The camera may pull a far edge two tiles inside the screen, so

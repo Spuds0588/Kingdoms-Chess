@@ -568,3 +568,5 @@
       island floors on the same 10x20 frame?
 - [ ] Owner's call: the castle is 3.2 cells wide; a whole walled fortress would be a bigger change
 - [ ] Owner's call: scrolling on a desktop is drag-only — should the arrow keys and a wheel pan too?
+- [x] `?level=salt` shows a sea campaign board with its plank bridge in view, so the bridge can be
+      seen without a playthrough

@@ -917,6 +917,14 @@ export const DEMO_STAGES: Record<string, StageDef> = {
       ...Array.from({ length: 6 }, (_, i): StageUnit => ({ kind: 'pawn', side: 'black', x: 13 + i, y: 2, hp: 3 })),
     ],
   },
+  // A sea campaign board, open, with its plank bridge in view: the salt kingdom's channels are
+  // joined the same way the fleet's hulls are joined, and the bridge is the only place a piece can
+  // cross that water. Fog is off here so the whole board and both ends of the bridge show at once.
+  salt: {
+    ...STAGES[4],
+    name: 'DEMO: THE SALT BRIDGES',
+    fog: false,
+  },
   // The court's other board pieces: a shrine idol and a carved sphinx, both on their plinths.
   horde: {
     name: 'DEMO: THE COURT HORDE',

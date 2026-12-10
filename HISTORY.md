@@ -1810,3 +1810,22 @@ of it, which passed every check and still read as a floor plan.
 Checked: `tsc`, build, `simcheck` (SIM OK, including the new "no one-tile ledge" and "no one-tile
 gate" tests on the new shape), and the live board at `?level=salt` and the campaign board at
 `?stage=5`, with 0 console errors. Recorded as `kc-v50`.
+
+## 2026-12-10 — pass 52: a coast pack, and the seven sea boards
+
+- **A coast pack.** "Top down grass, beach and water tileset" by impossiblerealms (CC0, 16 px) supplies
+  the sand. The set ships one dark sand tone, so `python3 tools/pixelart.py beach` lifts the whole sheet
+  to a pale beach and writes `public/sprites/tiles/beach.png`; the source stays in `tools/`.
+- **A sand band.** A new `sand` terrain (`s`) and the renderer draw it from the pack. Every land cell
+  that touches water is sand, so each island has a beach instead of a granite rim.
+- **A shallow shelf and a foam line.** `drawShore` paints the water side of every land edge in its own
+  pass after the sea is down. It is in place; the screenshots do not show it clearly yet, so it needs
+  another look.
+- **The seven sea boards.** THE SALT SHORE, THE TWIN ISLETS (a stepping islet between two plank lanes),
+  THE LIGHTHOUSE (a lagoon inside its island), THE BROKEN BRIDGE (one sound span, one broken span), and
+  the three fleet boards as hull-shaped decks with a pointed bow and stern, water between the hulls and
+  plank gangways over each gap.
+- **An AI fix.** A court that loses its king but keeps a piece can stall a board for ever, because the
+  AI had nothing to march on. It now aims at the nearest enemy piece. `SIM OK` again.
+
+Screenshots of all seven are in `docs/maps/`.

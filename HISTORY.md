@@ -1785,3 +1785,28 @@ Checked: `tsc`, build, and the live fleet board after the URL change (`deck.png?
 the army on its deck and all three ships and both planks drawn, 0 console errors.
 
 Next: rebuild the salt boards as real islands under these rules, then the three sea campaign boards.
+
+## 2026-12-10 — pass 51: the salt shore rebuilt as an island chain
+
+The first board rebuilt under `MAP_BUILDING.md`. The old one was a land rectangle with water cut out
+of it, which passed every check and still read as a floor plan.
+
+- **Shape first.** The mask is three islands in a crooked chain: a north headland, a wide middle
+  island, a south landing beach. Each edge steps in and out by a cell, so the coast has headlands and
+  bays instead of ruler lines, and no island is a rectangle.
+- **A shore band, not a shore line.** Every land cell that touches water is rock shore, so each island
+  has a one-cell band that says where walking stops. Grass is the interior only.
+- **Two channels, four ways across.** The north channel has two gangplanks (x2-3 and x6-7); the south
+  channel has one gangplank beside a rock causeway. A route never resolves to one cell, and neither
+  crossing is the only door, so the player picks a route into the court.
+- **The court holds the headland behind a banner,** in ranks: foot soldiers nearest the planks, horse
+  and lords behind them, the king at the banner. The army lands on the south beach with its back to
+  the sea.
+- **Cover for the fog.** A tree on the middle island and a bush on the south island give the fog board
+  something to hide behind, both off the lane.
+- Review images are in `docs/maps/` (before, after, and a side-by-side sheet), because they are for
+  comparison, not for the game.
+
+Checked: `tsc`, build, `simcheck` (SIM OK, including the new "no one-tile ledge" and "no one-tile
+gate" tests on the new shape), and the live board at `?level=salt` and the campaign board at
+`?stage=5`, with 0 console errors. Recorded as `kc-v50`.

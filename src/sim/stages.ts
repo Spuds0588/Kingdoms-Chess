@@ -77,6 +77,8 @@ const ground = (fill: string, hole?: [x: number, n: number]): string => sea(hole
 
 // Terrain legend: . grass  , stone  d dirt  ~ water (blocks)  b plank bridge (walkable over sea)
 //                 ^ spikes  # rock (rough, one step to break)  T tree  % bush  I pillar
+//                 P palm (on sand, holds its square)  g dune grass (on sand, walkable)
+//                 C crag (a boulder on the rocky coast, holds its square)
 export const STAGES: StageDef[] = [
   {
     name: 'THE OLD BOARD',
@@ -311,15 +313,15 @@ export const STAGES: StageDef[] = [
     // wide, so no lane ever resolves to a single square, and no crossing is the only door.
     rows: [
       '~~~~Iss~~~',
-      '~~~s...ss~',
-      '~~s.....s~',
+      '~~~s...sP~',
+      '~~P.....s~',
       '~~s....s~~',
       '~~~s..s~~~',
       '~~s.ss.s~~',
       '~~bb~~bb~~',
       '~~bb~~bb~~',
       '~~s.ss.s~~',
-      '~s..T...s~',
+      '~s..T...P~',
       '~s......s~',
       '~~s....s~~',
       '~~~s.ss~~~',
@@ -362,7 +364,7 @@ export const STAGES: StageDef[] = [
     kingdom: { name: 'THE RUST COURT', color: '#a0402f' },
     rows: [
       '~~~ssss~~~',
-      '~~s....s~~',
+      '~~P....s~~',
       '~~s....s~~',
       '~~s....s~~',
       '~~~s..T~~~',
@@ -375,7 +377,7 @@ export const STAGES: StageDef[] = [
       '~~bb..bb~~',
       '~~~s..s~~~',
       '~~s..%.s~~',
-      '~~s....s~~',
+      '~~s....P~~',
       '~~s....s~~',
       '~~~s..s~~~',
       '~ss....ss~',
@@ -419,13 +421,13 @@ export const STAGES: StageDef[] = [
       '~~ss~~ss~~',
       '~~s.ss.s~~',
       '~~sT...s~~',
-      '~~s....s~~',
+      '~~P....s~~',
       '~~s.ss.s~~',
       '~~bb~~bb~~',
       '~~bb~~bb~~',
       '~~bb~~bb~~',
       '~~s.ss.s~~',
-      '~~s...%s~~',
+      '~~s...%P~~',
       '~~s....s~~',
       '~~~s..s~~~',
       '~~s....s~~',
@@ -467,7 +469,7 @@ export const STAGES: StageDef[] = [
     rows: [
       '~~~ssss~~~',
       '~~s....s~~',
-      '~~s....s~~',
+      '~~P....s~~',
       '~~s..T.s~~',
       '~~s....s~~',
       '~~s....s~~',
@@ -477,7 +479,7 @@ export const STAGES: StageDef[] = [
       '~~~bb~bb~~',
       '~~s..s.s~~',
       '~~s....s~~',
-      '~~s....s~~',
+      '~~s....P~~',
       '~~s....s~~',
       '~~~s%.s~~~',
       '~~s....s~~',
@@ -512,7 +514,7 @@ export const STAGES: StageDef[] = [
     h: 20,
     sky: '#0a1418',
     ground: '#5b4a35',
-    floor: 'ship',
+    floor: 'rock',
     fog: true,
     kingdom: { name: 'THE STEEL COURT', color: '#3f6f92' },
     rows: [
@@ -522,13 +524,13 @@ export const STAGES: StageDef[] = [
       '~........~',
       '~........~',
       '~........~',
-      '~........~',
+      '~C......C~',
       '~~bb~~bb~~',
       '~~......~~',
       '~........~',
       '~........~',
       '~........~',
-      '~........~',
+      '~C......C~',
       '~~......~~',
       '~~bb~~bb~~',
       '~~......~~',
@@ -551,7 +553,7 @@ export const STAGES: StageDef[] = [
       foe('pawn', 4, 5, 3),
       foe('pawn', 5, 5, 3),
       foe('pawn', 6, 5, 3),
-      // The court's statues wait on the middle hull, so the army meets them at the first plank.
+      // The court's statues wait on the middle shelf, so the army meets them at the first plank.
       foe('idol', 2, 9, 6),
       foe('sphinx', 7, 9, 6),
     ],
@@ -564,7 +566,7 @@ export const STAGES: StageDef[] = [
     h: 20,
     sky: '#0c1620',
     ground: '#57452f',
-    floor: 'ship',
+    floor: 'rock',
     fog: true,
     kingdom: { name: 'THE PLUM COURT', color: '#7a2f63' },
     rows: [
@@ -574,13 +576,13 @@ export const STAGES: StageDef[] = [
       '~........~',
       '~........~',
       '~~bbbb~~~~',
-      '~........~',
+      '~C......C~',
       '~........~',
       '~........~',
       '~........~',
       '~........~',
       '~~bbbb~~~~',
-      '~........~',
+      '~C......C~',
       '~........~',
       '~........~',
       '~~......~~',
@@ -611,30 +613,30 @@ export const STAGES: StageDef[] = [
     h: 20,
     sky: '#0a1a1a',
     ground: '#5e4a30',
-    floor: 'ship',
+    floor: 'rock',
     fog: true,
     kingdom: { name: 'THE TEAL COURT', color: '#2f6f6f' },
     rows: [
-      '~~~ssss~~~',
-      '~ss....ss~',
-      '~s......s~',
-      '~s......s~',
-      '~~s...ss~~',
+      '~~~....~~~',
+      '~........~',
+      '~........~',
+      '~........~',
+      '~~......~~',
       '~~bbbb~~~~',
-      '~s....sss~',
-      '~s......s~',
-      '~s......s~',
-      '~s......s~',
-      '~s......s~',
-      '~s....sss~',
+      '~C......C~',
+      '~........~',
+      '~........~',
+      '~........~',
+      '~........~',
+      '~........~',
       '~~bbbb~~~~',
-      '~~~s..s~~~',
-      '~~~s..s~~~',
-      '~~s....s~~',
-      '~s......s~',
-      '~s......s~',
-      '~ss....ss~',
-      '~~~ssss~~~',
+      '~~~....~~~',
+      '~~~....~~~',
+      '~~C....C~~',
+      '~........~',
+      '~........~',
+      '~........~',
+      '~~~....~~~',
     ],
     units: [
       ...army(18, 17),
@@ -976,6 +978,12 @@ export const terrainFor = (c: string): { terrain: 'grass' | 'stone' | 'dirt' | '
       return { terrain: 'grass', hazard: null, prop: 'tree' };
     case '%':
       return { terrain: 'grass', hazard: null, prop: 'bush' };
+    case 'P':
+      return { terrain: 'sand', hazard: null, prop: 'palm' };
+    case 'g':
+      return { terrain: 'sand', hazard: null, prop: 'bush' };
+    case 'C':
+      return { terrain: 'stone', hazard: null, prop: 'crag' };
     case 'I':
       return { terrain: 'stone', hazard: null, prop: 'banner' };
     default:

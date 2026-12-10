@@ -109,3 +109,13 @@ props from the previous pass are gone: the deck is a whole hull now.
 - **Top down grass, beach and water tileset** - impossiblerealms - CC0 1.0 - https://opengameart.org/content/top-down-grass-beach-and-water-tileset
 The sand for the island shore. `python3 tools/pixelart.py beach` lifts the pack's one dark sand tone to a pale
 beach and writes `public/sprites/tiles/beach.png`; the source sheet is `tools/beach-src.png` and is not shipped.
+`python3 tools/pixelart.py verge` cuts the island grass into a ragged lip (`verge.png`), so grass and sand meet
+in a broken line. `python3 tools/shore.py` draws the two water bands in the sea cell's own tones: `shallow.png`
+(one seamless shelf cell, drawn at half alpha so the tide moves under it) and `foam.png` (sixteen cells, one for
+each way a water cell can face land).
+
+## Palms
+
+- **Palms** - fryhet - CC0 1.0 - https://opengameart.org/content/palms
+The island palm (`public/sprites/props/palm.png`, cropped to 46x52). A palm is low cover like a bush: a piece
+walks past the trunk and under the fronds.

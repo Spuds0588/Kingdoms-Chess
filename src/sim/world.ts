@@ -164,9 +164,10 @@ export class World {
   isWalkable(x: number, y: number): boolean {
     const t = this.tile(x, y);
     if (!t || t.terrain === 'water' || t.terrain === 'void') return false;
-    // A rock is rough ground, not a wall: a piece may climb it. A bush is low cover too. Every other
-    // prop (a tree, a banner, a mast, a moored boat) holds its square.
-    return !(t.prop && t.prop !== 'bush' && t.prop !== 'rock');
+    // A rock is rough ground, not a wall: a piece may climb it. A bush and a palm are low cover too:
+    // a piece walks past the trunk and under the fronds. Every other prop (a tree, a banner, a mast,
+    // a moored boat) holds its square.
+    return !(t.prop && t.prop !== 'bush' && t.prop !== 'rock' && t.prop !== 'palm');
   }
 
   /** Ground a piece can walk over, not just stand on. A rock stops the step that enters it. */

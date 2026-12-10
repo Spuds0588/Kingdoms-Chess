@@ -89,6 +89,22 @@
    ],
    "license": "CC0 1.0",
    "url": "https://opengameart.org/content/top-down-grass-beach-and-water-tileset"
+  },
+  {
+   "name": "Palms",
+   "authors": [
+    "fryhet"
+   ],
+   "license": "CC0 1.0",
+   "url": "https://opengameart.org/content/palms"
+  },
+  {
+   "name": "Brown Rock Tileset - Top Down RPG Pixel Art",
+   "authors": [
+    "Mushra Games"
+   ],
+   "license": "OGA-BY 3.0",
+   "url": "https://opengameart.org/content/brown-rock-tileset-top-down-rpg-pixel-art"
   }
  ],
  "assets": [
@@ -435,12 +451,42 @@
   {
    "file": "public/sprites/tiles/beach.png",
    "pack": 10,
-   "source": "terrain_tiles24.png as shipped: the set's own sand field is read by cell (col,row), 1,4 2,4 3,4 1,5 2,5"
+   "source": "terrain_tiles24.png as shipped: the set's own sand field is read by cell (col,row), 7,5 5,5 2,5 6,4 7,4, and lifted to a pale beach by `pixelart.py beach`"
   },
   {
-   "file": "public/sprites/tiles/shore.png",
+   "file": "public/sprites/tiles/verge.png",
+   "pack": 0,
+   "source": "sixteen cells of the island grass cell (1,12) of TilesetFloor, cut into a ragged two to four px lip by `pixelart.py verge`, one cell for each side that holds grass"
+  },
+  {
+   "file": "public/sprites/props/palm.png",
+   "pack": 11,
+   "source": "palm.png, cropped to its 46x52 art box"
+  },
+  {
+   "file": "public/sprites/tiles/rock.png",
+   "pack": 12,
+   "source": "the pack's plateau-top tone (179,132,70) with its dark (168,121,58) and light (194,143,76) specks, laid as four seamless 16 px cells by `pixelart.py rock`"
+  },
+  {
+   "file": "public/sprites/tiles/cliff.png",
+   "pack": 12,
+   "source": "the pack's cliff lip and wall tones, drawn as sixteen 32 px wall cells by tools/cliff.py, one for each way a sea cell can face rock"
+  },
+  {
+   "file": "public/sprites/props/crag.png",
+   "pack": 12,
+   "source": "a standing boulder cropped from the rock sheet, 48x96"
+  },
+  {
+   "file": "public/sprites/tiles/shallow.png",
    "pack": 4,
-   "source": "the coast: sixteen cells in the sea cell's own two tones, one for each way a cell of land can face the sea, drawn by tools/shore.py. Each carries the foam that breaks on the sand, the shelf it breaks over, and a dither into the deep sea"
+   "source": "the shelf: one seamless pale cell in the sea cell's own two tones, drawn by tools/shore.py and laid at half alpha over the animated sea"
+  },
+  {
+   "file": "public/sprites/tiles/foam.png",
+   "pack": 4,
+   "source": "the foam that breaks on the sand: sixteen cells in the sea cell's own tones, one for each way a water cell can face land, drawn by tools/shore.py"
   }
  ]
 }

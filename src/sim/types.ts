@@ -15,10 +15,10 @@ export const isFoe = (k: PieceKind): k is FoeKind => k === 'idol' || k === 'sphi
 export type Terrain = 'grass' | 'stone' | 'dirt' | 'sand' | 'water' | 'plank' | 'void';
 /** The ground a stage is painted with. `grid` is code-drawn cyberspace, not a pack tile. `deck` is
  * one whole ship from the ship tileset, drawn one 32 px tile to a cell. */
-export type FloorName = 'meadow' | 'trampled' | 'throne' | 'island' | 'ship' | 'deck' | 'grid';
+export type FloorName = 'meadow' | 'trampled' | 'throne' | 'island' | 'rock' | 'ship' | 'deck' | 'grid';
 export type HazardKind = 'spikes';
-/** Scenery. A prop blocks its square unless it is a rock (rough ground) or a bush (walkable). */
-export type PropKind = 'tree' | 'rock' | 'bush' | 'pillar' | 'banner' | 'rubble';
+/** Scenery. A prop blocks its square unless it is a rock (rough ground), a bush or a palm (walkable). */
+export type PropKind = 'tree' | 'rock' | 'bush' | 'palm' | 'crag' | 'pillar' | 'banner' | 'rubble';
 /** Weather is a stage rule: rain makes the ground slick, and a meteor shower falls on a clock. */
 export type Weather = 'rain' | 'meteor';
 

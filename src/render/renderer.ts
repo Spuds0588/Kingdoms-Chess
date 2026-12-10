@@ -936,8 +936,8 @@ export class Renderer {
     if (world.def.floor !== 'grid' && world.def.floor !== 'deck') {
       for (let y = ins; y < h; y++) for (let x = 0; x < w; x++) this.drawPuddle(world, x, y, 0);
       if (ins > 0) for (let y = 0; y < ins; y++) for (let x = 0; x < w; x++) this.drawPuddle(world, x, y, rowDy);
-      // The coast goes on after every cell is down: a shelf and its foam sit outside the sand, so a
-      // neighbour can never paint over the edge of it.
+      // The water bands go on after every cell is down: the shelf and its foam belong to the sea, so
+      // a land tile can never paint over the edge of them.
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) this.drawCoast(world, x, y);
     }
 
@@ -1337,10 +1337,18 @@ export class Renderer {
       return;
     }
     const set = FLOOR_ART[floor];
-    // Beach: the coast pack's sand, laid on the ring of land that meets the sea.
+    // Beach: the coast pack's sand, laid on the ring of land that meets the sea. The grass does not
+    // stop on a ruler line: on every side that holds grass, a ragged lip of the island's own grass
+    // grows into the sand, so the two grounds meet in a broken edge.
     if (t.terrain === 'sand' && set.sand && IMG.beach) {
       const [fc, fr] = set.sand[s % set.sand.length];
       ctx.drawImage(IMG.beach, fc * 16, fr * 16, 16, 16, px, py, c, c);
+      const verge = IMG.verge;
+      if (verge) {
+        const green = (dx: number, dy: number): number => (world.tile(x + dx, y + dy)?.terrain === 'grass' ? 1 : 0);
+        const mask = green(-1, 0) | (green(0, -1) << 1) | (green(1, 0) << 2) | (green(0, 1) << 3);
+        if (mask) ctx.drawImage(verge, (mask % 4) * 16, ((mask / 4) | 0) * 16, 16, 16, px, py, c, c);
+      }
       return;
     }
     // Sea: SciGho's Water+ open water, one seamless cell, so the sea moves as one tide. A cell of sea
@@ -1365,7 +1373,9 @@ export class Renderer {
     } else {
       const cells = t.terrain === 'dirt' ? set.dirt : t.terrain === 'stone' ? set.stone : set.grass;
       const [fc, fr] = cells[s % cells.length];
-      if (IMG.floorTiles) ctx.drawImage(IMG.floorTiles, fc * 16, fr * 16, 16, 16, px, py, c, c);
+      // The rocky coast has a ground sheet of its own; every other floor cuts from TilesetFloor.
+      const sheet = floor === 'rock' ? IMG.rock : IMG.floorTiles;
+      if (sheet) ctx.drawImage(sheet, fc * 16, fr * 16, 16, 16, px, py, c, c);
       else {
         ctx.fillStyle = world.def.ground;
         ctx.fillRect(px, py, c, c);
@@ -1389,26 +1399,81 @@ export class Renderer {
   }
 
   /**
-   * A coast: deep sea, then a shelf of shallow water, then the foam that breaks on the sand. The
-   * sprite sits on every land cell that touches water and reaches a quarter of a cell out on each
-   * side, so the shelf lies on the sea and the sand shows through its middle. One rule paints a
-   * straight coast, a bay and a headland alike, and a narrow channel gets a shelf on both sides.
+   * A coast: deep sea, then two steps of shallow water, then the foam that breaks on the sand. The
+   * bands sit on the *sea* cells, one whole cell deep, so they meet the land on its own edge and two
+   * shallow cells join with no seam. The shelf is drawn at half alpha over the animated sea, so the
+   * tide still moves under it and no cell carries a rim. A cell beside a plank is open water: a
+   * bridge crosses a channel, not a beach.
    */
   private drawCoast(world: World, x: number, y: number): void {
+    // Only the salt islands wear a beach. A hull is a hull: a shelf, a foam line and a sand rim round
+    // a ship's deck read as a coastline that should not be there, so the fleet keeps bare sea.
+    if (world.def.floor !== 'island' && world.def.floor !== 'rock') return;
     const t = world.tile(x, y);
-    const img = IMG.shore;
-    if (!t || !img || t.terrain === 'water' || t.terrain === 'void') return;
+    if (!t) return;
+    // A rocky coast ends in a wall, not a beach: the lit lip and the shadow go on the rim of the
+    // rock itself, and the sea beyond stays plain water. The band lies inside the cell, so it never
+    // paints over a plank or the next land cell.
+    if (world.def.floor === 'rock') {
+      // The sea breaks on the foot of the wall, so a water cell beside rock gets a short foam line.
+      if (t.terrain === 'water') {
+        const bank = (dx: number, dy: number): boolean => {
+          const n = world.tile(x + dx, y + dy);
+          return !!n && n.terrain !== 'water' && n.terrain !== 'void' && n.terrain !== 'plank';
+        };
+        const breakMask = (bank(-1, 0) ? 1 : 0) | (bank(0, -1) ? 2 : 0) | (bank(1, 0) ? 4 : 0) | (bank(0, 1) ? 8 : 0);
+        const foam = IMG.foam;
+        if (!breakMask || !foam) return;
+        const fw = foam.width / 4;
+        const fh = foam.height / 4;
+        const g = this.ctx;
+        g.save();
+        g.globalAlpha = 0.62;
+        g.drawImage(foam, (breakMask % 4) * fw, ((breakMask / 4) | 0) * fh, fw, fh, this.sx(x), this.sy(y), this.cell, this.cell);
+        g.restore();
+        return;
+      }
+      if (t.terrain === 'void' || t.terrain === 'plank') return;
+      const sea = (dx: number, dy: number): boolean => world.tile(x + dx, y + dy)?.terrain === 'water';
+      const rim = (sea(-1, 0) ? 1 : 0) | (sea(0, -1) ? 2 : 0) | (sea(1, 0) ? 4 : 0) | (sea(0, 1) ? 8 : 0);
+      const cliff = IMG.cliff;
+      if (!rim || !cliff) return;
+      const w = cliff.width / 4;
+      const h = cliff.height / 4;
+      this.ctx.drawImage(cliff, (rim % 4) * w, ((rim / 4) | 0) * h, w, h, this.sx(x), this.sy(y), this.cell, this.cell);
+      return;
+    }
+    if (t.terrain !== 'water') return;
+    const shelf = IMG.shallow;
+    if (!shelf) return;
+    const ctx = this.ctx;
     const c = this.cell;
-    const wet = (dx: number, dy: number): boolean => world.tile(x + dx, y + dy)?.terrain === 'water';
-    // The sheet is sixteen cells, one for each way a cell of land can face the sea.
-    const mask = (wet(-1, 0) ? 1 : 0) | (wet(0, -1) ? 2 : 0) | (wet(1, 0) ? 4 : 0) | (wet(0, 1) ? 8 : 0);
-    if (!mask) return;
-    const size = c * 1.4;
-    const px = this.sx(x) + c * 0.5 - size / 2;
-    const py = this.sy(y) + c * 0.5 - size / 2;
-    const cellW = img.width / 4;
-    const cellH = img.height / 4;
-    this.ctx.drawImage(img, (mask % 4) * cellW, ((mask / 4) | 0) * cellH, cellW, cellH, px, py, size, size);
+    const px = this.sx(x);
+    const py = this.sy(y);
+    // Any dry ground counts as a bank. A plank is a bridge, not a bank: it spans the sea.
+    const bank = (dx: number, dy: number): boolean => {
+      const n = world.tile(x + dx, y + dy);
+      return !!n && n.terrain !== 'water' && n.terrain !== 'void' && n.terrain !== 'plank';
+    };
+    const ring = [-1, 0, 1].flatMap((dx) => [-1, 0, 1].map((dy) => (dx || dy ? bank(dx, dy) : false)));
+    const near = ring.some(Boolean);
+    // One step out, a paler shelf: water that is a cell away from land only gets a third of it.
+    const outer = [-1, 0, 1].flatMap((dx) => [-1, 0, 1].map((dy) => (dx || dy ? near && world.tile(x + dx, y + dy)?.terrain === 'water' && [-1, 0, 1].some((ex) => [-1, 0, 1].some((ey) => (ex || ey ? bank(dx + ex, dy + ey) : false))) : false)));
+    if (!near && !outer.some(Boolean)) return;
+    ctx.save();
+    ctx.globalAlpha = near ? 0.62 : 0.28;
+    ctx.drawImage(shelf, px, py, c, c);
+    ctx.globalAlpha = 1;
+    const foam = IMG.foam;
+    if (near && foam) {
+      const mask = (bank(-1, 0) ? 1 : 0) | (bank(0, -1) ? 2 : 0) | (bank(1, 0) ? 4 : 0) | (bank(0, 1) ? 8 : 0);
+      if (mask) {
+        const cellW = foam.width / 4;
+        const cellH = foam.height / 4;
+        ctx.drawImage(foam, (mask % 4) * cellW, ((mask / 4) | 0) * cellH, cellW, cellH, px, py, c, c);
+      }
+    }
+    ctx.restore();
   }
 
   /**

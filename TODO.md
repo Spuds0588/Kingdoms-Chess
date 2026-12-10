@@ -570,3 +570,20 @@
 - [ ] Owner's call: scrolling on a desktop is drag-only — should the arrow keys and a wheel pan too?
 - [x] `?level=salt` shows a sea campaign board with its plank bridge in view, so the bridge can be
       seen without a playthrough
+
+## Pass 49 (2026-12-10)
+
+- [x] Pale beach: `beach.png` regenerated from the coast pack with its grain kept
+- [x] Grass lip (`verge.png`) so grass and sand meet in a broken line
+- [x] Shelf and foam drawn on the water (`shallow.png`, `foam.png`), two cells deep, half alpha
+- [x] No coast on a hull, and no coast wrapped around a plank bridge
+- [x] Palm prop (`P`) on every salt island, low cover like a bush; sea grass in the shelf
+- [x] `SIM OK`, typecheck, credits pass; screenshots of stages 5-11 refreshed
+- [ ] Owner's call: more organic island shapes (bays and headlands) on the four salt boards
+
+## Pass 50 (2026-12-10)
+
+- [x] Rocky coast for stages 9-11: Brown Rock ground, cliff rim (`tools/cliff.py`), foam at the wall
+- [x] Crag boulder prop (`C`) on the rocky boards
+- [x] Palms moved to different banks on stages 5-8, so the salt boards are less alike
+- [x] `SIM OK`, typecheck, build, credits; screenshots of all seven stages refreshed

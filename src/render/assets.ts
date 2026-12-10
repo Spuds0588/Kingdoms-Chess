@@ -8,7 +8,7 @@ const BASE = import.meta.env.BASE_URL;
  * minute max-age, so a redrawn deck or castle can stay old for a whole session. A new `?v=` is a new
  * URL, so the new pixels are always fetched. `public/sw.js` carries the same number for the shell.
  */
-const ASSET_V = '55';
+const ASSET_V = '65';
 
 const FILES = {
   board: 'sprites/chess/board.png',
@@ -24,7 +24,13 @@ const FILES = {
   floorCarpet: 'sprites/tiles/floor-carpet.png',
   water: 'sprites/tiles/water.png',
   beach: 'sprites/tiles/beach.png',
-  shore: 'sprites/tiles/shore.png',
+  verge: 'sprites/tiles/verge.png',
+  shallow: 'sprites/tiles/shallow.png',
+  foam: 'sprites/tiles/foam.png',
+  rock: 'sprites/tiles/rock.png',
+  cliff: 'sprites/tiles/cliff.png',
+  crag: 'sprites/props/crag.png',
+  palm: 'sprites/props/palm.png',
   flagRed: 'sprites/props/flag-red.png',
   flagBlack: 'sprites/props/flag-black.png',
   deck: 'sprites/tiles/deck.png',
@@ -166,6 +172,9 @@ const SOIL: [number, number][] = [[1, 8], [8, 8], [8, 9], [9, 9]];
 const STONE: [number, number][] = [[14, 16], [15, 16], [16, 16], [17, 16], [16, 15]];
 // Pale marble, for hall edges and for stone that stands above the ground.
 const MARBLE: [number, number][] = [[5, 16], [6, 16], [7, 16], [6, 15]];
+// Rocky coast ground: four 16 px cells in the rock pack's own tan (pixelart.py rock), and no other
+// ground in that floor. Rock does not grow a road, a lawn or a stone path.
+const ROCK: [number, number][] = [[0, 0], [1, 0], [0, 1], [1, 1]];
 
 export const FLOOR_ART: Record<Exclude<FloorName, 'grid'>, FloorSet> = {
   meadow: {
@@ -207,6 +216,13 @@ export const FLOOR_ART: Record<Exclude<FloorName, 'grid'>, FloorSet> = {
     dirt: [[1, 8], [12, 8]],
     stone: STONE,
   },
+  // The rocky coast: one tan rock ground, its edge drawn as a cliff wall (tools/cliff.py) on the sea,
+  // and boulders from the same pack for cover.
+  rock: {
+    grass: ROCK,
+    dirt: ROCK,
+    stone: ROCK,
+  },
   // A whole ship, not a floor set: the deck board draws the ship's own 32 px tiles instead.
   deck: {
     grass: [[12, 8], [1, 8]],
@@ -230,6 +246,11 @@ export const PROP_ART: Record<PropKind, PropArt | null> = {
   // a cell, and a crop from inside a bigger boulder fills its square with flat grey.
   rock: { img: 'nature', x: 176, y: 192, w: 16, h: 16 },
   bush: { img: 'nature', x: 16, y: 160, w: 16, h: 16 },
+  // A palm from fryhet's CC0 set: 46x52 px, so it stands about one and a half cells tall and its
+  // fronds lean over the beach. Its trunk is thin, so a piece may walk past it.
+  palm: { img: 'palm', x: 0, y: 0, w: 46, h: 52, cellsW: 1.5, cellsH: 1.7 },
+  // A standing boulder from the rock pack, one and a half cells tall. It holds its square.
+  crag: { img: 'crag', x: 0, y: 0, w: 64, h: 52, cellsW: 1.35 },
   pillar: { img: 'nature', x: 336, y: 224, w: 48, h: 48, cellsW: 1.6, cellsH: 1.6 },
   rubble: { img: 'nature', x: 240, y: 288, w: 16, h: 16 },
   banner: { img: 'nature', x: 0, y: 0, w: 16, h: 16 },

@@ -370,22 +370,78 @@ def puddles() -> None:
 
 
 def beach() -> None:
-    """The coast pack's sand, lifted to a pale beach tone.
+    """The coast pack's sand, moved to a pale beach tone.
 
     The set ships one sand tone only, and it is a dark brown that reads as wet earth beside this
-    game's bright sea. Every cell of the sheet is brightened by the same curve, so the band still
-    tiles seamlessly and no cell stands out. The source sheet lives in tools/, not in public/, so it
-    is not shipped.
+    game's bright sea. This tool keeps the pack's own grain (every pixel moves by its own lightness),
+    so the band still tiles and no cell goes flat. The source sheet lives in tools/, not in public/,
+    so it is not shipped.
     """
     im = Image.open(ROOT / "tools/beach-src.png").convert("RGBA")
     px = im.load()
+    clamp = lambda v: max(0, min(255, int(v)))
     for y in range(im.height):
         for x in range(im.width):
             r, g, b, a = px[x, y]
             if a == 0:
                 continue
-            px[x, y] = (min(255, int(r * 1.55 + 34)), min(255, int(g * 1.5 + 30)), min(255, int(b * 1.45 + 26)), a)
+            # Lightness of the pack's grain, centred on its own mid brown, drives the pale sand.
+            lum = r * 0.3 + g * 0.5 + b * 0.2
+            k = (lum - 118) / 255.0
+            px[x, y] = (clamp(226 + k * 150), clamp(208 + k * 140), clamp(163 + k * 110), a)
     save(im, str(ROOT / "public/sprites/tiles/beach.png"))
+
+
+def rock() -> None:
+    """Rocky coast ground.
+
+    The rock pack's own plateau top is a flat tan field, so this tool lays that tone in a seamless
+    16 px cell with a few darker pebbles in a hash, never a border, and writes four variants. The
+    cliff edge (tools/cliff.py) and the boulders are the pack's own pixels.
+
+    The colours are the pack's: its plateau top (179,132,70), its darker speck (168,121,58) and its
+    light speck (194,143,76).
+    """
+    sheet = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+    base, dark, light = (171, 125, 64), (156, 110, 52), (186, 140, 78)
+    for v in range(4):
+        cell = Image.new("RGBA", (16, 16), base + (255,))
+        px = cell.load()
+        for y in range(16):
+            for x in range(16):
+                h = (x * 37 + y * 53 + v * 101) % 97
+                if h < 9:
+                    px[x, y] = dark + (255,)
+                elif h < 13:
+                    px[x, y] = light + (255,)
+        sheet.alpha_composite(cell, ((v % 2) * 16, (v // 2) * 16))
+    save(sheet, str(ROOT / "public/sprites/tiles/rock.png"))
+
+
+def verge() -> None:
+    """The grass lip that grows into a sand cell.
+
+    A beach must not end on a ruler line. Sixteen cells, one for each side that holds grass (1 left,
+    2 top, 4 right, 8 bottom): the middle of the cell is clear, and the side that faces grass carries
+    the island's own grass in a ragged two to four px lip. The renderer draws it on every sand cell
+    beside grass, so the two grounds meet in a broken line and not a staircase.
+    """
+    grass = Image.open(ROOT / "public/sprites/tiles/TilesetFloor.png").convert("RGBA")
+    # The island floor's first grass cell, so the lip is the same green the field uses.
+    cell = grass.crop((1 * 16, 12 * 16, 2 * 16, 13 * 16))
+    gpx = cell.load()
+    sheet = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+    for mask in range(16):
+        out = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+        px = out.load()
+        for y in range(16):
+            for x in range(16):
+                d = [x if mask & 1 else 99, y if mask & 2 else 99, 15 - x if mask & 4 else 99, 15 - y if mask & 8 else 99]
+                if min(d) > 2 + ((x * 7 + y * 11 + mask * 5) % 3):
+                    continue
+                px[x, y] = gpx[x, y]
+        sheet.alpha_composite(out, ((mask % 4) * 16, (mask // 4) * 16))
+    save(sheet, str(ROOT / "public/sprites/tiles/verge.png"))
 
 
 def credits() -> None:
@@ -426,6 +482,10 @@ def main(argv: list[str]) -> None:
         puddles()
     elif cmd == "beach":
         beach()
+    elif cmd == "verge":
+        verge()
+    elif cmd == "rock":
+        rock()
     elif cmd == "credits":
         credits()
     else:

@@ -109,7 +109,8 @@ rail, a bow or open sea, and a piece then starts in the water.
   /tmp/grid.png`, then look at that image.
 - **Scenery holds its square; nothing takes blows.** A tree, a banner and a pillar block
   (`isWalkable` false). A rock is rough ground: one step breaks it and ends that move, and the next
-  step walks on. A bush is low cover you can walk through. Breakable cover with health (fence,
+  step walks on. A bush and a palm are low cover you can walk through: the trunk is thin and the
+  fronds lean over the square. A crag is a standing boulder from the rock pack and holds its square. Breakable cover with health (fence,
   crates, a powder crate) was built, played and cut: it slowed the board without adding a decision.
   The boat and the sail were props from the old fleet board and are gone: the fleet is a whole ship
   now (see the deck rule below).
@@ -185,6 +186,20 @@ rail, a bow or open sea, and a piece then starts in the water.
   channel stays open water, so a blow can still throw a piece in. Each sea stage carries one, placed
   by the `bridge` table in `stages.ts`, so the salt kingdom reads as islands joined the same way the
   fleet's hulls are joined.
+- **A coast has five bands, and the sea owns two of them.** Deep sea, a shallow shelf, foam, sand,
+  grass. `drawCoast` paints the shelf and the foam on the *water* cells: `shallow.png` is one
+  seamless pale cell drawn at half alpha, so the tide still moves under it and two shallow cells
+  join with no seam; `foam.png` is sixteen cells, one for each way a water cell can face land, so
+  the foam only breaks on the sides that hold sand. The shelf is two cells deep: the second step is
+  the same cell at a third of the alpha. The sand is a land tile (`s`), and `verge.png` grows the
+  island grass into it in a ragged lip, so grass and sand meet in a broken line and not a ruler
+  edge. **A plank is a bridge, not a bank:** a water cell beside a plank is open sea, so no foam or
+  shelf wraps a bridge. Only the `island` floor draws a coast; a hull has no beach.
+- **The rocky coast ends in a wall, not a beach.** Stages 9 to 11 use `floor: 'rock'`: a tan rock ground
+  from Mushra Games' Brown Rock Tileset (`pixelart.py rock`), a cliff rim on the land cell edges that
+  face the sea (`tools/cliff.py`, lit lip, dark crest and an inner shadow), a short foam line on the
+  sea at the foot of the wall, and crag boulders (`C`) for cover. There is no sand and no shelf on
+  those boards.
 - **The sea is instant death for a piece thrown into it.** On a deck board `shovePath` lets a blow
   carry a piece over the rail and onto a water cell, and `shove` drowns it there (`drown`: dead at
   once, a `drown` event, no death blow, no knockback to answer). Walking on water is still impossible,

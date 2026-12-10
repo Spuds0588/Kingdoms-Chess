@@ -16,9 +16,9 @@ Most map bugs in this project came from those three disagreeing, not from bad ar
 
 ## 1. The board is drawn as text first
 
-`stages.ts` holds each board as strings: `.` grass, `,` stone, `d` dirt, `~` water, `b` plank
-bridge, `^` spikes, `#` rock, `T` tree, `%` bush, `I` pillar, `E` gate. This is the mask, and it is
-the source of truth for movement. The renderer reads the same rows to pick art.
+`stages.ts` holds each board as strings: `.` grass, `,` stone, `d` dirt, `s` sand, `~` water, `b` plank
+bridge, `^` spikes, `#` rock, `T` tree, `%` bush, `P` palm, `C` crag (rocky coast boulder), `I` pillar, `E` gate. This is the mask, and
+it is the source of truth for movement. The renderer reads the same rows to pick art.
 
 Rules:
 
@@ -38,61 +38,68 @@ Rules:
    one-cell jitter every 3 to 5 cells. Large shape first, small jitter last.
 3. **Use all the edges you have.** A rectangle only ever shows straight edges and four outer corners,
    so the inner corners and diagonals of the tile set never appear. Good shapes use them.
-4. **Build a shore band, not a shore line.** One cell of shallow water or foam, one cell of wet sand,
-   then dry land. The band is what tells the player where walking stops.
-5. **Keep land at least 3 cells wide.** Two is a ledge. One is a bug.
-6. **Islands cluster.** Two to four cells in a group, plus one satellite. Six lone one-cell islets are
+4. **Build a shore band, not a shore line.** The renderer draws the sea in five bands: deep water, two
+   cells of shallow shelf, foam on the sand edge, the sand cell, then the grass lip. Mark the sand as
+   `s` and leave the sea as `~`; do not hand-place shelf or foam. One cell of sand is enough for a
+   beach, and two cells read as a wider shore on a big island.
+5. **A bridge is not a bank.** A `b` plank spans open water and the sea under and beside it stays
+   deep. Never put `s` on a cell beside a plank to "finish" the bridge, and never run a plank along
+   the shore: the coast must stop at the bridge, not wrap it.
+6. **Keep land at least 3 cells wide.** Two is a ledge. One is a bug.
+7. **Islands cluster.** Two to four cells in a group, plus one satellite. Six lone one-cell islets are
    noise, not a place.
-7. **Never cut the map edge with a straight line of terrain.** End a board with water, cliff, dense
+8. **Palms sit on the sand, one or two to an island.** A palm is punctuation, like a lone boulder:
+   put it on a beach corner or where the eye enters the island, never in a two-cell lane.
+9. **Never cut the map edge with a straight line of terrain.** End a board with water, cliff, dense
    forest, or a road that runs out of frame.
-8. **Water is a weapon.** Lethal water is good design: it makes a shove a kill, and both sides can use
+10. **Water is a weapon.** Lethal water is good design: it makes a shove a kill, and both sides can use
    it. But it must never be the only route, and a bridge must never be one cell wide.
-9. **Bridges cross at the thin part and land on both banks.** A plank that ends in water is a trap
+11. **Bridges cross at the thin part and land on both banks.** A plank that ends in water is a trap
    that reads as a path. Make it two cells wide, put a real bank at each end, and keep water under
    the rest of the channel.
-10. **Everything walkable is drawn walkable.** If the art shows a rail, a hull wall, a wave or a gap,
+12. **Everything walkable is drawn walkable.** If the art shows a rail, a hull wall, a wave or a gap,
     the cell is not walkable. A mask measured from art must never be "filled in" by guesswork.
 
 ## 3. Rules for roads, props and quiet space
 
-11. **A road is a graph, not a texture.** Join real places: gate, crossing, plaza, camp. A junction
+13. **A road is a graph, not a texture.** Join real places: gate, crossing, plaza, camp. A junction
     deserves a widened patch or a landmark.
-12. **Roads follow the ground.** Cross water at its narrowest, change direction at a landmark, widen
+14. **Roads follow the ground.** Cross water at its narrowest, change direction at a landmark, widen
     at gates and doors where feet wear the ground.
-13. **Every road cell must know its neighbours.** Use the 16-cell mask table (`ROAD_CELLS`) so the
+15. **Every road cell must know its neighbours.** Use the 16-cell mask table (`ROAD_CELLS`) so the
     verge lands on grass and the dirt meets dirt. Never lay a road from the plain dirt cells: it ends
     in a hard line.
-14. **Clutter collects at edges, not on the path.** Prop density is high against walls, cliffs and
+16. **Clutter collects at edges, not on the path.** Prop density is high against walls, cliffs and
     trees, and near zero on the walkable centre line.
-15. **Protect quiet space.** Half to two thirds of the walkable ground should be visually quiet. Keep
+17. **Protect quiet space.** Half to two thirds of the walkable ground should be visually quiet. Keep
     the two cells in front of a door or a gate clear.
-16. **A one-cell feature is punctuation.** Use a lone boulder, statue or bush at a junction, an
+18. **A one-cell feature is punctuation.** Use a lone boulder, statue or bush at a junction, an
     entrance or the one square a piece must walk around. Never as wallpaper, and never in the middle
     of a two-cell lane.
-17. **Tall art sorts against the pieces, ground art does not.** Trees, roofs and banners go in the
+19. **Tall art sorts against the pieces, ground art does not.** Trees, roofs and banners go in the
     sorted prop pass; floor cells go in the ground pass.
-18. **Repetition is the tell.** Vary cells by a hash of the cell coordinate, not at random per frame,
+20. **Repetition is the tell.** Vary cells by a hash of the cell coordinate, not at random per frame,
     so the same board always looks the same. Keep the memorable art (a mark, a carve, a statue) off
     the base cell.
-19. **One landmark per screen.** A lighthouse, a wreck, a gatehouse. It gives the player a way to
+21. **One landmark per screen.** A lighthouse, a wreck, a gatehouse. It gives the player a way to
     talk about the board and a thing to walk toward.
-20. **Judge at gameplay zoom with a piece in frame.** Seams and wrong cells that look fine at 4x are
+22. **Judge at gameplay zoom with a piece in frame.** Seams and wrong cells that look fine at 4x are
     obvious at 48 px per cell with a pawn on top.
 
 ## 4. Rules for a tactics battlefield
 
-21. **Two or three routes to the objective.** One route is a corridor; four dilutes the fight and the
+23. **Two or three routes to the objective.** One route is a corridor; four dilutes the fight and the
     read. Make the routes differ by risk, not only by length: short and exposed, or long and covered.
-22. **A chokepoint is a decision, not a wall.** A choke is good when forcing it costs tempo and going
+24. **A chokepoint is a decision, not a wall.** A choke is good when forcing it costs tempo and going
     around costs something else. It is bad when it is the only door.
-23. **Never resolve a route to one cell,** and that includes diagonals. Two passable cells is the
+25. **Never resolve a route to one cell,** and that includes diagonals. Two passable cells is the
     minimum for any gate, bridge or gap.
-24. **The objective sits behind a choke, with at least two ways in.** The player must choose an
+26. **The objective sits behind a choke, with at least two ways in.** The player must choose an
     approach, and the defender must be able to be flanked.
-25. **Side objectives sit off the main line,** about one per route, so the army has to split.
-26. **Cover in bands.** Alternate dense pockets with open kill zones. Dense everywhere is a crawl,
+27. **Side objectives sit off the main line,** about one per route, so the army has to split.
+28. **Cover in bands.** Alternate dense pockets with open kill zones. Dense everywhere is a crawl,
     empty everywhere is a parade.
-27. **Every strong position needs a flank.** High ground or heavy cover with no angle around it makes
+29. **Every strong position needs a flank.** High ground or heavy cover with no angle around it makes
     a stalemate.
 28. **Elevation is rare and expensive.** One to three anchors a board at most, reached by one marked
     way up.

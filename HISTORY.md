@@ -1832,3 +1832,49 @@ gate" tests on the new shape), and the live board at `?level=salt` and the campa
   AI had nothing to march on. It now aims at the nearest enemy piece. `SIM OK` again.
 
 Screenshots of all seven are in `docs/maps/`.
+
+## 2026-12-10 — pass 49: a beach you can stand on
+
+The owner's look at the coast: islands still did not use a sand floor, there was no island
+vegetation, and a coastline wrapped the bridge, which makes no sense.
+
+- **The sand was never pale.** `beach()` brightened the pack but the shipped `beach.png` was the old
+  dark sheet, so every island shore drew as wet earth. The tool now keeps the pack's own grain and
+  moves it to a dry beach tone, and the sheet is regenerated.
+- **Grass grows into the sand.** `pixelart.py verge` cuts the island grass cell into sixteen ragged
+  lips, one for each side that holds grass, and the renderer lays it on every sand cell beside grass.
+  The grass and sand meet in a broken line, not a staircase.
+- **The sea owns the shelf and the foam.** The land-cell ring is gone. `tools/shore.py` now draws
+  `shallow.png` (one seamless pale cell, at half alpha over the animated sea) and `foam.png` (sixteen
+  cells, one for each way a water cell can face land). `drawCoast` paints them on the water cells, so
+  the bands meet the sand on its own edge, two shallow cells join without a seam and the tide moves
+  under the shelf. The second step out is the same shelf at a third of the alpha.
+- **A bridge is not a bank.** A plank is not dry ground for the coast, so no shelf or foam wraps a
+  gangplank, and only the `island` floor draws a coast at all: the fleet's hulls keep bare sea.
+- **Palms.** fryhet's CC0 palm (46x52) is `public/sprites/props/palm.png`, a new `P` map letter:
+  two or three to each salt island, on the sand. A palm is low cover like a bush, so it never cuts a
+  lane and `SIM OK` holds.
+- **Sea grass.** One shallow cell in seven carries a tuft of the nature sheet's water plants, so the
+  shelf reads as a living reef and not a painted band.
+- `ASSET_V` 60, `CACHE` kc-v58, `python3 tools/pixelart.py credits` passes, `npm run check` and
+  `npm run simcheck` pass.
+
+## 2026-12-10 — pass 50: the rocky coast
+
+The owner's look at the seven sea stages: 5 to 8 were good but a little repetitive, and 9 to 11 were
+random. If 9 to 11 are the rocky coast, they should use a rocky coast set with cliff edge tiles.
+
+- **9 to 11 are a rocky coast now.** `floor: 'rock'` on THE DROWNED FLEET, THE GANGPLANK and THE
+  CATAPULT DECK. The ground is Mushra Games' Brown Rock Tileset (`pixelart.py rock`): its tan plateau
+  tone with its dark and light specks, in four seamless 16 px cells. The old brown deck patchwork is
+  gone.
+- **A cliff edge, not a beach.** `tools/cliff.py` draws sixteen 32 px rim cells: a lit lip at the cell
+  edge, a darker lip, a dark crest and a shadow that fades into the rock. The rim lies inside the land
+  cell, so it never paints a bridge, and a water cell beside rock gets a short foam line at the foot
+  of the wall. The sea beyond stays plain.
+- **Crags.** A standing boulder cluster from the same pack, one and a half cells wide, as the new `C`
+  map letter. The three rocky boards carry four each, on the rim, and a crag holds its square.
+- **The salt islands are less alike.** The palms no longer all lean on the west edge: one on each
+  board moved to the east bank, so the eye meets a different beach each time.
+- **Checks.** `npm run check`, `npm run build`, `npm run simcheck` (`SIM OK`) and `pixelart.py credits`
+  pass. Screenshots of all seven stages are refreshed at 820x1180 with no console errors.

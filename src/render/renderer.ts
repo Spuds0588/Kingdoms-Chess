@@ -1339,6 +1339,13 @@ export class Renderer {
       this.drawSea(px, py, now, world);
       return;
     }
+    // A plank bridge over a channel: the sea under it, then the boards of the fleet's gangplank, cut
+    // from the middle of that art so no kerb repeats across the bridge.
+    if (t.terrain === 'plank') {
+      this.drawSea(px, py, now, world);
+      if (IMG.plank) ctx.drawImage(IMG.plank, 32, 96, 32, 32, px, py, c, c);
+      return;
+    }
     const carpet = t.terrain === 'dirt' && floor === 'throne' && IMG.floorCarpet;
     if (carpet) {
       ctx.drawImage(IMG.floorCarpet, (s % 5) * 16, 0, 16, 16, px, py, c, c);
@@ -1362,7 +1369,9 @@ export class Renderer {
     const gate = world.def.escape;
     if (gate && gate.x === x && gate.y === y && IMG.fortress) {
       const img = IMG.fortress;
-      const hh = c * 2.2;
+      // Three cells of castle: a gate tower, its towers and its roof. A board with a gate leaves
+      // three rows above the door free, so the whole building is on the board and never cut at the sky.
+      const hh = c * 2.8;
       const ww = (hh * img.width) / img.height;
       ctx.drawImage(img, this.sx(x + 0.5) - ww / 2, this.sy(y + 1) - hh, ww, hh);
     }

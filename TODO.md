@@ -550,3 +550,21 @@
 - [ ] Owner's call: the gate could be a bigger building (three storeys, towers) if the run should end
       at a castle rather than a gatehouse
 - [ ] Owner's call: scrolling on a desktop is drag-only — should the arrow keys and a wheel pan too?
+
+## Owner feedback round 16 (done 2026-12-10, pass 49)
+
+- [x] Spread the fleet arrangement: three hulls alongside, a gangplank over each gap, court on two of
+      the three ships, king behind the far line
+- [x] Bridges over water in every sea stage (`b`): the same plank boards, two cells wide, at a channel
+- [x] The deck mask means deck: a cell is walkable only when the whole cell is flat deck timber, and no
+      gap is filled, so no piece starts on the rail or in the sea
+- [x] Puddles carry no blue line: rim and ripples are steps of the pool's own blue
+- [x] The fortress gate is a whole castle: two towers, battlements, a pitched roof, an arched door, a
+      plinth, drawn three cells tall with three rows kept free above it
+- [x] `simcheck` checks every board (stage and demo) for a piece off walkable ground, walkable water,
+      short rows, and a piece that cannot reach the rest of the board
+- [x] AGENTS: a map review step before a board is called done
+- [ ] Owner's call: should the campaign's three sea boards become deck boards (ships) rather than
+      island floors on the same 10x20 frame?
+- [ ] Owner's call: the castle is 3.2 cells wide; a whole walled fortress would be a bigger change
+- [ ] Owner's call: scrolling on a desktop is drag-only — should the arrow keys and a wheel pan too?

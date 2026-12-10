@@ -66,15 +66,18 @@ No AI-generated art is used, and nothing on screen is painted with canvas shapes
   `totem-selout-48.png` and `stone-head-selout-48.png` from the same Pixor library (CC0): a winged
   pole of carved faces, and a great carved head with moss on its crown. They stand in the court beside
   the idol and the sphinx, at the same size and on the same square.
-- `public/sprites/props/fortress.png`: one whole gatehouse from `TilesetTemple.png` in the Ninja pack
-  — the pack's own hipped roof over its own battlemented arch, with the wall cut on the middle of the
-  archway and mirrored so the gate is complete and no piece of the sheet is cut in half, and a dark
-  hall filled in behind the doorway. `python3 tools/pixelart.py gate` builds it. That is the fortress
-  gate the run is won at.
-- `public/sprites/fx/puddle.png`: three 32 px pools, cut from the sea's own cell (`tiles/water.png`,
-  SciGho's Water+) to three hand-drawn pool shapes, each with a damp edge on the ground and a bright
-  lip on its top edge. `python3 tools/pixelart.py puddles` builds it. No pack turned up a puddle
-  sprite that fits the 16 px field, so the shape is the project's own and the water is the pack's.
+- `public/sprites/props/fortress.png`: one whole castle gate, drawn by `python3 tools/pixelart.py
+  gate` in the stone and the brick of `TilesetTemple.png` in the Ninja pack. A tower with its
+  battlement, its arrow slits and its pennant on each side, a curtain wall between them, a pitched
+  roof over the gate, an arched doorway cut through to the dark hall, a lantern each side of the door
+  and a plinth under it. The sheet's own gate crop ends in the middle of a brick course and reads as a
+  half-drawn sprite, so the building is whole: nothing is cut at its edge. That is the fortress gate
+  the run is won at.
+- `public/sprites/fx/puddle.png`: three 32 px pools, in the sea's own blues (SciGho's Water+ cell,
+  `tiles/water.png`) on three hand-drawn pool shapes, each with a damp edge on the ground and a rim one
+  step from the pool's own colour. `python3 tools/pixelart.py puddles` builds it. No pack turned up a
+  puddle sprite that fits the 16 px field, so the shape is the project's own and the water is the
+  pack's. There is no pale line and no navy line in a pool: on a 32 px sprite they read as scratches.
 - `public/sprites/fx/meteor.png`: `Meteor1`, `Meteor2` and `Meteor3` from Lluc Entertainment's
   "Meteor (animated) [64x64]" (CC BY 4.0), cropped to the 16x32 rock and flame and laid out as one
   three-frame strip. The rock burns all the way down.
@@ -85,17 +88,17 @@ No AI-generated art is used, and nothing on screen is painted with canvas shapes
 - `public/sprites/fx/rain.png`: `rain-16px_strip16.png`, sixteen 16 px frames of falling drops, and
   `public/sprites/fx/rain-splash.png`: `rain-splash-16px_strip8.png`, eight frames of a drop bursting.
   The rain board draws both over the board only, sparse, so the water is weather and not a screen.
-- `public/sprites/tiles/deck.png`: two whole hulls from **bluecarrot16's [LPC] Ship** (CC-BY 3.0).
-  The pack ships a Tiled map (`lpc-ship-preview.tmx`) and its README explains the layer order: deck,
-  then ship, then masts, then sails. `tools/fleet.py` renders those two layers of the flagship and of
-  its tender and lays the two hulls one behind the other, with open sea between them. No tile in
-  either hull is placed by hand or at random: the arrangement inside each ship is the artist's own.
+- `public/sprites/tiles/deck.png`: two whole hulls from **bluecarrot16's [LPC] Ship** (CC-BY 3.0),
+  laid out as a fleet of three ships. The pack ships a Tiled map (`lpc-ship-preview.tmx`) and its
+  README explains the layer order: deck, then ship, then masts, then sails. `tools/fleet.py` renders
+  those two layers of the flagship and of its tender; `tools/deck-board.py` then lays them alongside
+  one another — never bow to stern — adds the tender a second time, turned end for end, and lays a
+  plank over each gap. No tile inside a hull is placed by hand or at random: the arrangement inside
+  each ship is the artist's own.
 - `public/sprites/tiles/gangplank.png`: our own plank, drawn by `tools/deck-board.py` from the deck's
   own timber: boards laid across the walkway, a dark kerb down each side, three cells wide and as long
-  as the water between the two decks. No rope bridge and no log steps: a gangplank is a plank road.
-- `public/sprites/tiles/deck.png` is laid out by `tools/deck-board.py`, which puts the two hulls of
-  `tools/fleet.py` side by side — one moored alongside the other, both pointing the same way — and
-  drops the plank between their decks.
+  as the water between two decks. The same boards are the bridge `b` of every sea stage. No rope
+  bridge and no log steps: a gangplank is a plank road.
 
 The Ninja pack also ships `Backgrounds/Tilesets/TilesetWater.png`, but the game keeps SciGho's
 open-water cell for the sea: the Ninja tiles read as cloud when they repeat. The boat and the sail

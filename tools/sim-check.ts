@@ -1153,34 +1153,63 @@ for (const [i, def] of STAGES.entries()) {
   check('a giant piece still takes the blow', boss.hp < 99, `${boss.hp}`);
 }
 
+// 12b2. Every board, campaign and demo alike: a piece starts on ground it can stand on, and water is
+// never ground. This is the check that a new layout has to pass before anybody looks at it.
+for (const [label, def] of [...STAGES.map((d, i) => [`stage ${i + 1}`, d] as const), ...Object.entries(DEMO_STAGES)]) {
+  const w = new World(0, [], 7, def);
+  const off = w.state.units.filter((u) => !w.isWalkable(u.x, u.y));
+  check(`${label} starts every piece on walkable ground`, off.length === 0, off.slice(0, 3).map((u) => `${u.side} ${u.kind} ${u.x},${u.y}`).join(' '));
+  const wet = [...w.state.tiles.values()].filter((t) => t.terrain === 'water' && w.isWalkable(t.x, t.y));
+  check(`${label} marks no water walkable`, wet.length === 0, wet.slice(0, 3).map((t) => `${t.x},${t.y}`).join(' '));
+  const outside = w.state.tiles.size !== def.w * def.h;
+  check(`${label} is a full ${def.w}x${def.h} board`, !outside, `${w.state.tiles.size} tiles`);
+  const seen = new Set<string>();
+  const a = w.state.units.find((u) => u.side === 'white' && u.alive)!;
+  const open = [{ x: a.x, y: a.y }];
+  while (open.length) {
+    const c = open.pop()!;
+    const k = `${c.x},${c.y}`;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      if (w.isWalkable(c.x + dx, c.y + dy) && !seen.has(`${c.x + dx},${c.y + dy}`)) open.push({ x: c.x + dx, y: c.y + dy });
+    }
+  }
+  const cut = w.state.units.filter((u) => !seen.has(`${u.x},${u.y}`));
+  check(`${label} is one board a piece can walk across`, cut.length === 0, cut.slice(0, 3).map((u) => `${u.side} ${u.kind} ${u.x},${u.y}`).join(' '));
+}
+
 // 12c. The deck: every piece starts on the boards, only a blow puts one in the sea, and the sea keeps it.
 {
   const w = new World(1, [], 5, DEMO_STAGES.fleet);
   check('every piece on the fleet starts on the deck', w.state.units.every((u) => w.isWalkable(u.x, u.y)), 'a piece started off the boards');
-  // The flagship's deck holds the army; everything outside the deck and the gangplank is sea.
-  check('the hull is not walkable', !w.isWalkable(7, 10));
-  check('the sea between the hulls is not walkable', !w.isWalkable(3, 8));
-  check('the gangplank is walkable', w.isWalkable(10, 8));
+  // Three hulls, two planks: everything that is not deck or plank is sea.
+  check('the sea between the hulls is not walkable', !w.isWalkable(8, 8));
+  check('the sea below the last hull is not walkable', !w.isWalkable(10, 29));
+  check('the first gangplank is walkable', w.isWalkable(11, 8));
+  check('the far gangplank is walkable', w.isWalkable(6, 19));
+  // The court holds two of the three ships, and no piece of it starts in the water.
+  check('the court holds two ships', new Set(w.state.units.filter((u) => u.side === 'black').map((u) => (u.y < 10 ? 'far' : u.y < 20 ? 'near' : 'army'))).size === 2);
   const queen = w.state.units.find((u) => u.kind === 'queen' && u.side === 'white')!;
   const foe = w.state.units.find((u) => u.kind === 'pawn' && u.side === 'black')!;
-  // The flagship's deck ends one row from the sea: a charge up the deck's own line throws the pawn
-  // over the bow and into the water.
-  queen.x = 8;
-  queen.y = 2;
-  foe.x = 8;
-  foe.y = 1;
+  // The near hull's deck ends one row from the sea: a blow that throws straight up the deck sends
+  // the pawn over the bow and into the water.
+  queen.x = 14;
+  queen.y = 24;
+  foe.x = 14;
+  foe.y = 23;
   foe.hp = 99;
   w.state.turn = 'white';
   w.state.actions = 9;
   w.state.lordUsed = {};
-  const res = w.applyAction({ type: 'move', unitId: queen.id, to: { x: 8, y: 1 } });
+  const res = w.applyAction({ type: 'move', unitId: queen.id, to: { x: 14, y: 23 } });
   check('a shove over the rail is a drowning', res.ok && res.events.some((e) => e.t === 'drown') && !foe.alive, `${foe.x},${foe.y} alive ${foe.alive}`);
 
   // A piece that somehow ends on the rail goes over the side too, whatever put it there.
   const w2 = new World(1, [], 5, DEMO_STAGES.fleet);
   const stray = w2.state.units.find((u) => u.kind === 'pawn' && u.side === 'white')!;
-  stray.x = 7;
-  stray.y = 5;
+  stray.x = 8;
+  stray.y = 8;
   w2.state.actions = 9;
   w2.endTurn();
   check('a piece left off the boards drowns', !stray.alive);

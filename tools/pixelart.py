@@ -206,55 +206,91 @@ def siege() -> None:
 # The fortress gate, from the temple sheet: the pack's own pitched roof and its own battlemented
 # arch. The wall is cut on the middle of its archway and mirrored, so the gate is whole and no piece
 # of the sheet is cut in half. The pack draws a gateway as a hole, so a dark hall is laid behind it.
-# The gatehouse, in the temple's own stone. A crop of the sheet's gate ends in the middle of a course,
-# which reads as a half-drawn sprite, so the gate is drawn from the pack's palette: brick courses, a
-# coping, merlons on top, an arched doorway cut through it and a plinth under it.
-GATE_W, GATE_H = 104, 92
+# The castle gate, in the temple's own stone. A crop of the sheet's gate ends in the middle of a
+# course, which reads as a half-drawn sprite, so the gate is built as one whole castle from the
+# temple's palette: a tower on each side, a curtain wall between them, a battlement over the gate, a
+# pitched roof and an arched doorway cut through to the dark hall. Nothing is cut at the edges: the
+# towers, the battlements, the roof and the plinth are all inside the sprite.
+GATE_W, GATE_H = 128, 104
 BRICK = (172, 116, 64, 255)
 MORTAR = (124, 87, 72, 255)
 STONE = (166, 133, 124, 255)
 LIGHT = (224, 196, 161, 255)
 PLINTH = (96, 78, 62, 255)
 HALL = (18, 15, 22, 255)
+ROOF = (198, 158, 112, 255)
+ROOF_DARK = (128, 88, 58, 255)
+SHADOW = (40, 32, 28, 180)
+FLAG = (162, 54, 48, 255)
+
+
+def courses(d: ImageDraw.ImageDraw, box: tuple[int, int, int, int]) -> None:
+    """Brick courses inside `box`: a course every eight pixels, the joints staggered."""
+    x0, y0, x1, y1 = box
+    d.rectangle([x0, y0, x1, y1], fill=BRICK)
+    for i, y in enumerate(range(y0, y1 + 1, 8)):
+        d.line([(x0, y + 7), (x1, y + 7)], fill=MORTAR)
+        for x in range(x0 - 8 + (8 if i % 2 else 0), x1 + 1, 16):
+            d.line([(max(x0, x), y), (min(x1, x + 1), y + 6)], fill=MORTAR)
+
+
+def merlons(d: ImageDraw.ImageDraw, x0: int, x1: int, top: int, bottom: int) -> None:
+    """A battlement: light blocks with a gap between them, on a stone band."""
+    d.rectangle([x0, bottom - 3, x1, bottom], fill=LIGHT)
+    for x in range(x0 + 1, x1 - 4, 10):
+        d.rectangle([x, top, x + 6, bottom - 4], fill=LIGHT)
+        d.line([(x, top), (x + 6, top)], fill=STONE)
 
 
 def gate() -> None:
-    """`public/sprites/props/fortress.png`: one whole gatehouse on its plinth, with an arched doorway."""
+    """`public/sprites/props/fortress.png`: one whole castle gate, towers, roof and plinth."""
     out = Image.new("RGBA", (GATE_W, GATE_H), (0, 0, 0, 0))
     d = ImageDraw.Draw(out)
-    # Brick courses: a course every eight pixels, the bricks offset on the course below, so the wall
-    # never shows a straight seam that the eye can follow.
-    wall_top, plinth_top = 16, GATE_H - 10
-    d.rectangle([0, wall_top, GATE_W - 1, plinth_top - 1], fill=BRICK)
-    for i, y in enumerate(range(wall_top, plinth_top, 8)):
-        d.line([(0, y + 7), (GATE_W - 1, y + 7)], fill=MORTAR)
-        offset = 8 if i % 2 else 0
-        for x in range(-8 + offset, GATE_W, 16):
-            d.line([(x, y), (x, y + 6)], fill=MORTAR)
-    # Coping and merlons: a light stone band over the wall, then blocks with gaps between them.
-    d.rectangle([0, wall_top - 4, GATE_W - 1, wall_top - 1], fill=LIGHT)
-    for x in range(4, GATE_W - 4, 20):
-        d.rectangle([x, 2, x + 11, wall_top - 5], fill=LIGHT)
-        d.line([(x, wall_top - 5), (x + 11, wall_top - 5)], fill=STONE)
-    d.line([(0, 1), (GATE_W - 1, 1)], fill=STONE)
-    # The doorway: an arch cut through to the dark hall, framed in light stone with a keystone.
+    plinth_top = GATE_H - 8
+    tower_w, wall_top, tower_top = 26, 40, 18
+    left, right = 0, GATE_W - tower_w - 1
+    # The curtain wall between the towers, on the same courses as they are.
+    courses(d, (tower_w - 1, wall_top, GATE_W - tower_w, plinth_top - 1))
+    merlons(d, tower_w - 1, GATE_W - tower_w, wall_top - 12, wall_top)
+    # A tower each side, its batter (the wider foot a castle tower stands on) and its battlement.
+    for x0 in (left, right):
+        courses(d, (x0, tower_top, x0 + tower_w - 1, plinth_top - 1))
+        d.rectangle([x0 - 2, plinth_top - 6, x0 + tower_w + 1, plinth_top - 1], fill=STONE)
+        merlons(d, x0, x0 + tower_w - 1, tower_top - 12, tower_top)
+        # Arrow slits: two dark lines per tower, so the tower reads as a wall and not a block.
+        for y in (tower_top + 18, tower_top + 38):
+            d.rectangle([x0 + 11, y, x0 + 14, y + 9], fill=HALL)
+            d.line([(x0 + 11, y), (x0 + 11, y + 9)], fill=STONE)
+        # A pennant on a pole, so the castle flies its court's colours.
+        cx = x0 + tower_w // 2
+        d.line([(cx, tower_top - 22), (cx, tower_top - 12)], fill=STONE)
+        d.polygon([(cx + 1, tower_top - 22), (cx + 9, tower_top - 19), (cx + 1, tower_top - 16)], fill=FLAG)
+    # The gate tower: a pitched roof over the doorway, dark under the eaves, so the gate reads as a
+    # building that faces the field rather than as a hole in a wall.
     cx = GATE_W // 2
-    door_w, door_h, spring = 34, 30, 16
-    left, right = cx - door_w // 2, cx + door_w // 2
+    roof_l, roof_r, roof_base = cx - 22, cx + 22, wall_top + 2
+    d.polygon([(roof_l, roof_base), (cx, roof_base - 22), (roof_r, roof_base)], fill=ROOF, outline=ROOF_DARK)
+    for i in range(1, 6):
+        d.line([(roof_l + i * 4, roof_base - 1), (cx, roof_base - 22 + i * 4)], fill=ROOF_DARK)
+        d.line([(roof_r - i * 4, roof_base - 1), (cx, roof_base - 22 + i * 4)], fill=ROOF_DARK)
+    d.rectangle([roof_l - 1, roof_base, roof_r + 1, roof_base + 3], fill=ROOF_DARK)
+    # The doorway: an arch cut through to the dark hall, framed in light stone with a keystone.
+    door_w, door_h, spring = 28, 26, 11
     floor = plinth_top
-    for grow, colour in ((2, LIGHT), (0, HALL)):
-        l, r = left - grow, right + grow
+    for grow, colour in ((3, LIGHT), (1, STONE), (0, HALL)):
+        l, r = cx - door_w // 2 - grow, cx + door_w // 2 + grow
         top = floor - door_h - spring - grow
         d.rectangle([l, floor - door_h + grow, r, floor], fill=colour)
         d.pieslice([l, top, r, top + (r - l)], 180, 360, fill=colour)
-    d.rectangle([cx - 4, floor - door_h - spring - 4, cx + 4, floor - door_h - spring + 1], fill=STONE)
-    # The plinth, and the shadow it casts, so the building stands on the ground.
+    d.rectangle([cx - 3, floor - door_h - spring - 3, cx + 3, floor - door_h - spring + 1], fill=STONE)
+    # A lantern each side of the door, the only warm light on the castle.
+    for lx in (cx - door_w // 2 - 7, cx + door_w // 2 + 7):
+        d.rectangle([lx, floor - 34, lx + 3, floor - 28], fill=(44, 38, 34, 255))
+        d.rectangle([lx, floor - 32, lx + 3, floor - 29], fill=(236, 190, 112, 255))
+    # The plinth and the shadow it casts, so the castle stands on the ground.
     d.rectangle([0, plinth_top, GATE_W - 1, GATE_H - 3], fill=PLINTH)
-    d.rectangle([0, GATE_H - 2, GATE_W - 1, GATE_H - 1], fill=(40, 32, 28, 160))
-    # A darker stone down each edge, so the wall reads as a face and not as a cut.
-    for y in range(wall_top - 4, GATE_H - 2):
-        out.putpixel((0, y), STONE)
-        out.putpixel((GATE_W - 1, y), STONE)
+    d.rectangle([0, plinth_top, GATE_W - 1, plinth_top], fill=STONE)
+    d.rectangle([0, GATE_H - 2, GATE_W - 1, GATE_H - 1], fill=SHADOW)
     save(out, str(ROOT / "public/sprites/props/fortress.png"))
 
 
@@ -272,7 +308,10 @@ POOLS = (
 SKY = (126, 176, 196)
 SEA = (76, 104, 133)
 DEEP = (58, 82, 110)
-RIM = (56, 84, 112)
+# The rim and the ripples are steps of the pool's own blue, never a bright line laid over it: a pale
+# or a navy line on a 32 px pool reads as a scratch in the sprite, not as water.
+RIM = (52, 72, 92)
+RIPPLE = (104, 136, 158)
 DAMP = (44, 56, 66)
 
 
@@ -313,18 +352,19 @@ def puddles() -> None:
         # A darker line just inside the edge, so the rim reads as wet ground and not as grey stone.
         inner = ImageChops.subtract(shape, shape.filter(ImageFilter.MinFilter(3)))
         rim = Image.new("RGBA", (32, 32), RIM + (0,))
-        rim.putalpha(inner.point(lambda v: 150 if v else 0))
+        rim.putalpha(inner.point(lambda v: 110 if v else 0))
         cell.alpha_composite(rim)
-        # Two ripples and one pale glint: the marks a still pool keeps on its surface.
+        # Two short ripples: the marks a still pool keeps on its surface. They are one step of the
+        # sea's own blue, so a pool has no bright line in it at all.
         rd = ImageDraw.Draw(cell)
-        for ry in (top + 8, top + 13):
+        for ry in (top + 9, top + 14):
             span = [x for x in range(32) if shape.getpixel((x, ry))]
             if len(span) < 14:
                 continue
-            x0 = span[0] + (len(span) - 8) // 2
+            x0 = span[0] + (len(span) - 6) // 2
             # Opaque: a half-transparent line drawn straight onto the cell would erase the water under it
             # and let the grass show through, which reads as a green scratch in the pool.
-            rd.line([(x0, ry), (x0 + 7, ry)], fill=(196, 224, 236, 255))
+            rd.line([(x0, ry), (x0 + 5, ry)], fill=RIPPLE + (255,))
         strip.alpha_composite(cell, (i * 32, 0))
     save(strip, str(ROOT / "public/sprites/fx/puddle.png"))
 

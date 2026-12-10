@@ -1710,3 +1710,50 @@ the fortress gate, the rock in the air and the small blast, with 0 console error
 
 Next: the owner's call on the fleet board size, the puddle rule and whether the gate needs a bigger
 score, and on framing a fresh ship class for a later fleet board.
+
+## 2026-12-10 — pass 49: a fleet of three, bridges over the salt, a whole castle, and a mask that means deck
+
+The owner's third look: the fleet arrangement works, so spread it; the puddles still carry blue lines;
+the meteor building is still half a sprite; and pieces start in the water because tiles that should be
+death were walkable.
+
+- **A cell is deck only when the whole cell is flat deck timber.** `tools/deck-board.py` measured the
+  deck with an average-colour test and then filled one- and two-cell gaps inside a row, which is how a
+  water hole in the hull and a rail cell came out walkable: pieces started on the sea and a shove that
+  should have drowned a piece did not. The test is now the flat boards themselves (bright warm brown,
+  nearly the whole cell), a hull row joins the deck only when at least five of its cells are deck, and
+  there is no gap fill at all. Rows 6-10 of the old board were rail and hull; the new mask stops where
+  the boards stop.
+- **Three ships, two planks.** `tools/deck-board.py` now lays the flagship and the tender alongside,
+  adds the tender a second time turned end for end as a third ship, and drops a plain plank over each
+  gap at a different column, so no lane runs straight through the fleet. The board is 23x31, and the
+  court holds the middle ship and the far ship, with its king behind the far line: the army takes one
+  plank to the court and a second to the king. The tool reads the artist's cut from
+  `tools/deck-src.png` now, so a rebuild never eats the board it is building.
+- **The sea stages are islands with bridges.** `b` in a map row is a gangplank over water: walkable,
+  drawn as the sea with the fleet's own plank boards over it, two cells wide and two rows long. Every
+  sea stage carries one at a channel, placed by one small table in `stages.ts`. The rest of the
+  channel is still open water, so a blow can still throw a piece in.
+- **The castle is whole.** `python3 tools/pixelart.py gate` builds `fortress.png` at 128x104 from the
+  temple's own stone and brick: a tower with battlements, arrow slits and a pennant on each side, a
+  curtain wall between them, a pitched roof over the gate, an arched doorway with a lantern each side,
+  and a plinth. It draws three cells tall, so the meteor gate moved to row 3 and the board keeps three
+  rows above it: the castle is never cut at the sky. The meteor rows also had a row one cell too wide,
+  which is fixed.
+- **The puddles have no bright line.** The rim is now a step of the pool's own blue at 110 alpha and
+  the ripples are `RIPPLE` (104,136,158) at six pixels, instead of a navy rim and a pale 196,224,236
+  line: nothing in a pool is brighter than the sky on its far edge.
+- **Map review is a rule.** AGENTS.md now requires the tool's rows, the rendered board at every edge
+  and `npm run simcheck` before a board is called done, and `simcheck` itself now checks every stage
+  and every demo for a piece that starts off walkable ground, a walkable water tile, rows that do not
+  fill the board, and a piece that cannot walk to the rest of the board.
+- Docs: AGENTS rules for the three-hull fleet, the plank bridge, the castle and the map review;
+  CREDITS for the new arrangement, the bridge and the castle; TODO owner pass 16. Cache `kc-v45`.
+
+Checked: `tsc`, build, `simcheck` (SIM OK, including the new board checks on all 12 stages and 5
+demos), `pixelart.py credits` (68 credited, 72 shipped), screenshots at 1600x900 of the fleet at its
+near ship and after panning to the far ships, the meteor castle whole on its board, and the rain
+board with its pools, with 0 console errors.
+
+Next: the owner's call on the gate size, on wheel and arrow-key panning, and on whether the campaign's
+other sea boards should be deck boards rather than island floors.

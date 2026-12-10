@@ -18,6 +18,7 @@ const FILES = {
   flagRed: 'sprites/props/flag-red.png',
   flagBlack: 'sprites/props/flag-black.png',
   deck: 'sprites/tiles/deck.png',
+  plank: 'sprites/tiles/gangplank.png',
   meteor: 'sprites/fx/meteor.png',
   blast: 'sprites/fx/blast.png',
   rain: 'sprites/fx/rain.png',

@@ -34,6 +34,22 @@ This is a low-memory development machine. Every task leaves the machine idle:
   source (e.g. `curl -s http://127.0.0.1:5173/src/main.ts | grep <new string>`) after a change. A dev
   server reads the source, so it needs no rebuild: a reload is enough.
 
+## Map review (required before a board is called done)
+
+A board is art plus a walkable mask plus a set of starting squares, and all three must agree. Reading
+the rows is not enough: the mask is measured from the art, so a cell can say deck where the picture
+shows a rail, a bow or open sea, and a piece then starts in the water.
+
+1. Run the tool that builds the board (`tools/deck-board.py` for a deck) and look at the rows it
+   prints, not at rows typed by hand.
+2. Look at the rendered board in the browser, at the starting framing and after panning to every
+   edge, and check every piece stands on the surface the art shows under it.
+3. Run `npm run simcheck`. It fails a board when a piece starts off walkable ground, when a water
+   tile is walkable, when the rows do not fill the board, or when a piece cannot walk to the rest of
+   the board.
+4. Only then write the stage's units: every one of them on a cell the rows call walkable, and none on
+   the row that is the hull's own edge.
+
 ## Architecture rules
 
 1. **Headless sim vs view.** `src/sim/` must not import `window`, `document`, canvas or `src/render/`.
@@ -82,7 +98,8 @@ This is a low-memory development machine. Every task leaves the machine idle:
   the 48x48 canopy. A prop cell with a hard dark outline reads as a sticker at cell size, so the
   bush is the flat one. Standing water is `public/sprites/fx/puddle.png`, built by
   `python3 tools/pixelart.py puddles` from the sea's own blues: sky at the far edge, the sea across
-  the middle, a dark wet rim and a soft damp ring, never a grey outline.
+  the middle, a soft damp ring and a rim that is a step of the pool's own blue, never a grey outline
+  and never a bright line. A pale or a navy line on a 32 px pool reads as a scratch in the sprite.
   Check every crop at 6x before you name it: `python3 tools/pixelart.py grid <sheet> --zoom 4 --out
   /tmp/grid.png`, then look at that image.
 - **Scenery holds its square; nothing takes blows.** A tree, a banner and a pillar block
@@ -122,8 +139,13 @@ This is a low-memory development machine. Every task leaves the machine idle:
   not a crop of a rock.
 - **A run can be won at a square.** A stage with `escape: {x, y}` is won when the white king stands on
   that tile (`checkStatus`), not by taking a king, and lost only when the king falls. `E` in a map row
-  is the fortress gate: the renderer draws `public/sprites/props/fortress.png` over that tile, a whole
-  gatehouse from the Ninja pack, and no prop is needed in the row. Any other white piece that
+  is the fortress gate: the renderer draws `public/sprites/props/fortress.png` over that tile, and no
+  prop is needed in the row. That sprite is one whole castle, built by `python3 tools/pixelart.py
+  gate` in the temple sheet's own stone: a tower with a battlement and a pennant on each side, a
+  curtain wall between them, a pitched roof over the gate, an arched doorway cut through to the dark
+  hall and a plinth under it. It is drawn three cells tall, so **a board with a gate leaves three
+  rows free above the door**, or the castle is cut off at the sky. A crop of the sheet's gate ends in
+  the middle of a course and reads as a half-drawn sprite: build the whole building, never crop one. Any other white piece that
   reaches the door is inside the walls for good (`safe`, off the field, never a reinforcement again)
   and banks 150 points; a piece that only walks across the open door banks 40. Points are for
   bragging rights and show as SCORE in the HUD on any board with a gate.
@@ -138,18 +160,26 @@ This is a low-memory development machine. Every task leaves the machine idle:
   square takes `max(1, atk/2)`, and a survivor is thrown one square outwards (`quake`). Its move list
   never offers a normal blow, so the leap is the whole of its attack. A giant piece is also
   **immune to knockback**: `shove` returns at once for a boss, so no charge moves it.
-- **The fleet deck is two whole hulls moored alongside, with a gangplank between them.** `floor:
-  'deck'` draws `public/sprites/tiles/deck.png` one 32 px tile to one board cell, with the sea drawn
-  under it. Two tools make that image, in this order: `python3 tools/fleet.py <pack> --fleet <out.png>`
-  cuts the artist's own hulls from the pack's Tiled map (run it into a scratch file), and
-  `python3 tools/deck-board.py` takes those hulls from `deck.png` and lays them one above the other —
-  side by side, both pointing the same way, never bow to stern — with open sea between their decks.
-  It then draws `public/sprites/tiles/gangplank.png` itself: plain boards with a dark kerb, three
-  cells wide and as long as the water between the decks. No rope bridge and no log steps. The plank is
-  the only road from one ship to the other. The board is 23x19, and the tool prints the stage's rows:
-  a cell is deck when it is flat deck timber, the plank is always walkable, and a board that is not
-  joined to the deck is dropped. Every piece must start on a board cell, and `seaSweep` runs after
-  every action and turn: any piece left on water, void or a rail drowns.
+- **The fleet deck is three whole hulls moored alongside, joined by gangplanks.** `floor: 'deck'`
+  draws `public/sprites/tiles/deck.png` one 32 px tile to one board cell, with the sea drawn under it.
+  Two tools make that image: `python3 tools/fleet.py <pack> --fleet <out.png>` cut the artist's hulls
+  from the pack's Tiled map into `tools/deck-src.png`, and `python3 tools/deck-board.py` takes those
+  hulls, lays them one above the other — alongside, never bow to stern, the third turned end for end —
+  with open sea between their decks, and draws a plain `gangplank.png` over each gap: boards with a
+  dark kerb, three cells wide and as long as the water between the decks. No rope bridge and no log
+  steps. A plank is the only road from one ship to the next, and the two planks sit at different
+  columns, so the fleet is not one straight lane. The board is 23x31, and the tool prints the stage's
+  rows. **A cell is deck only when the whole cell is flat deck timber**: a rail, the hull's wall, the
+  shadow under the deck, a gap the artist left and the sea are water, and a row of a hull joins the
+  deck only when at least five of its cells are deck. There is no gap fill, because a gap in the art
+  is usually the sea. Every piece must start on a board cell, and `seaSweep` runs after every action
+  and turn: any piece left on water, void or a rail drowns.
+- **A sea board is islands with bridges, and a plank is the bridge.** A `b` in a map row is a
+  gangplank over water: walkable, drawn as the sea with the fleet's own plank boards over it, two
+  cells wide and two rows long, and never the only way across a channel. Every other cell of the
+  channel stays open water, so a blow can still throw a piece in. Each sea stage carries one, placed
+  by the `bridge` table in `stages.ts`, so the salt kingdom reads as islands joined the same way the
+  fleet's hulls are joined.
 - **The sea is instant death for a piece thrown into it.** On a deck board `shovePath` lets a blow
   carry a piece over the rail and onto a water cell, and `shove` drowns it there (`drown`: dead at
   once, a `drown` event, no death blow, no knockback to answer). Walking on water is still impossible,
@@ -159,7 +189,8 @@ This is a low-memory development machine. Every task leaves the machine idle:
   view from the first frame. `?level=` boards are framed to fit the whole board on the screen
   (`renderer.setFitBoard(true)`, a cell from 24 to 88 px) and draw no minimap, because the rule is the
   whole board. `meteor` is 10x22: a long road from the army up to the fortress gate, so the walk under
-  the clock is the rule it shows. `fleet` is 23x19: two hulls alongside, the sea between them, and the plank.
+  the clock is the rule it shows. `fleet` is 23x31: three hulls alongside, the sea between them, a
+  gangplank over each gap, and the court spread over two of the three ships.
 - **The field stays zoomed in.** One tile is about 80 CSS px on a desktop and 64 on a phone. The player
   drags to look around and pinches with two fingers to zoom (28-160 px per tile); the camera never zooms
   out to fit the whole board on its own. The camera may pull a far edge two tiles inside the screen, so

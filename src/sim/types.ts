@@ -12,7 +12,7 @@ export type PieceKind = 'pawn' | 'knight' | 'bishop' | 'rook' | 'queen' | 'king'
 /** The court's board pieces: a shrine figure, a carved guardian, a totem pole and a stone head. */
 export type FoeKind = 'idol' | 'sphinx' | 'totem' | 'stonehead';
 export const isFoe = (k: PieceKind): k is FoeKind => k === 'idol' || k === 'sphinx' || k === 'totem' || k === 'stonehead';
-export type Terrain = 'grass' | 'stone' | 'dirt' | 'water' | 'void';
+export type Terrain = 'grass' | 'stone' | 'dirt' | 'water' | 'plank' | 'void';
 /** The ground a stage is painted with. `grid` is code-drawn cyberspace, not a pack tile. `deck` is
  * one whole ship from the ship tileset, drawn one 32 px tile to a cell. */
 export type FloorName = 'meadow' | 'trampled' | 'throne' | 'island' | 'ship' | 'deck' | 'grid';

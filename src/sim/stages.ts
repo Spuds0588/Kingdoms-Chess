@@ -75,8 +75,8 @@ const sea = (hole?: [x: number, n: number]): string => {
 /** The same row, in another ground: ',' stone, 'd' dirt, '^' spikes, '#' rock, 'I' banner. */
 const ground = (fill: string, hole?: [x: number, n: number]): string => sea(hole).replace(/\./g, fill);
 
-// Terrain legend: . grass  , stone  d dirt  ~ water (blocks)  ^ spikes  # rock (rough, one step to break)
-//                 T tree  % bush  I pillar
+// Terrain legend: . grass  , stone  d dirt  ~ water (blocks)  b plank bridge (walkable over sea)
+//                 ^ spikes  # rock (rough, one step to break)  T tree  % bush  I pillar
 export const STAGES: StageDef[] = [
   {
     name: 'THE OLD BOARD',
@@ -705,6 +705,26 @@ export const STAGES: StageDef[] = [
 ];
 
 /**
+ * The sea boards are islands with bridges between them. One channel in each sea stage carries a
+ * gangplank: the same boards that join the fleet's hulls, two cells wide and two rows long, laid at
+ * (x, y). A piece crosses the water there instead of walking round it, and every other cell of the
+ * channel stays open water, so a blow can still throw a piece in.
+ */
+for (const [name, x, y] of [
+  ['THE SALT SHORE', 4, 10],
+  ['THE TWIN ISLETS', 4, 13],
+  ['THE LIGHTHOUSE', 4, 4],
+  ['THE BROKEN BRIDGE', 4, 4],
+  ['THE DROWNED FLEET', 3, 13],
+  ['THE GANGPLANK', 4, 4],
+  ['THE CATAPULT DECK', 5, 13],
+] as const) {
+  const stage = STAGES.find((s) => s.name === name);
+  if (!stage) continue;
+  stage.rows = stage.rows.map((row, i) => (i === y || i === y + 1 ? `${row.slice(0, x)}bb${row.slice(x + 2)}` : row));
+}
+
+/**
  * Demo boards. Each one shows a single rule on its own, so it can be felt without the campaign
  * around it: `?level=rain`, `meteor`, `boss`, `fleet` or `horde`. They are not in STAGES and never
  * touch a save.
@@ -760,13 +780,15 @@ export const DEMO_STAGES: Record<string, StageDef> = {
     ground: '#3a2f2a',
     fog: false,
     weather: 'meteor',
-    escape: { x: 5, y: 2 },
+    // The gate stands three rows from the top, so the whole castle is on the board: a building three
+    // cells tall needs the room above its own square, and a castle cut off at the sky reads as a bug.
+    escape: { x: 5, y: 3 },
     rows: [
+      '..........',
       '..........',
       '..........',
       '.....E....',
       '.....d....',
-      '.....d..#..',
       '..#..d....',
       '.....d....',
       '..%.dd....',
@@ -782,7 +804,7 @@ export const DEMO_STAGES: Record<string, StageDef> = {
       '.....d....',
       '.....d....',
       '..........',
-      '.........T',
+      '.....d...T',
       '..........',
     ],
     units: [...army(20, 19)],
@@ -809,67 +831,90 @@ export const DEMO_STAGES: Record<string, StageDef> = {
       { kind: 'bishop', side: 'black', x: 8, y: 1, hp: 4 },
     ],
   },
-  // The fleet: two hulls from the ship tileset, moored side by side — one alongside the other, both
-  // pointing the same way, never bow to stern — with open sea between their decks and a gangplank
-  // laid across it.
-  // `deck.png` comes in two steps: `tools/fleet.py` cuts the artist's own hulls out of the pack's
-  // Tiled map, and `tools/deck-board.py` lays them one above the other and draws a plain plank
-  // between the decks. One 32 px tile is one board cell, so the deck, the rail and the hull are the
-  // artist's arrangement, and the plank is the only road from one ship to the other. Every cell that
-  // is not deck or plank is water: a piece shoved past the rail is gone.
+  // The fleet: three hulls from the ship tileset, moored side by side — each alongside the next, never
+  // bow to stern — with open sea between the decks and a gangplank laid across each gap. The court
+  // holds two of the three ships, so the army has to cross water to reach it.
+  // `deck.png` comes in two steps: `tools/fleet.py` cut the artist's own hulls out of the pack's
+  // Tiled map, and `tools/deck-board.py` lays them out and draws a plain plank between each pair of
+  // decks. One 32 px tile is one board cell, so the deck, the rail and the hull are the artist's
+  // arrangement, and the planks are the only roads between ships. Every cell that is not deck or
+  // plank is water: a piece shoved past the rail is gone.
   fleet: {
     name: 'DEMO: THE FLEET DECK',
     mode: 'kingdoms',
     w: 23,
-    h: 19,
+    h: 31,
     actions: 3,
     floor: 'deck',
     sky: '#0a1418',
     ground: '#5b4a35',
     kingdom: { name: 'THE PLUM COURT', color: '#7a2f63' },
-    // A row is the deck image's own tile row, measured from the art by `python3 tools/deck-board.py`:
-    // a cell is deck when it is flat deck timber. The two hulls lie side by side, both pointing the
-    // same way, with open sea between them, and the gangplank over that sea is the only road from one
-    // deck to the other. The rail, the hull and the sea are water, so a shove there is a drowning.
+    // A row is the deck image's own tile row, printed by `python3 tools/deck-board.py`: a cell is deck
+    // when the whole cell is flat deck timber. The three hulls lie alongside, with open sea between
+    // them, and a gangplank over each gap. The rail, the hull's wall and the sea are water, so a shove
+    // there is a drowning. The planks sit at different columns, so the fleet is not one straight lane.
     rows: [
-      '~~~~~~~~~~~~~~~~~~~~~~~',
-      '~~~~~~................~',
-      '~~~...................~',
-      '~~~~..................~',
-      '~~~~~~~~..............~',
-      '~~~~~~~~~...~.~~~~~.~~~',
-      '~~~~~~~~~...~~~~~~~~~~~',
-      '~~~~~~~~~...~~~~~~~~~~~',
-      '~~~~~~~~~...~~~~~~~~~~~',
-      '~~~~~~~~~...~~~~~~~~~~~',
-      '~~~~~~~~~...~~~~~~~~~~~',
-      '~~~~~~~~~...~~~~..~~~~~',
-      '~~~...........~~~.~~~~~',
-      '~~~...............~~~~~',
-      '~~~...............~~~~~',
-      '~~~............~~~~~~~~',
-      '~~~~~~~~...~~~~~~~~~~~~',
+      '~~~~~~~~~....~~~..~~~~.',
+      '~~~~~~.................',
+      '~~~....................',
+      '~~~~...................',
+      '~~~~~..................',
+      '~~~~~~~~...............',
+      '~~~~~~~~~~...~~~~~~~~~~',
+      '~~~~~~~~~~...~~~~~~~~~~',
+      '~~~~~~~~~~...~~~~~~~~~~',
+      '~~~~~~~~~~...~~~~~~~~~~',
+      '~~~~~~~~~~...~~~~~~~~~~',
+      '~~~~....~~..........~~~',
+      '~~~.............~...~~~',
+      '~~~.................~~~',
+      '~~~.................~~~',
+      '~~~................~~~~',
+      '~~~.............~~~~~~~',
+      '~~~~~...~~~~~~~~~~~~~~~',
+      '~~~~~...~~~~~~~~~~~~~~~',
+      '~~~~~...~~~~~~~~~~~~~~~',
+      '~~~~~...~~~~~~~~~~~~~~~',
+      '~~~~~...~~~~~~~~~~~~~~~',
+      '~~~~~...~~~~~~~~~~~~~~~',
+      '~~........~~~~....~~~~~',
+      '~~...~.............~~~~',
+      '~~.................~~~~',
+      '~~.................~~~~',
+      '~~~................~~~~',
+      '~~~~~~.............~~~~',
       '~~~~~~~~~~~~~~~~~~~~~~~',
       '~~~~~~~~~~~~~~~~~~~~~~~',
     ],
     units: [
-      { kind: 'rook', side: 'white', x: 8, y: 4 },
-      { kind: 'knight', side: 'white', x: 9, y: 4 },
-      { kind: 'bishop', side: 'white', x: 10, y: 4 },
-      { kind: 'queen', side: 'white', x: 11, y: 4 },
-      { kind: 'king', side: 'white', x: 12, y: 4 },
-      { kind: 'bishop', side: 'white', x: 13, y: 4 },
-      { kind: 'knight', side: 'white', x: 14, y: 4 },
-      { kind: 'rook', side: 'white', x: 15, y: 4 },
-      ...Array.from({ length: 8 }, (_, i): StageUnit => ({ kind: 'pawn', side: 'white', x: i + 8, y: 3 })),
+      // The army holds the near ship, the way it would board a fleet: the back rank behind a line
+      // of foot soldiers, and the sea at its back.
+      { kind: 'rook', side: 'white', x: 6, y: 27 },
+      { kind: 'knight', side: 'white', x: 7, y: 27 },
+      { kind: 'bishop', side: 'white', x: 8, y: 27 },
+      { kind: 'queen', side: 'white', x: 9, y: 27 },
+      { kind: 'king', side: 'white', x: 10, y: 27 },
+      { kind: 'bishop', side: 'white', x: 11, y: 27 },
+      { kind: 'knight', side: 'white', x: 12, y: 27 },
+      { kind: 'rook', side: 'white', x: 13, y: 27 },
+      ...Array.from({ length: 8 }, (_, i): StageUnit => ({ kind: 'pawn', side: 'white', x: i + 6, y: 26 })),
+      // The court holds the middle ship with its statues, and its king waits on the far ship behind a
+      // line of foot soldiers: the army has to take one plank to reach the court and a second to
+      // reach the king.
       { kind: 'rook', side: 'black', x: 6, y: 14, hp: 6 },
       { kind: 'idol', side: 'black', x: 7, y: 14, hp: 6 },
       { kind: 'bishop', side: 'black', x: 8, y: 14, hp: 4 },
-      { kind: 'king', side: 'black', x: 9, y: 14, hp: 20 },
-      { kind: 'queen', side: 'black', x: 10, y: 14, hp: 7 },
-      { kind: 'sphinx', side: 'black', x: 11, y: 14, hp: 5 },
-      { kind: 'rook', side: 'black', x: 12, y: 14, hp: 6 },
-      ...Array.from({ length: 5 }, (_, i): StageUnit => ({ kind: 'pawn', side: 'black', x: 8 + i, y: 13, hp: 3 })),
+      { kind: 'sphinx', side: 'black', x: 9, y: 14, hp: 5 },
+      { kind: 'knight', side: 'black', x: 10, y: 14, hp: 5 },
+      { kind: 'stonehead', side: 'black', x: 11, y: 14, hp: 9 },
+      ...Array.from({ length: 6 }, (_, i): StageUnit => ({ kind: 'pawn', side: 'black', x: 6 + i, y: 13, hp: 3 })),
+      { kind: 'knight', side: 'black', x: 13, y: 3, hp: 5 },
+      { kind: 'bishop', side: 'black', x: 14, y: 3, hp: 4 },
+      { kind: 'queen', side: 'black', x: 15, y: 3, hp: 7 },
+      { kind: 'king', side: 'black', x: 16, y: 3, hp: 20 },
+      { kind: 'bishop', side: 'black', x: 17, y: 3, hp: 4 },
+      { kind: 'rook', side: 'black', x: 18, y: 3, hp: 6 },
+      ...Array.from({ length: 6 }, (_, i): StageUnit => ({ kind: 'pawn', side: 'black', x: 13 + i, y: 2, hp: 3 })),
     ],
   },
   // The court's other board pieces: a shrine idol and a carved sphinx, both on their plinths.
@@ -906,9 +951,9 @@ export const DEMO_STAGES: Record<string, StageDef> = {
   },
 };
 
-/** Terrain legend: . grass  , stone  d dirt  w puddle  ~ water (blocks)  ^ spikes  # rock (rough, one
- * step to break)  T tree  % bush  I pillar */
-export const terrainFor = (c: string): { terrain: 'grass' | 'stone' | 'dirt' | 'water'; hazard: 'spikes' | null; prop: PropKind | null; puddle?: boolean } => {
+/** Terrain legend: . grass  , stone  d dirt  w puddle  ~ water (blocks)  b plank bridge  ^ spikes  # rock
+ * (rough, one step to break)  T tree  % bush  I pillar */
+export const terrainFor = (c: string): { terrain: 'grass' | 'stone' | 'dirt' | 'water' | 'plank'; hazard: 'spikes' | null; prop: PropKind | null; puddle?: boolean } => {
   const dry = { terrain: 'grass' as const, hazard: null, prop: null, puddle: false };
   switch (c) {
     case 'w':
@@ -919,6 +964,8 @@ export const terrainFor = (c: string): { terrain: 'grass' | 'stone' | 'dirt' | '
       return { terrain: 'dirt', hazard: null, prop: null };
     case '~':
       return { terrain: 'water', hazard: null, prop: null };
+    case 'b':
+      return { terrain: 'plank', hazard: null, prop: null };
     case '^':
       return { terrain: 'stone', hazard: 'spikes', prop: null };
     case '#':
